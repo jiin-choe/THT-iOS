@@ -7,6 +7,7 @@
 
 import Foundation
 import Combine
+import UIKit
 
 import Core
 
@@ -57,6 +58,11 @@ public final class MainCoordinator: BaseCoordinator, MainCoordinating {
     replaceWindowRootViewController(rootViewController: self.mainViewControllable)
     childCoordinators.forEach { child in
       child.start()
+    }
+    // 개발용: 실행 인자 -debugStartTab (falling|like|chat|my) 으로 시작 탭 지정
+    if let tab = UserDefaults.standard.string(forKey: "debugStartTab"),
+       let index = ["falling": 0, "like": 1, "chat": 2, "my": 3][tab] {
+      (self.mainViewControllable.uiController as? UITabBarController)?.selectedIndex = index
     }
   }
   

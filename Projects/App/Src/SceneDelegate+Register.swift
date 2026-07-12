@@ -25,7 +25,7 @@ extension AppDelegate {
 
     // MARK: Envrionment
 
-    let environment: AppEnvironment = .release
+    let environment: AppEnvironment = .debug // 서버 없이 가짜 데이터로 실행 (원복: .release)
     let provider = ServiceProvider(environment)
 
     // MARK: UseCase

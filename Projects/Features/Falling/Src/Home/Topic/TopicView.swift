@@ -14,6 +14,12 @@ struct TopicView: SwiftUI.View {
   
   var body: some SwiftUI.View {
     VStack(spacing: 0) {
+      Spacer(minLength: 0).frame(height: 0)
+        .onAppear {
+          DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            viewModel.debugAutoStartIfNeeded()
+          }
+        }
       
       if !viewModel.hasChosenDailyTopic {
         BubbleView(

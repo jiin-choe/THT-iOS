@@ -5,6 +5,7 @@
 //  Created by SeungMin on 5/27/25.
 //
 
+import Foundation
 import Observation
 
 import Domain
@@ -36,6 +37,15 @@ final class TopicViewModel {
   func didTapStartButton() {
     guard let selectedTopic = selectedTopic else { return }
     delegate?.didTapStartButton(topic: selectedTopic)
+  }
+
+  // 개발용: 실행 인자 -debugAutoStart YES 로 실행하면 첫 주제를 자동 선택하고 시작
+  func debugAutoStartIfNeeded() {
+    guard UserDefaults.standard.bool(forKey: "debugAutoStart") else { return }
+    if selectedTopic == nil {
+      selectedTopic = dailyTopicKeyword?.fallingTopicList.first
+    }
+    didTapStartButton()
   }
   
   func didFinishDailyTopic() {
