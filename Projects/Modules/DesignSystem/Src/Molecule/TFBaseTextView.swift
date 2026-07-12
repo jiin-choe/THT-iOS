@@ -114,7 +114,7 @@ public class TFBaseTextView: UIControl, TFFieldProtocol {
 
     clearBtn.snp.makeConstraints {
       $0.leading.equalTo(textView.snp.trailing)
-      $0.bottom.equalTo(textView).offset(-((40 - 24) / 2))
+      $0.bottom.equalTo(textView).offset(-8)
       $0.trailing.equalToSuperview()
       $0.size.equalTo(24)
     }
