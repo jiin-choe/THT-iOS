@@ -16,6 +16,7 @@ extension FallingTarget {
         {
           "selectDailyFallingIdx": 123,
           "topicExpirationUnixTime": 1451021213,
+          "isLast": true,
           "userInfos": [
             {
               "username": "1매칭된 유저 이름1",
@@ -72,7 +73,8 @@ extension FallingTarget {
                 }
               ],
               "introduction": "유저 자기소개",
-              "userDailyFallingCourserIdx": 1
+              "userDailyFallingCourserIdx": 1,
+              "distance": 3
             },
             {
               "username": "2매칭된 유저 이름2",
@@ -129,7 +131,8 @@ extension FallingTarget {
                               }
                             ],
               "introduction": "유저 자기소개",
-              "userDailyFallingCourserIdx": 2
+              "userDailyFallingCourserIdx": 2,
+              "distance": 7
             },
             {
               "username": "3매칭된 유저 이름3",
@@ -186,7 +189,8 @@ extension FallingTarget {
                 }
               ],
               "introduction": "유저 자기소개",
-              "userDailyFallingCourserIdx": 3
+              "userDailyFallingCourserIdx": 3,
+              "distance": 12
             },
                     {
                       "username": "4매칭된 유저 이름4",
@@ -243,8 +247,9 @@ extension FallingTarget {
                         }
                       ],
                       "introduction": "유저 자기소개",
-                      "userDailyFallingCourserIdx": 4
-                    },
+                      "userDailyFallingCourserIdx": 4,
+                      "distance": 25
+                    }
           ]
         }
         """.utf8
