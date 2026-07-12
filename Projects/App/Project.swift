@@ -29,7 +29,7 @@ let app: [String: Plist.Value] = [
   
   "UIApplicationSceneManifest": [
     "UIApplicationSupportsMultipleScenes": false,
-    "UISceneConfiguations": [
+    "UISceneConfigurations": [
       "UIWindowSceneSessionRoleApplication": [
         [
           "UISceneConfigurationName": "Default Configuration",
