@@ -10,7 +10,7 @@ import UIKit
 import DSKit
 
 final class LocationInputViewController: BaseSignUpVC<LocationInputViewModel>, StageProgressable {
-  var stage: Float = 11
+  var stage: Float = 13
 
   private let mainView = LocationInputView()
 
@@ -34,6 +34,10 @@ final class LocationInputViewController: BaseSignUpVC<LocationInputViewModel>, S
     output.currentLocation
       .drive(self.mainView.locationField.rx.location)
       .disposed(by: disposeBag)
+
+    output.toast
+      .asObservable()
+      .bind(to: TFToast.shared.rx.makeToast)
+      .disposed(by: disposeBag)
   }
 }
-

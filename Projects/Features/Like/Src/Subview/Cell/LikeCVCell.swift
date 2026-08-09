@@ -18,7 +18,7 @@ final class LikeCVCell: TFBaseCollectionViewCell {
     let imageView = UIImageView()
     imageView.layer.cornerRadius = 10
     imageView.clipsToBounds = true
-    imageView.contentMode = .scaleAspectFit
+    imageView.contentMode = .scaleAspectFill
     imageView.backgroundColor = DSKitAsset.Color.primary300.color
     return imageView
   }()
@@ -44,6 +44,14 @@ final class LikeCVCell: TFBaseCollectionViewCell {
     label.numberOfLines = 1
     label.textColor = DSKitAsset.Color.neutral400.color
 
+    return label
+  }()
+
+  private let topicLabel: UILabel = {
+    let label = UILabel()
+    label.font = UIFont.thtCaption1R
+    label.numberOfLines = 1
+    label.textColor = DSKitAsset.Color.neutral300.color
     return label
   }()
 
@@ -81,6 +89,7 @@ final class LikeCVCell: TFBaseCollectionViewCell {
 			nickNameLabel,
 			locationIconImageView,
 			locationLabel,
+      topicLabel,
 			newArriavalView,
 			stackView
 		)
@@ -109,8 +118,14 @@ final class LikeCVCell: TFBaseCollectionViewCell {
       $0.leading.equalTo(locationIconImageView.snp.trailing)
     }
 
+    topicLabel.snp.makeConstraints {
+      $0.top.equalTo(locationIconImageView.snp.bottom).offset(4)
+      $0.leading.equalTo(nickNameLabel)
+      $0.trailing.equalToSuperview().inset(12)
+    }
+
     stackView.snp.makeConstraints {
-      $0.top.equalTo(locationIconImageView.snp.bottom).offset(10)
+      $0.top.equalTo(topicLabel.snp.bottom).offset(10)
       $0.leading.equalTo(nickNameLabel)
       $0.trailing.equalToSuperview().offset(-12)
       $0.height.equalTo((UIScreen.main.bounds.width - 14 * 2) * 33 / 358)
@@ -129,6 +144,8 @@ final class LikeCVCell: TFBaseCollectionViewCell {
     profileImageView.image = nil
     nickNameLabel.text = nil
     locationLabel.text = nil
+    topicLabel.text = nil
+    profileImageView.accessibilityLabel = nil
     super.prepareForReuse()
   }
 
@@ -136,8 +153,14 @@ final class LikeCVCell: TFBaseCollectionViewCell {
 //    profileImageView.kf.setImage(with: URL(string: like.profileURL)!)
     nickNameLabel.text = like.username
     locationLabel.text = like.address
+    topicLabel.text = like.topic.isEmpty ? "받은 좋아요" : "주제: \(like.topic)"
     newArriavalView.isHidden = !like.isNew
     newArriavalView.setNeedsDisplay()
+    profileImageView.isAccessibilityElement = true
+    profileImageView.accessibilityTraits = .button
+    profileImageView.accessibilityLabel = "\(like.username), \(like.age)세, \(like.address), \(topicLabel.text ?? ""). 프로필 보기"
+    chatButton.accessibilityLabel = "\(like.username)님 좋아요 수락하고 대화 시작"
+    nextTimeButton.accessibilityLabel = "\(like.username)님 관심 없음"
 
     nextTimeButton.rx.tap
       .map { LikeCellButtonAction.reject(like) }
@@ -154,5 +177,6 @@ final class LikeCVCell: TFBaseCollectionViewCell {
       .map { LikeCellButtonAction.profile(like) }
       .bind(to: observer)
       .disposed(by: disposeBag)
+
   }
 }

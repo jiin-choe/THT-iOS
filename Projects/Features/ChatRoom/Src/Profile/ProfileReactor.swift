@@ -7,6 +7,7 @@
 
 import Foundation
 import ReactorKit
+import Core
 import DSKit
 import Domain
 import ChatRoomInterface
@@ -20,7 +21,9 @@ public final class ProfileReactor: Reactor, ProfileOutput {
 
   // MARK: Properties
   private let userUseCase: UserDomainUseCaseInterface
+  private let analytics: ProductAnalytics
   private let item: ProfileItem
+  private var isReportInFlight = false
 
 
   // MARK: Reactor
@@ -39,16 +42,19 @@ public final class ProfileReactor: Reactor, ProfileOutput {
     case isBlurHidden(Bool)
     case dismiss(Bool)
     case showReportAlert
+    case showToast(String)
   }
 
   public struct State {
     var section = [ProfileDetailSection]()
     var isBlurHidden: Bool = true
     var topic: TopicViewModel? = nil
+    @Pulse var toast: String?
   }
 
-  public init(item: ProfileItem, userUseCase: UserDomainUseCaseInterface) {
+  public init(item: ProfileItem, userUseCase: UserDomainUseCaseInterface, analytics: ProductAnalytics) {
     self.userUseCase = userUseCase
+    self.analytics = analytics
     self.item = item
   }
 
@@ -75,27 +81,69 @@ public final class ProfileReactor: Reactor, ProfileOutput {
         .just(.showReportAlert)
       ])
     case let .reportUser(select):
+      guard !isReportInFlight else {
+        return .from([
+          .isBlurHidden(true),
+          .showToast("이미 처리 중이에요. 잠시만 기다려주세요.")
+        ])
+      }
       switch select {
       case .block:
-        self.handler?(.toast("차단 당함"))
+        isReportInFlight = true
         return self.userUseCase.userReport(.block(self.item.id))
           .asObservable()
-          .flatMap { _ -> Observable<Mutation> in
+          .flatMap { [weak self] message -> Observable<Mutation> in
+            guard let self else { return .empty() }
+            guard !self.isReportFailureMessage(message) else {
+              return .from([
+                .isBlurHidden(true),
+                .showToast(message)
+              ])
+            }
+            self.analytics.track(.profileReported(userID: self.item.id, source: "chat_room_profile_block"))
+            self.handler?(.toast(message))
             return .concat([
               .just(.isBlurHidden(true)),
               .just(.dismiss(true))
             ])
           }
+          .catch { _ in
+            .from([
+              .isBlurHidden(true),
+              .showToast("신고/차단 처리에 실패했어요. 잠시 후 다시 시도해주세요.")
+            ])
+          }
+          .do(onDispose: { [weak self] in
+            self?.isReportInFlight = false
+          })
       case let .report(reason):
-        self.handler?(.toast("신고 당함"))
+        isReportInFlight = true
         return self.userUseCase.userReport(.report(self.item.id, reason))
           .asObservable()
-          .flatMap { _ -> Observable<Mutation> in
+          .flatMap { [weak self] message -> Observable<Mutation> in
+            guard let self else { return .empty() }
+            guard !self.isReportFailureMessage(message) else {
+              return .from([
+                .isBlurHidden(true),
+                .showToast(message)
+              ])
+            }
+            self.analytics.track(.profileReported(userID: self.item.id, source: "chat_room_profile_report"))
+            self.handler?(.toast(message))
             return .concat([
               .just(.isBlurHidden(true)),
               .just(.dismiss(true))
             ])
           }
+          .catch { _ in
+            .from([
+              .isBlurHidden(true),
+              .showToast("신고/차단 처리에 실패했어요. 잠시 후 다시 시도해주세요.")
+            ])
+          }
+          .do(onDispose: { [weak self] in
+            self?.isReportInFlight = false
+          })
       case .cancel: return .just(.isBlurHidden(true))
       }
     }
@@ -116,7 +164,13 @@ public final class ProfileReactor: Reactor, ProfileOutput {
       onReport? { [weak self] select in
         self?.action.onNext(.reportUser(select))
       }
+    case let .showToast(message):
+      state.toast = message
     }
     return state
+  }
+
+  private func isReportFailureMessage(_ message: String) -> Bool {
+    message.contains("실패")
   }
 }

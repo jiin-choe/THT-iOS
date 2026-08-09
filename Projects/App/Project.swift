@@ -62,6 +62,7 @@ let targets: [Target] = [
     dependencies: [
       .feature,
       .data,
+      .SPM.FirebaseAnalytics,
     ]
   ),
   .target(
@@ -77,6 +78,7 @@ let targets: [Target] = [
     dependencies: [
       .feature,
       .data,
+      .SPM.FirebaseAnalytics,
     ]
   ),
 ]

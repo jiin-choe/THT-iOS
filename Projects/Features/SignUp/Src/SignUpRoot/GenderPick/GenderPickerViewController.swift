@@ -22,7 +22,7 @@ final class GenderPickerViewController: BaseSignUpVC<GenderPickerViewModel>, Sta
     self.view = mainView
   }
 
-  var stage: Float = 2
+  var stage: Float = 4
 
   override func bindViewModel() {
     let birthdayTap = self.mainView.birthdayLabel
@@ -68,6 +68,10 @@ final class GenderPickerViewController: BaseSignUpVC<GenderPickerViewModel>, Sta
     output.isNextBtnEnabled
       .drive(self.mainView.nextBtn.rx.buttonStatus)
       .disposed(by: disposeBag)
+
+    output.toast
+      .asObservable()
+      .bind(to: TFToast.shared.rx.makeToast)
+      .disposed(by: disposeBag)
   }
 }
-

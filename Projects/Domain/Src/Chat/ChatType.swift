@@ -23,7 +23,9 @@ public struct ChatConfiguration {
   }
 
   public var hostURL: URL {
-    URL(string: host)!
+    URL(string: host)
+    ?? URL(string: "ws://3.34.157.62/websocket-endpoint")
+    ?? URL(fileURLWithPath: "/")
   }
 
   public var connectHeader: [String: String] {

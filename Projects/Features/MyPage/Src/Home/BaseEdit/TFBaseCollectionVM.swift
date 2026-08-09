@@ -58,6 +58,7 @@ open class TFBaseCollectionVM<ModelType, ItemVMType>: CVViewModelType, ProcessUs
   public func transform(input: Input) -> Output {
     let range: ModelType.AllCases = ModelType.allCases
     let defaultValue: ModelType = range[range.startIndex]
+    let isSaving = BehaviorRelay<Bool>(value: false)
     let initialValue: Driver<ModelType> = Driver.just(self.initialValue)
       .compactMap {
         if case let .text(value) = $0 {
@@ -71,8 +72,9 @@ open class TFBaseCollectionVM<ModelType, ItemVMType>: CVViewModelType, ProcessUs
     
     let selectedItem: Driver<ItemVMType> = input.selectedItem
       .withLatestFrom(items) { index, array in
-        array[index]
+        array.indices.contains(index) ? array[index] : nil
       }
+      .compactMap { $0 }
     let initialValueIndex = initialValue
       .withLatestFrom(items) { value, array in
         array.firstIndex(where: { $0.value == value }) ?? 0
@@ -81,6 +83,7 @@ open class TFBaseCollectionVM<ModelType, ItemVMType>: CVViewModelType, ProcessUs
     Driver.merge(input.selectedItem, initialValueIndex)
       .withLatestFrom(snapshot.asDriver()) { index, array in
         var mutable: [ItemVMType] = array
+        guard mutable.indices.contains(index) else { return array }
         mutable.enumerated().forEach { i, item in
           mutable[i].isSelected = i == index
         }
@@ -95,15 +98,23 @@ open class TFBaseCollectionVM<ModelType, ItemVMType>: CVViewModelType, ProcessUs
       .withLatestFrom(isBtnEnabled)
       .filter { $0 }
       .throttle(.milliseconds(500), latest: false)
+      .withLatestFrom(isSaving.asDriver()) { _, isSaving in isSaving }
+      .filter { $0 == false }
       .withLatestFrom(selectedItem.map(\.value))
-      .flatMapLatest { [unowned self] value in
-        processUseCase(value: value)
+      .flatMapLatest { [unowned self] value -> Driver<ModelType> in
+        isSaving.accept(true)
+        return processUseCase(value: value)
+          .do(
+            onNext: { _ in isSaving.accept(false) },
+            onCompleted: { isSaving.accept(false) },
+            onDispose: { isSaving.accept(false) }
+          )
       }
-      .drive(with: self) { owner, value in
+      .drive(with: self, onNext: { owner, value in
         owner.onDismiss?()
         owner.handler?(.text(text: "\(value.rawValue)"))
         owner.sendUserStore(item: value)
-      }
+      })
       .disposed(by: disposeBag)
 
     return Output(
@@ -113,10 +124,10 @@ open class TFBaseCollectionVM<ModelType, ItemVMType>: CVViewModelType, ProcessUs
   }
   
   public func processUseCase(value: ModelType) -> Driver<ModelType> {
-    fatalError()
+    return .empty()
   }
 
   public func sendUserStore(item: ModelType) {
-    fatalError()
+    return
   }
 }

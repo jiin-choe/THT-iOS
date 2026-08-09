@@ -64,7 +64,6 @@ public final class AccountSettingViewModel: ViewModelType {
       .withUnretained(self)
       .flatMap { owner, _ in
         owner.useCase.logout()
-          .debug()
           .asObservable()
       }
       .asDriverOnErrorJustEmpty()

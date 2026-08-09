@@ -11,26 +11,21 @@ import DSKit
 
 struct TopicView: SwiftUI.View {
   let viewModel: TopicViewModel
-  
+
+  // 안내 방식: 기본은 인테마 회색 캡션(제목 아래 한 줄).
+  // 개발용 실행 인자 -tooltipVariant (coach|caption|info) 로 다른 안과 비교 가능.
+  // coach = 흰색 말풍선 / caption = 인테마 회색 캡션 / info = ⓘ 아이콘
+  private var tooltipVariant: String {
+    UserDefaults.standard.string(forKey: "tooltipVariant") ?? "caption"
+  }
+  private var showsCoachBubble: Bool {
+    tooltipVariant == "coach" && !viewModel.hasChosenDailyTopic
+  }
+
   var body: some SwiftUI.View {
-    VStack(spacing: 0) {
-      Spacer(minLength: 0).frame(height: 0)
-        .onAppear {
-          DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-            viewModel.debugAutoStartIfNeeded()
-          }
-        }
-      
-      if !viewModel.hasChosenDailyTopic {
-        BubbleView(
-          text: "무디와 같은 주제로 이야기할 수 있어요",
-          horizontalPadding: 16,
-          verticalPadding: 6,
-          cornerRadius: 16
-        )
-        .padding(.bottom, 6)
-      }
-      
+    // 툴팁은 레이아웃 공간을 차지하지 않는 오버레이(absolute)로 띄우고,
+    // 카드는 셀 상단까지 올라와 CTA가 잘리지 않게 한다
+    ZStack(alignment: .top) {
       ScrollView(showsIndicators: false) {
         LazyVStack(spacing: 0) {
           headerView()
@@ -38,9 +33,10 @@ struct TopicView: SwiftUI.View {
           bottomButtonView()
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, 32)
+        // 코치마크(흰 말풍선)가 떠 있을 때만 꼬리가 NEW TOPIC과 겹치지 않도록 상단 여백을 더 준다
+        .padding(.top, showsCoachBubble ? 48 : 32)
         .padding(.horizontal, 16)
-        .padding(.bottom, 17)
+        .padding(.bottom, 20)
         .background(
           LinearGradient(
             colors: [
@@ -69,6 +65,21 @@ struct TopicView: SwiftUI.View {
             )
         )
       }
+
+      if showsCoachBubble {
+        BubbleView(
+          text: "무디와 같은 주제로 이야기할 수 있어요",
+          horizontalPadding: 16,
+          verticalPadding: 6,
+          cornerRadius: 16
+        )
+        .offset(y: -6)
+      }
+    }
+    .onAppear {
+      DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+        viewModel.debugAutoStartIfNeeded()
+      }
     }
     .onChange(of: viewModel.timerViewModel.isFinished, { oldValue, newValue in
       if oldValue != newValue && newValue {
@@ -80,14 +91,31 @@ struct TopicView: SwiftUI.View {
   @ViewBuilder
   private func headerView() -> some SwiftUI.View {
     VStack(spacing: 8) {
-      Text("NEW TOPIC")
-        .font(weight: 500, size: 16, lineSpacingPercent: 140)
-        .foregroundStyle(Color.neutral400)
-      
+      HStack(spacing: 5) {
+        Text("NEW TOPIC")
+          .font(weight: 500, size: 16, lineSpacingPercent: 140)
+          .foregroundStyle(Color.neutral400)
+
+        // info 안: NEW TOPIC 옆 ⓘ 아이콘 (탭하면 안내 표시하는 형태)
+        if tooltipVariant == "info" && !viewModel.hasChosenDailyTopic {
+          Image(systemName: "info.circle")
+            .font(.system(size: 14))
+            .foregroundStyle(Color.neutral400)
+        }
+      }
+
       if let introduction = viewModel.dailyTopicKeyword?.introduction {
         Text(introduction)
           .font(weight: 600, size: 17, lineSpacingPercent: 130)
           .foregroundStyle(Color.neutral50)
+      }
+
+      // caption 안: 제목 아래 인테마 회색 캡션
+      if tooltipVariant == "caption" && !viewModel.hasChosenDailyTopic {
+        Text("무디와 같은 주제로 이야기할 수 있어요")
+          .font(weight: 400, size: 13, lineSpacingPercent: 140)
+          .foregroundStyle(Color.neutral400)
+          .padding(.top, 2)
       }
     }
   }
@@ -111,8 +139,8 @@ struct TopicView: SwiftUI.View {
           )
         }
       }
-      .padding(.top, 24)
-      .padding(.bottom, 32)
+      .padding(.top, 20)
+      .padding(.bottom, 20)
     }
   }
   
@@ -209,7 +237,7 @@ struct TopicView: SwiftUI.View {
   
   @ViewBuilder
   private func fourMultipleChoiceTopicView(topicDayilKeyword: TopicDailyKeyword) -> some SwiftUI.View {
-    VStack(spacing: 12) {
+    VStack(spacing: 10) {
       ForEach(topicDayilKeyword.fallingTopicList, id: \.index) { dailyKeyword in
         fourMultipleChoiceTopicCell(topic: dailyKeyword)
       }
@@ -239,13 +267,14 @@ struct TopicView: SwiftUI.View {
         
         HStack(spacing: 0) {
           Spacer(minLength: 0)
-          Text(topic.talkIssue)
+          Text(highlightedIssue(topic.talkIssue))
             .font(weight: 400, size: 14, lineSpacingPercent: 140)
             .foregroundStyle(Color.neutral50)
           Spacer(minLength: 0)
         }
       }
-      .padding(15)
+      .padding(.vertical, 12)
+      .padding(.horizontal, 15)
       .background(Color.neutral700)
       .clipShape(RoundedRectangle(cornerRadius: 56))
       .overlay(
@@ -256,9 +285,24 @@ struct TopicView: SwiftUI.View {
     }
   }
   
+  // 문장 속 강조 키워드를 금색으로 표시한다.
+  // 강조할 단어는 서버 talkIssue에서 *별표*로 감싸 전달한다고 가정 — 별표가 없으면 전체 기본색으로 자연스럽게 표시.
+  // (실서버 연동 시 강조 지정 방식을 별표 마크업 vs 별도 필드 중 확정 필요)
+  private func highlightedIssue(_ raw: String) -> AttributedString {
+    var result = AttributedString()
+    for (i, segment) in raw.components(separatedBy: "*").enumerated() {
+      var piece = AttributedString(segment)
+      if i % 2 == 1 {
+        piece.foregroundColor = Color.primary500
+      }
+      result.append(piece)
+    }
+    return result
+  }
+
   @ViewBuilder
   private func bottomButtonView() -> some SwiftUI.View {
-    VStack(spacing: 19) {
+    VStack(spacing: 14) {
       Button("시작하기") {
         viewModel.didTapStartButton()
       }

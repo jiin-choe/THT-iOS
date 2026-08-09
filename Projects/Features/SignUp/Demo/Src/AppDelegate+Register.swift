@@ -21,19 +21,24 @@ extension AppDelegate {
   }
 
   func registerDependencies() {
-    let authService = DefaultAuthService()
-    let locationService = LocationService()
-    let kakoService = KakaoAPIService()
+    // 데모는 서버 없이 가짜 데이터로 동작하도록 .debug 환경 사용
+    let environment: AppEnvironment = .debug
+    let provider = ServiceProvider(environment)
+
+    container.register(interface: ProductAnalytics.self) {
+      ConsoleProductAnalytics()
+    }
 
     container.register(
       interface: SignUpUseCaseInterface.self,
       implement: {
         SignUpUseCase(
-          repository: SignUpRepository(),
-          contactService: ContactService(),
-          authService: authService,
+          repository: SignUpRepository(environment),
+          emojiRepository: DefaultUserDomainRepository(environment),
+          contactService: provider.contactService,
+          authService: provider.tokenService,
           fileRepository: FileRepository(),
-          imageService: ImageService()
+          imageService: provider.imageService
         )
       }
     )
@@ -41,14 +46,19 @@ extension AppDelegate {
     container.register(
       interface: UserDomainUseCaseInterface.self,
       implement: {
-        DefaultUserDomainUseCase(repository: DefaultUserDomainRepository())
+        DefaultUserDomainUseCase(
+          repository: DefaultUserDomainRepository(environment),
+          tokenService: provider.tokenService
+        )
       })
 
     container.register(
       interface: LocationUseCaseInterface.self,
       implement: {
-        LocationUseCase(locationService: locationService,
-                        kakaoAPIService: kakoService)})
+        LocationUseCase(
+          locationService: provider.locationService,
+          kakaoAPIService: KakaoAPIService(environment)
+        )
+      })
   }
 }
-

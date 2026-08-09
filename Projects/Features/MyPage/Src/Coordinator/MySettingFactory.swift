@@ -21,6 +21,7 @@ public protocol MySettingFactoryType {
   func makeEditUserContacts() -> (UserContactSettingViewModel, ViewControllable)
   func makeAccountSetting() -> (AccountSettingViewModel, ViewControllable)
   func makeAlarmSetting() -> (AlarmSettingViewModel, ViewControllable)
+  func makeSafetyCenter(onContactBlockTap: (() -> Void)?, onSupportTap: (() -> Void)?) -> ViewControllable
   func makeWithdrawal() -> (SelectWithdrawalViewModel, ViewControllable)
   func makeWithdrawalDetail(_ reason: WithdrawalReason) -> (WithdrawalDetailViewModel, ViewControllable)
   func makeWithdrawComplete() -> ViewControllable
@@ -61,7 +62,7 @@ extension MyPageFactory: MySettingFactoryType {
   }
 
   public func makeEditUserContacts() -> (UserContactSettingViewModel, ViewControllable) {
-    let vm = UserContactSettingViewModel(useCase: self.myPageUseCase)
+    let vm = UserContactSettingViewModel(useCase: self.myPageUseCase, analytics: analytics)
     let vc = UserContactSettingViewController(viewModel: vm)
 
     return (vm, vc)
@@ -81,6 +82,16 @@ extension MyPageFactory: MySettingFactoryType {
     return (vm, vc)
   }
 
+  public func makeSafetyCenter(
+    onContactBlockTap: (() -> Void)?,
+    onSupportTap: (() -> Void)?
+  ) -> ViewControllable {
+    let vc = SafetyCenterViewController(analytics: analytics)
+    vc.onContactBlockTap = onContactBlockTap
+    vc.onSupportTap = onSupportTap
+    return vc
+  }
+
   public func makeWithdrawal() -> (SelectWithdrawalViewModel, ViewControllable) {
     let vm = SelectWithdrawalViewModel()
     let vc = SelectWithdrawViewController(viewModel: vm)
@@ -88,7 +99,11 @@ extension MyPageFactory: MySettingFactoryType {
   }
 
   public func makeWithdrawalDetail(_ reason: WithdrawalReason) -> (WithdrawalDetailViewModel, ViewControllable) {
-    let vm = WithdrawalDetailViewModel(withdrawalDetail: WithdrawalReasonDetailProvider.createReasonDetail(reason), useCase: myPageUseCase)
+    let vm = WithdrawalDetailViewModel(
+      withdrawalReason: reason,
+      withdrawalDetail: WithdrawalReasonDetailProvider.createReasonDetail(reason),
+      useCase: myPageUseCase
+    )
     let vc = WithdrawalDetailViewController(viewModel: vm)
     return (vm, vc)
   }

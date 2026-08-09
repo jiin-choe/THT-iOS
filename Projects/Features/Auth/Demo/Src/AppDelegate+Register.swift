@@ -14,6 +14,7 @@ import SignUpInterface
 import AuthInterface
 import Auth
 import Data
+import Domain
 
 extension AppDelegate {
   var container: DIContainer {
@@ -21,17 +22,23 @@ extension AppDelegate {
   }
 
   func registerDependencies() {
-    let authService = DefaultAuthService()
+    let environment: AppEnvironment = .debug
+    let provider = ServiceProvider(environment)
+
+    container.register(interface: ProductAnalytics.self) {
+      ConsoleProductAnalytics()
+    }
 
     container.register(
       interface: SignUpUseCaseInterface.self,
       implement: {
         SignUpUseCase(
-          repository: SignUpRepository(),
-          contactService: ContactService(),
-          authService: authService,
+          repository: SignUpRepository(environment),
+          emojiRepository: DefaultUserDomainRepository(environment),
+          contactService: provider.contactService,
+          authService: provider.tokenService,
           fileRepository: FileRepository(),
-          imageService: ImageService()
+          imageService: provider.imageService
         )
       }
     )
@@ -39,9 +46,22 @@ extension AppDelegate {
     container.register(
       interface: AuthUseCaseInterface.self,
       implement: {
-        AuthUseCase(authRepository: AuthRepository(authService: authService))
+        AuthUseCase(
+          authRepository: AuthRepository(environment),
+          tokenService: provider.tokenService,
+          socialService: SocialLoginRepository()
+        )
+      })
+
+    container.register(
+      interface: MyPageUseCaseInterface.self,
+      implement: {
+        MyPageUseCase(
+          repository: UserRepository(provider.environment),
+          contactsService: provider.contactService,
+          authService: provider.tokenService,
+          imageService: provider.imageService
+        )
       })
   }
 }
-
-

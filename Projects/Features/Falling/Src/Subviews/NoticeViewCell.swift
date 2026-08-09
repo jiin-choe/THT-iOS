@@ -7,6 +7,7 @@
 
 import UIKit
 
+import Core
 import DSKit
 import Lottie
 
@@ -37,6 +38,16 @@ final class NoticeViewCell: TFBaseCollectionViewCell {
     label.font = .thtP1R
     label.textAlignment = .center
     label.textColor = DSKitAsset.Color.neutral300.color
+    return label
+  }()
+
+  private let offerLabel: UILabel = {
+    let label = UILabel()
+    label.font = .thtP2M
+    label.textAlignment = .center
+    label.textColor = DSKitAsset.Color.primary500.color
+    label.numberOfLines = 1
+    label.isHidden = true
     return label
   }()
   
@@ -89,7 +100,8 @@ final class NoticeViewCell: TFBaseCollectionViewCell {
     contentStackView.addArrangedSubviews([
       imageView,
       titleLabel,
-      subtitleLabel
+      subtitleLabel,
+      offerLabel
     ])
     
     cardTimeView.snp.makeConstraints {
@@ -119,6 +131,7 @@ final class NoticeViewCell: TFBaseCollectionViewCell {
     
     contentStackView.setCustomSpacing(40, after: imageView)
     contentStackView.setCustomSpacing(2, after: titleLabel)
+    contentStackView.setCustomSpacing(12, after: subtitleLabel)
   }
   
   private func setupLayers() {
@@ -157,11 +170,12 @@ final class NoticeViewCell: TFBaseCollectionViewCell {
     maskLayer.strokeColor = UIColor.orange.cgColor
   }
   
-  func configure(type: NoticeViewCell.Action) {
+  func configure(type: NoticeViewCell.Action, product: PurchaseProduct? = nil) {
     imageView.image = type.image
     titleLabel.text = type.title
     
     subtitleLabel.text = type.subtitle
+    configureOffer(product, for: type)
     submitButton.setAttributedTitle(
       NSAttributedString(
         string: type.buttonTitle,
@@ -184,6 +198,18 @@ final class NoticeViewCell: TFBaseCollectionViewCell {
       for: .selected
     )
   }
+
+  private func configureOffer(_ product: PurchaseProduct?, for type: NoticeViewCell.Action) {
+    guard type.isExtraBatchCandidate, let product else {
+      offerLabel.isHidden = true
+      offerLabel.text = nil
+      return
+    }
+
+    offerLabel.isHidden = false
+    offerLabel.text = "\(product.displayName) · \(product.priceText)"
+    offerLabel.accessibilityLabel = "\(product.displayName), \(product.priceText)"
+  }
 }
 
 extension NoticeViewCell {
@@ -191,6 +217,7 @@ extension NoticeViewCell {
     case allMet
     case find
     case selectedFirst
+    case networkRetry
     
     var image: UIImage {
       switch self {
@@ -200,6 +227,8 @@ extension NoticeViewCell {
         return DSKitAsset.Image.Icons.find.image
       case .selectedFirst:
         return DSKitAsset.Image.Icons.selectedFirst.image
+      case .networkRetry:
+        return DSKitAsset.Image.Icons.find.image
       }
     }
     
@@ -211,27 +240,44 @@ extension NoticeViewCell {
         "무디를 찾았어요!"
       case .selectedFirst:
         "주제어를 가장 먼저 선택했어요!"
+      case .networkRetry:
+        "무디를 불러오지 못했어요"
       }
     }
     
     var subtitle: String {
       switch self {
       case .allMet:
-        "아직 무디가 들어오고있어요."
+        "오늘의 주제에 새 무디가 들어오면\n다시 확인할 수 있어요."
       case .find:
         "같은 주제로 이야기할 무디를 만나볼까요?"
       case .selectedFirst:
-        "아직 무디가 들어오고있어요."
+        "오늘의 주제에 새 무디가 들어오면\n다시 확인할 수 있어요."
+      case .networkRetry:
+        "연결 상태를 확인한 뒤 다시 시도해 주세요."
       }
     }
     
     var buttonTitle: String {
       switch self {
       case .allMet, .selectedFirst:
-        "기다리는 무디 조회하기"
+        "새 무디 확인하기"
       case .find:
         "시작하기"
+      case .networkRetry:
+        "다시 불러오기"
       }
+    }
+  }
+}
+
+extension NoticeViewCell.Action {
+  var isExtraBatchCandidate: Bool {
+    switch self {
+    case .allMet, .selectedFirst:
+      return true
+    case .find, .networkRetry:
+      return false
     }
   }
 }

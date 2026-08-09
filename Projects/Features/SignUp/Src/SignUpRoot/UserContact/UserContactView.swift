@@ -10,6 +10,8 @@ import UIKit
 import DSKit
 
 final class UserContactView: TFBaseView {
+  private lazy var progressBar = SignUpProgressBar(progress: SignUpProgressStep.hideFriends)
+
   lazy var titleLabel = UILabel().then {
     $0.text = "혹시 폴링에서\n아는 사람을 만날까봐\n걱정되시나요?"
     $0.textColor = DSKitAsset.Color.neutral50.color
@@ -18,11 +20,11 @@ final class UserContactView: TFBaseView {
   }
   
   lazy var descLabel = UILabel().then {
-    $0.text = "폴링에서 아는 사람을 마주치고 싶지 않다면\n해당 기능을 켜주세요."
+    $0.text = "연락처는 아는 사람 차단에만 사용돼요.\n상대에게 내 연락처가 공개되지 않고, 나중에 설정에서 다시 켤 수 있어요."
     $0.font = .thtSubTitle1R
     $0.textColor = DSKitAsset.Color.neutral400.color
     $0.textAlignment = .left
-    $0.numberOfLines = 2
+    $0.numberOfLines = 0
   }
   
   lazy var blockBtn = CTAButton(btnTitle: "아는 사람 만나지 않기", initialStatus: true)
@@ -39,14 +41,21 @@ final class UserContactView: TFBaseView {
     self.backgroundColor = DSKitAsset.Color.neutral700.color
 
     addSubviews(
+      progressBar,
       titleLabel,
       descLabel,
       blockBtn,
       layterBtn
     )
+
+    progressBar.snp.makeConstraints {
+      $0.top.equalTo(safeAreaLayoutGuide).offset(12.adjustedH)
+      $0.leading.trailing.equalToSuperview().inset(20.adjusted)
+      $0.height.equalTo(4)
+    }
     
     titleLabel.snp.makeConstraints {
-      $0.top.equalToSuperview().inset(180.adjustedH)
+      $0.top.equalTo(progressBar.snp.bottom).offset(96.adjustedH)
       $0.leading.equalToSuperview().inset(38.adjusted)
     }
     
@@ -82,4 +91,3 @@ struct InputViewPreview: PreviewProvider {
   }
 }
 #endif
-

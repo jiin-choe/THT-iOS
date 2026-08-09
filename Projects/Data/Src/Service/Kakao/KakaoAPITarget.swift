@@ -7,6 +7,7 @@
 
 import Foundation
 
+import Core
 import Networks
 
 import Moya
@@ -19,7 +20,8 @@ public enum KakaoAPITarget {
 extension KakaoAPITarget: BaseTargetType {
 
   public var baseURL: URL {
-    URL(string: "https://dapi.kakao.com")!
+    URL(string: "https://dapi.kakao.com")
+    ?? URL(fileURLWithPath: "/")
   }
 
   public var path: String {
@@ -32,7 +34,8 @@ extension KakaoAPITarget: BaseTargetType {
   }
 
   public var headers: [String : String]? {
-    ["Authorization": "KakaoAK bb6994867d98b59fcc9700ee64688f4f"]
+    guard !Configuration.kakaoRestAPIKey.isEmpty else { return nil }
+    return ["Authorization": "KakaoAK \(Configuration.kakaoRestAPIKey)"]
   }
 
   public var method: Moya.Method {

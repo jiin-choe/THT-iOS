@@ -30,6 +30,8 @@ public protocol SignUpBottomSheetFactoryType {
 }
 
 public struct MyPageFactory: SignUpBottomSheetFactoryType {
+  @Injected var analytics: ProductAnalytics
+
   public let userStore: UserStore
   public let myPageUseCase: MyPageUseCaseInterface
   private let userDomainUseCase: UserDomainUseCaseInterface

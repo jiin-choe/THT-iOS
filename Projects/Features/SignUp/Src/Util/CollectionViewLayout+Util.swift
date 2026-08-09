@@ -10,8 +10,6 @@ import DSKit
 
 extension UICollectionViewLayout {
   static func photoPickLayout(edge: CGFloat = 5) -> UICollectionViewLayout {
-    let edgeInset = NSDirectionalEdgeInsets(top: edge, leading: edge, bottom: edge, trailing: edge)
-
     let layout = UICollectionViewCompositionalLayout {
       (sectionIndex: Int, layoutEnvironment: NSCollectionLayoutEnvironment) -> NSCollectionLayoutSection? in
 
@@ -43,4 +41,3 @@ extension UICollectionViewLayout {
     return layout
   }
 }
-

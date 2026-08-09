@@ -52,11 +52,16 @@ public final class MySettingViewModel: ViewModelType {
     }
 
     let selectedItem = input.indexPath
-      .withLatestFrom(sections) { indexPath, sections in
+      .withLatestFrom(sections) { indexPath, sections -> (section: MySetting.Section, item: MySetting.MenuItem)? in
+        guard
+          sections.indices.contains(indexPath.section),
+          sections[indexPath.section].items.indices.contains(indexPath.item)
+        else { return nil }
         let section = sections[indexPath.section].type
         let menu = sections[indexPath.section].items[indexPath.item]
         return (section: section, item: menu)
       }
+      .compactMap { $0 }
 
     selectedItem
       .filter { $0.0 == .location }

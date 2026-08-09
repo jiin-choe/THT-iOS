@@ -26,6 +26,7 @@ protocol ChatCoordinatingActionDelegate: AnyObject {
 
 public final class ChatCoordinator: BaseCoordinator {
   private let factory: ChatFactory
+  @Injected var analytics: ProductAnalytics
 
   public weak var delegate: ChatCoordinatorDelegate?
 
@@ -50,7 +51,8 @@ extension ChatCoordinator: ChatCoordinating {
 
   public func chatRoomFlow(_ chatIndex: String) {
     TFLogger.dataLogger.info("ChatRoom - \(chatIndex)!")
-    var coordinator = factory.makeChatRoomCoordinator( self.viewControllable)
+    analytics.track(.chatRoomOpened(chatRoomID: chatIndex, source: "chat_tab"))
+    let coordinator = factory.makeChatRoomCoordinator( self.viewControllable)
     coordinator.finishFlow = { [weak self, weak coordinator] message in
       guard let self, let coordinator else { return }
       coordinator.childCoordinators.removeAll()

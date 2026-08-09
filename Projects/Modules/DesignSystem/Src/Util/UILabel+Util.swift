@@ -47,7 +47,7 @@ extension String {
   public func asFont(target: String, font: UIFont) -> NSAttributedString {
     let fullText = self
     let range = (fullText as NSString).range(of: target)
-    var mutable = NSMutableAttributedString(string: fullText)
+    let mutable = NSMutableAttributedString(string: fullText)
     mutable.addAttribute(.font, value: font, range: range)
     return mutable
   }

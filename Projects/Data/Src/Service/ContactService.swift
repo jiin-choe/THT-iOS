@@ -11,7 +11,19 @@ import Contacts
 import Domain
 
 enum ContactError: Error {
-  case fetchError(message: String)
+  case denied
+  case fetchError
+}
+
+extension ContactError: LocalizedError {
+  var errorDescription: String? {
+    switch self {
+    case .denied:
+      return "연락처 권한이 허용되지 않았습니다."
+    case .fetchError:
+      return "연락처 정보를 불러오지 못했어요. 권한을 확인한 뒤 다시 시도해주세요."
+    }
+  }
 }
 
 public final class ContactService: ContactServiceType {
@@ -35,6 +47,7 @@ public final class ContactService: ContactServiceType {
     let store = CNContactStore()
     store.requestAccess(for: .contacts) { granted, error in
       guard granted == true, error == nil else {
+        completion(.failure(.denied))
         return
       }
 
@@ -51,7 +64,7 @@ public final class ContactService: ContactServiceType {
         }
         completion(.success(contacts))
       } catch {
-        completion(.failure(.fetchError(message: error.localizedDescription)))
+        completion(.failure(.fetchError))
       }
     }
   }

@@ -39,9 +39,14 @@ public final class ChatRoomCoordinator: BaseCoordinator, ChatRoomCoordinating {
       AlertHelper.makeExitAlert(viewControllable, handler: handler)
     }
 
-    vm.onReport = { [weak viewControllable] handler in
+    vm.onReport = { [weak viewControllable] handler, safetyHandler in
       guard let viewControllable else { return }
-      AlertHelper.userReportAlert(viewControllable, handler)
+      AlertHelper.chatRoomUserReportAlert(viewControllable, handler, safetyAction: safetyHandler)
+    }
+
+    vm.onSafetyGuide = { [weak viewControllable] handler in
+      guard let viewControllable else { return }
+      AlertHelper.chatSafetyGuideAlert(viewControllable, handler)
     }
 
     vm.onProfile = { [weak self] item, handler in
@@ -75,6 +80,91 @@ public final class ChatRoomCoordinator: BaseCoordinator, ChatRoomCoordinating {
 }
 
 extension AlertHelper {
+  static func chatRoomUserReportAlert(
+    _ viewControllable: ViewControllable,
+    _ handler: UserReportHandler?,
+    safetyAction: (() -> Void)?
+  ) {
+    let alert = TFAlertViewController(
+      titleText: "도움이 필요하신가요?",
+      messageText: "불편한 대화는 신고하거나 차단할 수 있고, 먼저 안전 가이드를 확인할 수도 있어요."
+    )
+
+    alert.addActionToButton(title: "신고하기") { [weak alert, weak viewControllable] in
+      alert?.dismiss(animated: false) {
+        let reportAlert = TFAlertBuilder.makeReportAlert(
+          selectAction: { menu in
+            handler?(.report(menu))
+          },
+          cancelAction: {
+            handler?(.cancel)
+          }
+        )
+        viewControllable?.present(reportAlert, animated: true)
+      }
+    }
+
+    alert.addActionToButton(title: "차단하기", withSeparator: true) { [weak alert, weak viewControllable] in
+      alert?.dismiss(animated: false) {
+        let blockAlert = TFAlertBuilder.makeBlockAlert(
+          topAction: {
+            handler?(.block)
+          },
+          cancelAction: {
+            handler?(.cancel)
+          }
+        )
+        viewControllable?.present(blockAlert, animated: true)
+      }
+    }
+
+    alert.addActionToButton(title: "안전 가이드 보기", withSeparator: true) { [weak alert] in
+      alert?.dismiss(animated: false) {
+        safetyAction?()
+      }
+    }
+
+    alert.addActionToButton(title: "취소", withSeparator: true) { [weak alert] in
+      alert?.dismiss(animated: false) {
+        handler?(.cancel)
+      }
+    }
+
+    alert.addActionToDim { [weak alert] in
+      alert?.dismiss(animated: false) {
+        handler?(.cancel)
+      }
+    }
+
+    alert.modalTransitionStyle = .crossDissolve
+    viewControllable.present(alert, animated: true)
+  }
+
+  static func chatSafetyGuideAlert(
+    _ viewControllable: ViewControllable,
+    _ handler: ConfirmHandler?
+  ) {
+    let alert = TFAlertViewController(
+      titleText: "안전하게 대화하기",
+      messageText: "금전 요구, 외부 링크, 개인정보 요청은 응하지 말고 신고해주세요. 첫 만남은 공개된 장소에서 진행하고, 미성년자나 착취가 의심되는 상황은 즉시 신고해주세요."
+    )
+
+    alert.addActionToButton(title: "확인") { [weak alert] in
+      alert?.dismiss(animated: false) {
+        handler?(.confirm)
+      }
+    }
+
+    alert.addActionToDim { [weak alert] in
+      alert?.dismiss(animated: false) {
+        handler?(.cancel)
+      }
+    }
+
+    alert.modalTransitionStyle = .crossDissolve
+    viewControllable.present(alert, animated: true)
+  }
+
   static func makeExitAlert(
     _ viewController: ViewControllable,
     handler: ConfirmHandler?

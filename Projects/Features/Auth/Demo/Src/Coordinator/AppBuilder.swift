@@ -26,11 +26,7 @@ public final class AppRootBuilder: AppRootBuildable {
   }()
 
   private lazy var authBuildable: AuthBuildable = {
-    AuthBuilder(signUpBuilable: signUpBuildable, inquiryBuildable: InquiryBuilder())
-  }()
-
-  private lazy var launchBuildable: LaunchBuildable = {
-    LaunchBuilder()
+    AuthBuilder(signUpBuilder: signUpBuildable)
   }()
 
   public func build() -> LaunchCoordinating {
@@ -41,11 +37,9 @@ public final class AppRootBuilder: AppRootBuildable {
 
     let coordinator = AppCoordinator(
       viewControllable: viewController,
-      authBuildable: self.authBuildable, 
-      launchBuildable: launchBuildable
+      authBuildable: self.authBuildable
     )
 
     return coordinator
   }
 }
-

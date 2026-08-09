@@ -41,6 +41,7 @@ final class AuthRootViewModel: ViewModelType, AuthRootOutput {
 
   struct Output {
     let toast: Signal<String>
+    let isAuthenticating: Driver<Bool>
   }
 
   var disposeBag: DisposeBag = DisposeBag()
@@ -56,6 +57,7 @@ final class AuthRootViewModel: ViewModelType, AuthRootOutput {
     let buttonTap = input.buttonTap
     let navigation = PublishSubject<AuthNavigation>()
     let errorSubject = PublishSubject<Error>()
+    let isAuthenticating = BehaviorRelay<Bool>(value: false)
 
     let btnTap = buttonTap
       .throttle(.milliseconds(500), latest: false)
@@ -70,22 +72,39 @@ final class AuthRootViewModel: ViewModelType, AuthRootOutput {
     btnTap
       .filter { $0 != .normal }
       .compactMap { AuthType($0) }
-      .flatMapLatest(with: self) { owner, type in
-        owner.useCase.authenticate(type)
-          .asDriver { error in
+      .withLatestFrom(isAuthenticating.asDriver()) { (type: $0, isAuthenticating: $1) }
+      .filter { $0.isAuthenticating == false }
+      .map(\.type)
+      .asObservable()
+      .withUnretained(self)
+      .flatMapLatest { owner, type -> Observable<AuthNavigation> in
+        isAuthenticating.accept(true)
+        return owner.useCase.authenticate(type)
+          .asObservable()
+          .do(onDispose: {
+            isAuthenticating.accept(false)
+          })
+          .catch { error in
             errorSubject.onNext(error)
-            return .empty()
+            return Observable.empty()
           }
       }
-      .drive(navigation)
+      .bind(to: navigation)
       .disposed(by: disposeBag)
 
     phoneNumberSubject
       .map { AuthType.phoneNumber(number: $0) }
+      .withLatestFrom(isAuthenticating.asObservable()) { (type: $0, isAuthenticating: $1) }
+      .filter { $0.isAuthenticating == false }
+      .map(\.type)
       .withUnretained(self)
-      .flatMapLatest { owner, type in
-        owner.useCase.authenticate(type)
+      .flatMapLatest { owner, type -> Observable<AuthNavigation> in
+        isAuthenticating.accept(true)
+        return owner.useCase.authenticate(type)
           .asObservable()
+          .do(onDispose: {
+            isAuthenticating.accept(false)
+          })
           .catch {
             errorSubject.onNext($0)
             return .empty()
@@ -116,12 +135,15 @@ final class AuthRootViewModel: ViewModelType, AuthRootOutput {
       .disposed(by: disposeBag)
 
     errorSubject
-      .subscribe(onNext: { error in
-          toastPublisher.accept(error.localizedDescription)
+      .subscribe(onNext: { _ in
+          toastPublisher.accept("인증을 완료하지 못했어요. 잠시 후 다시 시도해주세요.")
       })
       .disposed(by: disposeBag)
 
-    return Output(toast: toastPublisher.asSignal(onErrorSignalWith: .empty()))
+    return Output(
+      toast: toastPublisher.asSignal(onErrorSignalWith: .empty()),
+      isAuthenticating: isAuthenticating.asDriver()
+    )
   }
 
   func onPhoneNumberVerified(_ number: String) {

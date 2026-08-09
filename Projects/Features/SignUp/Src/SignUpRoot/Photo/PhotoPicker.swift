@@ -77,8 +77,11 @@ private extension ViewController {
         guard let assetIdentifier = selectedAssetIdentifierIterator?.next() else { return }
         currentAssetIdentifier = assetIdentifier
 
+        guard let itemProvider = selection[assetIdentifier]?.itemProvider else {
+            displayNext()
+            return
+        }
         let progress: Progress?
-        let itemProvider = selection[assetIdentifier]!.itemProvider
         if itemProvider.canLoadObject(ofClass: PHLivePhoto.self) {
             progress = itemProvider.loadObject(ofClass: PHLivePhoto.self) { [weak self] livePhoto, error in
                 DispatchQueue.main.async {
@@ -125,8 +128,7 @@ private extension ViewController {
             displayImage(image)
         } else if let url = object as? URL {
             displayVideoPlayButton(forURL: url)
-        } else if let error = error {
-            print("Couldn't display \(assetIdentifier) with error: \(error)")
+        } else if error != nil {
             displayErrorImage()
         } else {
             displayUnknownImage()
@@ -203,13 +205,13 @@ extension ViewController: PHPickerViewControllerDelegate {
         let existingSelection = self.selection
         var newSelection = [String: PHPickerResult]()
         for result in results {
-            let identifier = result.assetIdentifier!
+            guard let identifier = result.assetIdentifier else { continue }
             newSelection[identifier] = existingSelection[identifier] ?? result
         }
 
         // Track the selection in case the user deselects it later.
         selection = newSelection
-        selectedAssetIdentifiers = results.map(\.assetIdentifier!)
+        selectedAssetIdentifiers = results.compactMap(\.assetIdentifier)
         selectedAssetIdentifierIterator = selectedAssetIdentifiers.makeIterator()
 
         if selection.isEmpty {

@@ -37,8 +37,8 @@ final class SignUpCompleteViewModel: BasePenddingViewModel, ViewModelType {
     useCase.fetchUserPhotos(key: pendingUser.phoneNumber, fileNames: pendingUser.photos)
       .subscribe { data in
         profileImage.accept(data.first)
-      } onFailure: { error in
-        toast.accept(error.localizedDescription)
+      } onFailure: { _ in
+        toast.accept("프로필 사진을 불러오지 못했어요. 잠시 후 다시 시도해주세요.")
       }
       .disposed(by: disposeBag)
 

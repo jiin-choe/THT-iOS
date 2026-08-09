@@ -50,6 +50,7 @@ public final class PhoneNumberAuthVM: PhoneNumberAuthViewModelType {
     let errorTracker = PublishSubject<Error>()
 
     let trigger = input.trigger
+      .throttle(.milliseconds(1000), latest: false)
       .do(onNext:  { [weak self] in
         self?.releaseTimer()
         self?.startTimer(duration: duration)
@@ -92,7 +93,7 @@ public final class PhoneNumberAuthVM: PhoneNumberAuthViewModelType {
 
     return Output(
       description: .just(phoneNumber + "으로\n전송된 코드를 입력해주세요."),
-      toast: errorTracker.map(\.localizedDescription),
+      toast: errorTracker.map { _ in "인증번호를 확인하지 못했어요. 잠시 후 다시 시도해주세요." },
       isCertificated: isValidate,
       timestamp: tickTrigger
         .withLatestFrom(timeStamp).map(\.timeString)

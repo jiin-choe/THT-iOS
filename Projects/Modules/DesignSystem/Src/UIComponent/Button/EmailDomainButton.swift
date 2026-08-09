@@ -54,7 +54,9 @@ public final class EmailDomainBtn: UIButton {
   }
 
   required init?(coder: NSCoder) {
-    fatalError("init(coder:) has not been implemented")
+    self.emailDomain = .gmail
+    super.init(coder: coder)
+    setTitle(currentTitle ?? emailDomain.domainStr, for: .normal)
   }
 }
 

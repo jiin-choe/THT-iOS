@@ -78,12 +78,17 @@ final class TFLoginButton: UIButton {
     setTitleColor(btnType.titleColor, for: .normal)
     backgroundColor = btnType.backGroundColor
     titleLabel?.font = .thtSubTitle1Sb
-    imageEdgeInsets.right = 52
     layer.cornerRadius = 26
   }
 
   required init?(coder: NSCoder) {
-    fatalError("init(coder:) has not been implemented")
+    self.btnType = .phone
+    super.init(coder: coder)
+    setTitle(btnType.title, for: .normal)
+    setTitleColor(btnType.titleColor, for: .normal)
+    backgroundColor = btnType.backGroundColor
+    titleLabel?.font = .thtSubTitle1Sb
+    layer.cornerRadius = 26
   }
 
 }

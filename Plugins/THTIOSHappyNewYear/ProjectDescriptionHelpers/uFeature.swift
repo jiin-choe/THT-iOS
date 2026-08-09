@@ -77,6 +77,7 @@ public enum External: String {
 	case RxGesture
   case FirebaseMessaging
   case FirebaseStorage
+  case FirebaseAnalytics
 //  case ComposableArchitecture
 
   // MARK: OAuth
@@ -110,6 +111,7 @@ public extension TargetDependency {
 
     public static let FirebaseMessaging = TargetDependency.external(name: External.FirebaseMessaging.rawValue)
     public static let FirebaseStorage = TargetDependency.external(name: External.FirebaseStorage.rawValue)
+    public static let FirebaseAnalytics = TargetDependency.external(name: External.FirebaseAnalytics.rawValue)
     
 //    public static let ComposableArchitecture = TargetDependency.external(name: External.ComposableArchitecture.rawValue)
   }

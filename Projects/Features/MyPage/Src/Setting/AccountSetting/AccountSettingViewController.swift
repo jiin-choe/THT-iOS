@@ -73,9 +73,12 @@ extension AccountSettingViewController: UITableViewDataSource {
   }
 
   func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-    let cell = tableView.dequeueReusableCell(for: indexPath, cellType: CellType.self)
+    guard let cell = tableView.dequeueReusableCell(withIdentifier: CellType.reuseIdentifier) as? CellType else {
+      return tableView.dequeueFallbackCell()
+    }
 
     cell.containerView.text = "로그아웃"
+    cell.containerView.secondaryText = "다음 로그인 때 다시 인증할 수 있어요."
     cell.containerView.accessoryType = .rightArrow
 
     return cell

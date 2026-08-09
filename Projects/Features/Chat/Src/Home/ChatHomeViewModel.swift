@@ -68,7 +68,11 @@ extension ChatHomeViewModel: ViewModelType {
       .asDriver(onErrorJustReturn: Array<ChatRoom>())
 
     input.itemSelected
-      .withLatestFrom(snapshot.asDriver()) { $1[$0] }
+      .withLatestFrom(snapshot.asDriver()) { index, rooms -> ChatRoom? in
+        guard rooms.indices.contains(index) else { return nil }
+        return rooms[index]
+      }
+      .compactMap { $0 }
       .drive(with: self, onNext: { owner, chatRoom in
         owner.delegate?.invoke(.roomItemTapped(chatRoom))
       }).disposed(by: disposeBag)

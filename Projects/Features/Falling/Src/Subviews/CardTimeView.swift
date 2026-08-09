@@ -24,6 +24,8 @@ final class CardTimeView: TFBaseView {
   
   override func makeUI() {
     isUserInteractionEnabled = false
+    isAccessibilityElement = true
+    accessibilityLabel = "카드 결정 시간"
     
     self.addSubview(containerView)
     containerView.addSubviews([timerView, progressView])
@@ -67,6 +69,7 @@ final class CardTimeView: TFBaseView {
     timerView.dotLayer.position = dotPosition(progress: strokeEnd, rect: timerView.bounds, lineWidth: timerView.strokeLayer.lineWidth)
 
     timerView.strokeLayer.strokeEnd = strokeEnd
+    accessibilityValue = timeState.accessibilityValue
   }
 
   private func dotPosition(progress: CGFloat, rect: CGRect, lineWidth: CGFloat) -> CGPoint {

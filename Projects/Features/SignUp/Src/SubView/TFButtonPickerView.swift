@@ -46,7 +46,12 @@ class TFButtonPickerView: UIControl {
   }
 
   required init?(coder: NSCoder) {
-    fatalError("init(coder:) has not been implemented")
+    self.title = ""
+    self.targetString = ""
+    self.titleType = .header
+    super.init(coder: coder)
+    createButtons([])
+    makeUI()
   }
 
   lazy var titleLabel = UILabel().then {
@@ -60,7 +65,16 @@ class TFButtonPickerView: UIControl {
     $0.axis = .horizontal
     $0.distribution = .fillEqually
     $0.alignment = .fill
-    $0.spacing = 16.adjustedH
+    $0.spacing = 12.adjustedH
+  }
+
+  // 리디자인: 선택 카드 색 (시안 기준)
+  private enum CardColor {
+    static let fill = DSKitAsset.Color.neutral600.color                       // 미선택 채워진 표면
+    static let title = DSKitAsset.Color.neutral300.color                      // 미선택 글자 (읽히게)
+    static let selectedFill = DSKitAsset.Color.primary500.color.withAlphaComponent(0.16) // 선택 골드-딤
+    static let selectedTitle = DSKitAsset.Color.primary500.color             // 선택 골드 글자
+    static let selectedBorder = DSKitAsset.Color.primary500.color            // 선택 골드 테두리
   }
 
   func makeUI() {
@@ -78,7 +92,7 @@ class TFButtonPickerView: UIControl {
     buttonHStackView.snp.makeConstraints {
       $0.leading.trailing.equalTo(titleLabel)
       $0.top.equalTo(titleLabel.snp.bottom).offset(30)
-      $0.height.equalTo(50)
+      $0.height.equalTo(58)
       $0.bottom.equalToSuperview()
     }
   }
@@ -89,9 +103,12 @@ class TFButtonPickerView: UIControl {
       button.addAction(UIAction { [weak self] _ in
         self?.handleSelectedState(Option(key: index, value: value))
       }, for: .touchUpInside)
-      button.layer.cornerRadius = 10
+      button.titleLabel?.font = .thtH4B
+      button.layer.cornerRadius = 12
+      button.layer.borderWidth = 1.5
       self.buttonHStackView.addArrangedSubview(button)
       self.options.append(button)
+      applyCardStyle(button, selected: false)
     }
   }
 
@@ -101,11 +118,14 @@ class TFButtonPickerView: UIControl {
 
   func changeButtonStatus(_ selectedOption: Option) {
     options.enumerated().forEach { (index, element) in
-      if index == selectedOption.key {
-        element.updateColors(status: true)
-      } else {
-        element.updateColors(status: false)
-      }
+      applyCardStyle(element, selected: index == selectedOption.key)
     }
+  }
+
+  // 리디자인: CTAButton의 기본 색 로직 대신 선택 카드 스타일을 직접 적용
+  private func applyCardStyle(_ button: CTAButton, selected: Bool) {
+    button.backgroundColor = selected ? CardColor.selectedFill : CardColor.fill
+    button.setTitleColor(selected ? CardColor.selectedTitle : CardColor.title, for: .normal)
+    button.layer.borderColor = (selected ? CardColor.selectedBorder : UIColor.clear).cgColor
   }
 }

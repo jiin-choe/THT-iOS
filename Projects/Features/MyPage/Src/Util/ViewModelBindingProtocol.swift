@@ -38,7 +38,7 @@ open class TFVC<ViewModel: AnyObject & ViewModelType, MainView: UIView>: TFBaseV
   }
 
   open func bind(_ viewModel: ViewModel) {
-    fatalError("bind(viewModel:) has not been implemented")
+    return
   }
 
   public init(viewModel: ViewModel) {

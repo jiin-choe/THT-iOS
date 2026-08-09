@@ -20,7 +20,9 @@ final class TFCheckButton: UIButton {
   }
   
   required init?(coder: NSCoder) {
-    fatalError("init(coder:) has not been implemented")
+    super.init(coder: coder)
+    makeUI(title: title(for: .normal) ?? "")
+    updateColors(status: isSelected)
   }
 
   override var isHighlighted: Bool {
@@ -40,8 +42,18 @@ final class TFCheckButton: UIButton {
   func makeUI(title: String) {
     setTitleColor(DSKitAsset.Color.neutral50.color, for: .normal)
     self.setTitle(title, for: .normal)
-    self.imageEdgeInsets = UIEdgeInsets(top: 0, left: -200, bottom: 0, right: 0)
-    self.titleEdgeInsets = UIEdgeInsets(top: 0, left: -30, bottom: 0, right: 0)
+    if #available(iOS 15.0, *) {
+      var configuration = UIButton.Configuration.plain()
+      configuration.title = title
+      configuration.baseForegroundColor = DSKitAsset.Color.neutral50.color
+      configuration.imagePadding = 12
+      configuration.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 24, bottom: 0, trailing: 24)
+      self.configuration = configuration
+      self.contentHorizontalAlignment = .leading
+    } else {
+      self.imageEdgeInsets = UIEdgeInsets(top: 0, left: -200, bottom: 0, right: 0)
+      self.titleEdgeInsets = UIEdgeInsets(top: 0, left: -30, bottom: 0, right: 0)
+    }
 
     self.layer.cornerRadius = 16
     self.layer.masksToBounds = true
@@ -49,12 +61,23 @@ final class TFCheckButton: UIButton {
 
   /// update CTA button color by status
   func updateColors(status: Bool) {
+    let image = status
+      ? DSKitAsset.Image.Component.checkCirSelect.image
+      : DSKitAsset.Image.Component.checkCir.image
+
     if status {
       backgroundColor = DSKitAsset.Color.payment.color
-      setImage(DSKitAsset.Image.Component.checkCirSelect.image, for: .normal)
     } else {
       backgroundColor = DSKitAsset.Color.neutral600.color
-      setImage(DSKitAsset.Image.Component.checkCir.image, for: .normal)
+    }
+
+    if #available(iOS 15.0, *) {
+      var configuration = configuration ?? UIButton.Configuration.plain()
+      configuration.image = image
+      configuration.baseForegroundColor = DSKitAsset.Color.neutral50.color
+      self.configuration = configuration
+    } else {
+      setImage(image, for: .normal)
     }
   }
 }

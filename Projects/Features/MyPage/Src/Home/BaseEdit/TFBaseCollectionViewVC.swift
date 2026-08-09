@@ -58,7 +58,11 @@ open class TFBaseCollectionViewVC<ViewModel, CellType>: TFBaseViewController, TF
   public let viewModel: ViewModel
   
   open var titleLabel: UILabel {
-    fatalError("titleLabel is not implemented")
+    UILabel().then {
+      $0.font = UIFont.thtH1B
+      $0.textColor = DSKitAsset.Color.neutral50.color
+      $0.numberOfLines = 0
+    }
   }
 
   open func createLayout() -> UICollectionViewFlowLayout {

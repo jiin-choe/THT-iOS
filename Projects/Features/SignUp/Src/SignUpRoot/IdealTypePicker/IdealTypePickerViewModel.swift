@@ -38,6 +38,7 @@ final class IdealTypeTagPickerViewModel: BasePenddingViewModel, ViewModelType {
 
     input.chipTap.map { $0.item }
       .withLatestFrom(chips.asDriver()) { index, chips in
+        guard chips.indices.contains(index) else { return chips }
         var prev = chips.enumerated().filter { $0.element.isSelected }.map { $0.offset }
 
         if prev.contains(index) {
@@ -52,6 +53,7 @@ final class IdealTypeTagPickerViewModel: BasePenddingViewModel, ViewModelType {
         }
 
         prev.forEach { index in
+          guard mutable.indices.contains(index) else { return }
           mutable[index].isSelected = true
         }
 
@@ -63,6 +65,7 @@ final class IdealTypeTagPickerViewModel: BasePenddingViewModel, ViewModelType {
       .map { $0.filter { $0.isSelected }.count == 3 }
 
     input.nextBtnTap
+      .throttle(.milliseconds(500), latest: false)
       .withLatestFrom(isNextBtnEnabled)
       .filter { $0 }
       .withLatestFrom(chips.asDriver()) { _, chips in
@@ -70,7 +73,7 @@ final class IdealTypeTagPickerViewModel: BasePenddingViewModel, ViewModelType {
       }
       .drive(with: self, onNext: { owner, chips in
         owner.pendingUser.idealTypeList = chips
-        owner.useCase.savePendingUser(owner.pendingUser)
+        _ = owner.useCase.savePendingUser(owner.pendingUser)
         owner.delegate?.invoke(.nextAtIdealType, owner.pendingUser)
       })
       .disposed(by: disposeBag)

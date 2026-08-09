@@ -15,6 +15,7 @@ import RxSwift
 import Domain
 
 final class NicknameInputViewModel: BasePenddingViewModel, ViewModelType {
+  @Injected private var analytics: ProductAnalytics
 
   struct Input {
     let nickname: Driver<String>
@@ -29,15 +30,19 @@ final class NicknameInputViewModel: BasePenddingViewModel, ViewModelType {
 
   func transform(input: Input) -> Output {
     let text = input.nickname
+      .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
     let errorTracker = PublishSubject<Error>()
-    let outputText = BehaviorRelay<String?>(value: nil)
+    let isAvailableRelay = BehaviorRelay<Bool>(value: false)
 
     let initialNickname = Driver.just(pendingUser.name)
+    let isFormatValid = text.map(validateNickname)
 
     let isDuplicate = text
       .debounce(.milliseconds(500))
       .distinctUntilChanged()
-      .filter(validateNickname)
+      .filter { [weak self] text in
+        self?.validateNickname(text) ?? false
+      }
       .flatMapLatest(with: self) { owner, text in
         owner.useCase.checkNickname(nickname: text)
           .asDriver(onErrorRecover: { error in
@@ -46,22 +51,60 @@ final class NicknameInputViewModel: BasePenddingViewModel, ViewModelType {
           })
       }
 
-    let isAvailableNickname = isDuplicate.map { $0 == false }
+    let isAvailableNickname = Driver
+      .combineLatest(isFormatValid, isAvailableRelay.asDriver()) { isValid, isAvailable in
+        isValid && isAvailable
+      }
+
+    isDuplicate
+      .map { $0 == false }
+      .drive(isAvailableRelay)
+      .disposed(by: disposeBag)
+
+    text
+      .map(validateNickname)
+      .filter { !$0 }
+      .drive(with: self) { _, _ in
+        isAvailableRelay.accept(false)
+      }
+      .disposed(by: disposeBag)
+
+    text
+      .debounce(.milliseconds(300))
+      .distinctUntilChanged()
+      .filter { !$0.isEmpty }
+      .filter { [weak self] text in
+        self?.validateNickname(text) == false
+      }
+      .drive(with: self) { owner, text in
+        owner.analytics.track(.signupStepError(step: "nickname", reason: owner.nicknameValidationReason(text)))
+        errorTracker.onNext(SignUpError.invalidNickname)
+      }
+      .disposed(by: disposeBag)
 
     isDuplicate
       .filter { $0 }
-      .debug("isDuplicate to ErrorTracker")
       .map { _ in SignUpError.duplicateNickname }
       .drive(errorTracker)
       .disposed(by: disposeBag)
 
     input.nextBtn
       .throttle(.milliseconds(500), latest: false)
-      .withLatestFrom(isAvailableNickname).filter { $0 }
-      .withLatestFrom(text)
+      .withLatestFrom(Driver.combineLatest(text, isFormatValid, isAvailableNickname))
+      .filter { [weak self] nickname, isFormatValid, isAvailable in
+        guard let self else { return false }
+        guard isFormatValid else {
+          self.analytics.track(.signupStepError(step: "nickname", reason: self.nicknameValidationReason(nickname)))
+          errorTracker.onNext(SignUpError.invalidNickname)
+          return false
+        }
+        guard isAvailable else { return false }
+        return true
+      }
+      .map { nickname, _, _ in nickname }
       .drive(with: self) { owner, text in
         owner.pendingUser.name = text
-        owner.useCase.savePendingUser(owner.pendingUser)
+        _ = owner.useCase.savePendingUser(owner.pendingUser)
         owner.delegate?.invoke(.nextAtNickname, owner.pendingUser)
       }
       .disposed(by: disposeBag)
@@ -69,10 +112,12 @@ final class NicknameInputViewModel: BasePenddingViewModel, ViewModelType {
     let errorField = errorTracker
       .compactMap { error in
         switch error {
+        case SignUpError.invalidNickname:
+          return "닉네임은 2자 이상 12자 이하로 입력해주세요."
         case SignUpError.duplicateNickname:
           return "이미 사용중인 닉네임입니다."
         default:
-          return error.localizedDescription
+          return "닉네임을 확인하지 못했어요. 잠시 후 다시 시도해주세요."
         }
       }.asDriverOnErrorJustEmpty()
 
@@ -85,5 +130,12 @@ final class NicknameInputViewModel: BasePenddingViewModel, ViewModelType {
 
   func validateNickname(_ text: String) -> Bool {
     !text.isEmpty && text.count < 13 && text.count > 1
+  }
+
+  private func nicknameValidationReason(_ text: String) -> String {
+    if text.isEmpty { return "empty" }
+    if text.count < 2 { return "too_short" }
+    if text.count > 12 { return "too_long" }
+    return "invalid_format"
   }
 }

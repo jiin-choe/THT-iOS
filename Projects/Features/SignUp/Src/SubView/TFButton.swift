@@ -18,6 +18,9 @@ public class TFButton: CTAButton {
   }
   
   @MainActor required init?(coder: NSCoder) {
-    fatalError("init(coder:) has not been implemented")
+    super.init(coder: coder)
+    titleLabel?.font = .thtH2B
+    layer.cornerRadius = 12
+    updateColors(status: false)
   }
 }

@@ -20,19 +20,25 @@ protocol SignUpCoordinatingActionDelegate: AnyObject {
 public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
   @Injected var useCase: SignUpUseCaseInterface
   @Injected var locationUseCase: LocationUseCaseInterface
+  @Injected var analytics: ProductAnalytics
 
   public func start(_ user: PendingUser) {
-    guard let email = user.email, !email.isEmpty else {
-      emailFlow(user: user)
-      return
+    let resumeResult = resumableUser(from: user)
+    let resumedUser = resumeResult.user
+    let step = nextIncompleteStep(for: resumedUser)
+
+    if resumeResult.didResume, step != .email {
+      analytics.track(.signupResumed(step.rawValue))
     }
-    policyFlow(user: user)
+
+    route(to: step, user: resumedUser)
   }
 
   public weak var delegate: SignUpCoordinatorDelegate?
   public var finishFlow: ((FinishSignUpOption) -> Void)?
 
   public func locationFlow(user: PendingUser) {
+    trackStepViewed(.location)
     let viewModel = LocationInputViewModel(useCase: useCase, locationUseCase: locationUseCase, pendingUser: user)
     viewModel.delegate = self
     let viewController = LocationInputViewController(viewModel: viewModel)
@@ -40,6 +46,7 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
   }
 
   public func emailFlow(user: PendingUser) {
+    trackStepViewed(.email)
     let viewModel = EmailInputViewModel(useCase: useCase, pendingUser: user)
     viewModel.delegate = self
 
@@ -49,6 +56,7 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
   }
 
   public func nicknameFlow(user: PendingUser) {
+    trackStepViewed(.nickname)
     let viewModel = NicknameInputViewModel(useCase: useCase, pendingUser: user)
     viewModel.delegate = self
 
@@ -57,6 +65,7 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
   }
 
   public func policyFlow(user: PendingUser) {
+    trackStepViewed(.policy)
     let viewModel = PolicyAgreementViewModel(useCase: useCase, pendingUser: user)
     viewModel.delegate = self
 
@@ -66,6 +75,7 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
   }
 
   public func genderPickerFlow(user: PendingUser) {
+    trackStepViewed(.gender)
     let vm = GenderPickerViewModel(useCase: useCase, pendingUser: user)
     vm.delegate = self
     let vc = GenderPickerViewController(viewModel: vm)
@@ -74,6 +84,7 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
   }
 
   public func preferGenderPickerFlow(user: PendingUser) {
+    trackStepViewed(.preferGender)
     let vm = PreferGenderPickerViewModel(useCase: useCase, pendingUser: user)
     vm.delegate = self
     let vc = PreferGenderPickerViewController(viewModel: vm)
@@ -82,6 +93,7 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
   }
 
   public func photoFlow(user: PendingUser) {
+    trackStepViewed(.photo)
     let vm = PhotoInputViewModel(useCase: useCase, pendingUser: user)
     let picker = PHPickerControllable()
     vm.onFetchPhoto = { [weak self] handler in
@@ -101,6 +113,7 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
   }
 
   public func heightFlow(user: PendingUser) {
+    trackStepViewed(.height)
     let vm = HeightPickerViewModel(useCase: useCase, pendingUser: user)
     vm.delegate = self
     let vc = HeightPickerViewController(viewModel: vm)
@@ -108,6 +121,7 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
   }
 
   public func interestFlow(user: PendingUser) {
+    trackStepViewed(.interest)
     let vm = InterestPickerVM(useCase: useCase, pendingUser: user)
     vm.delegate = self
     let vc = InterestPickerViewController(viewModel: vm)
@@ -115,6 +129,7 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
   }
 
   public func drinkAndSmokeFlow(user: PendingUser) {
+    trackStepViewed(.alcoholTobacco)
     let vm = AlcoholTobaccoPickerViewModel(useCase: useCase, pendingUser: user)
     vm.delegate = self
 
@@ -123,6 +138,7 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
   }
 
   public func religionFlow(user: PendingUser) {
+    trackStepViewed(.religion)
     let vm = ReligionPickerViewModel(useCase: useCase, pendingUser: user)
     vm.delegate = self
     let vc = ReligionPickerViewController(viewModel: vm)
@@ -130,6 +146,7 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
   }
 
   public func introduceFlow(user: PendingUser) {
+    trackStepViewed(.introduction)
     let vm = IntroduceInputViewModel(useCase: useCase, pendingUser: user)
     vm.delegate = self
 
@@ -138,6 +155,7 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
   }
 
   public func blockUserFlow(user: PendingUser) {
+    trackStepViewed(.hideFriends)
     let vm = UserContactViewModel(useCase: useCase, pendingUser: user)
     vm.delegate = self
     let vc = UserContactViewController(viewModel: vm)
@@ -145,6 +163,7 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
   }
 
   public func signUpCompleteFlow(user: PendingUser) {
+    trackStepViewed(.complete)
     let vm = SignUpCompleteViewModel(useCase: useCase, pendingUser: user)
 
     vm.onNext = { [weak self] in
@@ -156,6 +175,7 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
   }
 
   public func idealTypeFlow(user: PendingUser) {
+    trackStepViewed(.idealType)
     let vm = IdealTypePickerVM(useCase: useCase, pendingUser: user)
     vm.delegate = self
     let vc = IdealTypePickerViewController(viewModel: vm)
@@ -180,53 +200,68 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
 extension SignUpCoordinator: SignUpCoordinatingActionDelegate {
   func invoke(_ action: SignUpCoordinatingAction, _ pendingUser: PendingUser) {
     switch action {
-    case let .loginType(snsType):
-      print(snsType)
+    case .loginType:
+      break
     case .backAtEmail:
       self.finishFlow?(.back)
     case .nextAtEmail:
+      trackStepCompleted(.email)
       policyFlow(user: pendingUser)
     case .nextAtPolicy:
+      trackStepCompleted(.policy)
       nicknameFlow(user: pendingUser)
     case .nextAtNickname:
+      trackStepCompleted(.nickname)
       genderPickerFlow(user: pendingUser)
     case let .birthdayTap(birthDay, listener):
       pickerBottomSheetFlow(.date(date: birthDay), listener: listener)
     case .nextAtGender:
+      trackStepCompleted(.gender)
       preferGenderPickerFlow(user: pendingUser)
     case .nextAtPreferGender:
+      trackStepCompleted(.preferGender)
       photoFlow(user: pendingUser)
-    case let .photoCellTap(_, handler):
+    case .photoCellTap:
 //      photoPickerFlow(handler: handler)
       break
     case .nextAtPhoto:
+      trackStepCompleted(.photo)
       heightFlow(user: pendingUser)
 
     case let .heightLabelTap(height, listener):
       singlePickerBottomSheetFlow(.text(text: String(height)), listener: listener)
 
     case .nextAtHeight:
+      trackStepCompleted(.height)
       drinkAndSmokeFlow(user: pendingUser)
 
     case .nextAtAlcoholTobacco:
+      trackStepCompleted(.alcoholTobacco)
       religionFlow(user: pendingUser)
 
     case .nextAtReligion:
+      trackStepCompleted(.religion)
       interestFlow(user: pendingUser)
     case .nextAtInterest:
+      trackStepCompleted(.interest)
       idealTypeFlow(user: pendingUser)
 
     case .nextAtIdealType:
+      trackStepCompleted(.idealType)
       introduceFlow(user: pendingUser)
     case .nextAtIntroduce:
+      trackStepCompleted(.introduction)
       locationFlow(user: pendingUser)
     case let .webViewTap(listener):
       webViewFlow(listener: listener)
     case .nextAtLocation:
+      trackStepCompleted(.location)
       blockUserFlow(user: pendingUser)
     case .nextAtHideFriends:
+      trackStepCompleted(.hideFriends)
       signUpCompleteFlow(user: pendingUser)
     case .nextAtSignUpComplete:
+      trackStepCompleted(.complete)
       finishFlow?(.complete)
     case let .agreementWebView(url):
       agreementWebViewFlow(url: url)
@@ -234,6 +269,152 @@ extension SignUpCoordinator: SignUpCoordinatingActionDelegate {
     case let .photoEditOrDeleteAlert(listener):
       showTopBottomAlert(listener)
     }
+  }
+}
+
+private extension SignUpCoordinator {
+  enum SignUpStep: String {
+    case email
+    case policy
+    case nickname
+    case gender
+    case preferGender = "prefer_gender"
+    case photo
+    case height
+    case alcoholTobacco = "alcohol_tobacco"
+    case religion
+    case interest
+    case idealType = "ideal_type"
+    case introduction
+    case location
+    case hideFriends = "hide_friends"
+    case complete
+  }
+
+  func trackStepViewed(_ step: SignUpStep) {
+    analytics.track(.signupStepViewed(step.rawValue))
+  }
+
+  func trackStepCompleted(_ step: SignUpStep) {
+    analytics.track(.signupStepCompleted(step.rawValue))
+  }
+
+  func route(to step: SignUpStep, user: PendingUser) {
+    switch step {
+    case .email:
+      emailFlow(user: user)
+    case .policy:
+      policyFlow(user: user)
+    case .nickname:
+      nicknameFlow(user: user)
+    case .gender:
+      genderPickerFlow(user: user)
+    case .preferGender:
+      preferGenderPickerFlow(user: user)
+    case .photo:
+      photoFlow(user: user)
+    case .height:
+      heightFlow(user: user)
+    case .alcoholTobacco:
+      drinkAndSmokeFlow(user: user)
+    case .religion:
+      religionFlow(user: user)
+    case .interest:
+      interestFlow(user: user)
+    case .idealType:
+      idealTypeFlow(user: user)
+    case .introduction:
+      introduceFlow(user: user)
+    case .location:
+      locationFlow(user: user)
+    case .hideFriends:
+      blockUserFlow(user: user)
+    case .complete:
+      signUpCompleteFlow(user: user)
+    }
+  }
+
+  func resumableUser(from user: PendingUser) -> (user: PendingUser, didResume: Bool) {
+    guard let savedUser = useCase.fetchPendingUser(), savedUser.phoneNumber == user.phoneNumber else {
+      useCase.savePendingUser(user)
+      return (user, false)
+    }
+
+    let merged = user.mergingSignupProgress(from: savedUser)
+    useCase.savePendingUser(merged)
+    return (merged, true)
+  }
+
+  func nextIncompleteStep(for user: PendingUser) -> SignUpStep {
+    if user.email?.isEmpty != false {
+      return .email
+    }
+    if user.userAgreements.isEmpty {
+      return .policy
+    }
+    if user.name?.isEmpty != false {
+      return .nickname
+    }
+    if user.birthday?.isEmpty != false || user.gender == nil {
+      return .gender
+    }
+    if user.preferGender == nil {
+      return .preferGender
+    }
+    if user.photos.count < 2 {
+      return .photo
+    }
+    if user.tall == nil {
+      return .height
+    }
+    if user.smoking == nil || user.drinking == nil {
+      return .alcoholTobacco
+    }
+    if user.religion == nil {
+      return .religion
+    }
+    if user.interestsList.count < 3 {
+      return .interest
+    }
+    if user.idealTypeList.count < 3 {
+      return .idealType
+    }
+    if user.introduction?.isEmpty != false {
+      return .introduction
+    }
+    if user.address == nil {
+      return .location
+    }
+    return .hideFriends
+  }
+}
+
+private extension PendingUser {
+  func mergingSignupProgress(from saved: PendingUser) -> PendingUser {
+    var merged = self
+    merged.name = name.nonEmpty ?? saved.name
+    merged.birthday = birthday.nonEmpty ?? saved.birthday
+    merged.introduction = introduction.nonEmpty ?? saved.introduction
+    merged.address = address ?? saved.address
+    merged.email = email.nonEmpty ?? saved.email
+    merged.gender = gender ?? saved.gender
+    merged.preferGender = preferGender ?? saved.preferGender
+    merged.tall = tall ?? saved.tall
+    merged.smoking = smoking ?? saved.smoking
+    merged.drinking = drinking ?? saved.drinking
+    merged.religion = religion ?? saved.religion
+    merged.idealTypeList = idealTypeList.isEmpty ? saved.idealTypeList : idealTypeList
+    merged.interestsList = interestsList.isEmpty ? saved.interestsList : interestsList
+    merged.photos = photos.isEmpty ? saved.photos : photos
+    merged.userAgreements = userAgreements.isEmpty ? saved.userAgreements : userAgreements
+    return merged
+  }
+}
+
+private extension Optional where Wrapped == String {
+  var nonEmpty: String? {
+    guard let value = self, value.isEmpty == false else { return nil }
+    return value
   }
 }
 

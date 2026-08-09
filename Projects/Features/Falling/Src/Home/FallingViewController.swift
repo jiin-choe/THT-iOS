@@ -138,7 +138,6 @@ final class FallingViewController: TFBaseViewController, ReactorKit.View {
         .map { $0 == item.id }
       
       timerActiveTrigger
-        .debug("\(reactor.currentState.indexPath) active")
         .bind(to: cell.activateCardSubject)
         .disposed(by: cell.disposeBag)
       
@@ -173,7 +172,17 @@ final class FallingViewController: TFBaseViewController, ReactorKit.View {
     }
     
     let noticeRegistration = NoticeCellRegistration { cell, indexPath, item in
-      cell.configure(type: item)
+      cell.configure(
+        type: item,
+        product: reactor.currentState.extraBatchProduct
+      )
+
+      reactor.pulse(\.$extraBatchProduct)
+        .observe(on: MainScheduler.instance)
+        .bind(with: cell) { cell, product in
+          cell.configure(type: item, product: product)
+        }
+        .disposed(by: cell.disposeBag)
       
       cell.submitButton.rx.tap
         .map { item.toFallingAction() }

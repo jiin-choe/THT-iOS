@@ -31,8 +31,17 @@ final class LikeNoticeHeader: TFBaseCollectionReusableView {
     return label
   }()
 
+  private let guideLabel: UILabel = {
+    let label = UILabel()
+    label.text = "오늘의 주제에서 먼저 관심을 보낸 무디예요. 프로필을 열어보고 대화를 이어가세요."
+    label.textColor = DSKitAsset.Color.neutral400.color
+    label.font = UIFont.thtP2R
+    label.numberOfLines = 2
+    return label
+  }()
+
   override func makeUI() {
-    addSubviews(headerLabel, titleLabel)
+    addSubviews(headerLabel, guideLabel, titleLabel)
 
     // FIXME: 수치
     headerLabel.snp.makeConstraints {
@@ -42,10 +51,15 @@ final class LikeNoticeHeader: TFBaseCollectionReusableView {
     }
 
     titleLabel.snp.makeConstraints {
-      $0.top.equalTo(headerLabel.snp.bottom).offset(28.adjustedH)
+      $0.top.equalTo(guideLabel.snp.bottom).offset(18.adjustedH)
       $0.leading.equalToSuperview().offset(12.adjusted)
       $0.height.greaterThanOrEqualTo(30)
       $0.bottom.equalToSuperview().offset(-10.adjustedH)
+    }
+
+    guideLabel.snp.makeConstraints {
+      $0.top.equalTo(headerLabel.snp.bottom).offset(12.adjustedH)
+      $0.leading.trailing.equalToSuperview().inset(Metric.horizontalPadding)
     }
   }
 

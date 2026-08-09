@@ -38,6 +38,8 @@ public final class TFTextButton: UIButton {
   }
 
   required init?(coder: NSCoder) {
-    fatalError("init(coder:) has not been implemented")
+    self.title = ""
+    super.init(coder: coder)
+    makeView(title: currentTitle ?? title)
   }
 }

@@ -44,7 +44,6 @@ final class MyPageHomeViewController: TFBaseViewController {
     self.mainView.delegate = self
 
     mainView.settingButton.rx.tap
-      .debug("tap")
       .map { _ in MyPageHome.Action.settingTap }
       .bind(to: delegateAction)
       .disposed(by: disposeBag)

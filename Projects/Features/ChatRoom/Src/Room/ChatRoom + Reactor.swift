@@ -14,6 +14,7 @@ extension ChatRoomReactor {
   public enum Action {
     // MARK: Socket
     case send(String, ChatRoomInfo)
+    case topicOpenerUsed(ChatRoomInfo, Int)
     case subscribe
 
     case viewDidLoad
@@ -25,6 +26,7 @@ extension ChatRoomReactor {
     case onExit
 
     case onReportBtnTap
+    case safetyGuideTap
     case blockTap
     case reportTap(String)
     case onProfile(String)
@@ -42,17 +44,23 @@ extension ChatRoomReactor {
     case setInfo(ChatRoomInfo)
     case changeBlurHidden(Bool)
     case showProfile(id: String, ProfileOutputHandler?)
-    case showUserReportAlert(UserReportHandler?)
+    case showUserReportAlert(UserReportHandler?, (() -> Void)?)
+    case showSafetyGuide(ConfirmHandler?)
     case showExitAlert(ConfirmHandler?)
     case dismiss(String?)
     case subscribe
+    case showToast(String)
+    case setConnected(Bool)
+    case clearInput
   }
 
   public struct State {
     var sections: [ChatViewSection]
     var info: ChatRoomInfo = .empty
     var roomTitle: String? = nil
+    var isConnected: Bool = false
     var isBlurHidden: Bool = true
+    @Pulse var clearInputTick: Int = 0
     @Pulse var toast: String?
   }
 }

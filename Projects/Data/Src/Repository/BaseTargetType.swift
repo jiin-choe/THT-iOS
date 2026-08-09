@@ -13,7 +13,9 @@ public protocol BaseTargetType: TargetType { }
 
 public extension BaseTargetType {
   var baseURL: URL {
-    return URL(string: "http://tht-talk.co.kr/")!
+    URL(string: Configuration.baseURL)
+    ?? URL(string: "http://tht-talk.co.kr/")
+    ?? URL(fileURLWithPath: "/")
   }
   
   var headers: [String: String]? {

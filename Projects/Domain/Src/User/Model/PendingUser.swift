@@ -44,7 +44,7 @@ public struct PendingUser: Codable {
     self.interestsList = interestsList
     self.photos = photos
     self.userAgreements = userAgreements
-    self.snsUserInfo = SNSUserInfo(snsType: .normal, id: "", email: email ?? "", phoneNumber: phoneNumber ?? "")
+    self.snsUserInfo = SNSUserInfo(snsType: .normal, id: "", email: email ?? "", phoneNumber: phoneNumber)
   }
 
   public init(_ snsUser: SNSUserInfo) {

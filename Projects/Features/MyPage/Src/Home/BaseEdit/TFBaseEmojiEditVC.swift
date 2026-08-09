@@ -29,7 +29,7 @@ open class BaseEmojiEditVC<ViewModel: CVEmojiPickerVMType>: TFBaseViewController
   public let viewModel: ViewModel
 
   public var titleModel: AttributedTitleInfo {
-    fatalError()
+    AttributedTitleInfo(title: "", targetText: "")
   }
 
   private lazy var mainView = TagPickerEditView(title: titleModel.title, targetString: titleModel.targetText)

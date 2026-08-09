@@ -59,6 +59,18 @@ final class WithdrawalDetailViewController: TFVC<WithdrawalDetailViewModel, With
       .drive(with: self) { owner, models in
         owner.dataSource = models
       }.disposed(by: disposeBag)
+
+    output.toast
+      .asObservable()
+      .bind(to: TFToast.shared.rx.makeToast)
+      .disposed(by: disposeBag)
+
+    output.isWithdrawalInFlight
+      .drive(with: self) { owner, isLoading in
+        owner.mainView.withdrawalButton.isEnabled = !isLoading
+        owner.mainView.withdrawalButton.alpha = isLoading ? 0.5 : 1
+      }
+      .disposed(by: disposeBag)
   }
 }
 
@@ -73,8 +85,9 @@ extension WithdrawalDetailViewController: UICollectionViewDataSource {
 
   func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
     guard let cell = collectionView.dequeueReusableCell(withReuseIdentifier: CellType.reuseIdentifier, for: indexPath) as? CellType else {
-      fatalError("Failed to dequeue cell")
+      return collectionView.dequeueFallbackCell(for: indexPath)
     }
+    guard dataSource.indices.contains(indexPath.item) else { return cell }
     let item = dataSource[indexPath.item]
     cell.bind(item)
     return cell
@@ -86,16 +99,16 @@ extension WithdrawalDetailViewController: UICollectionViewDataSource {
       let header = collectionView.dequeueReusableSupplementaryView(ofKind: kind, withReuseIdentifier: HeaderDescriptionView.reuseIdentifier, for: indexPath) as? HeaderDescriptionView
       header?.bind(title: self.viewModel?.withdrawalDetail.title, subTitle:  self.viewModel?.withdrawalDetail.description)
       header?.setNeedsDisplay()
-      return header ?? UICollectionReusableView()
+      return header ?? collectionView.dequeueFallbackReusableView(ofKind: kind, for: indexPath)
     case UICollectionView.elementKindSectionFooter:
       guard let footer = collectionView.dequeueReusableSupplementaryView(ofKind: kind, withReuseIdentifier: TFHeaderField.reuseIdentifier, for: indexPath) as? TFHeaderField else {
-        fatalError("Failed to dequeue footer")
+        return collectionView.dequeueFallbackReusableView(ofKind: kind, for: indexPath)
       }
       footer.rx.text.bind(to: otherTextRelay)
         .disposed(by: disposeBag)
       return footer
     default:
-      return UICollectionReusableView()
+      return collectionView.dequeueFallbackReusableView(ofKind: kind, for: indexPath)
     }
   }
 }

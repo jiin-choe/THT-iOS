@@ -10,7 +10,7 @@ import UIKit
 import DSKit
 
 final class IntroduceInputViewController: BaseSignUpVC<IntroduceInputViewModel>, StageProgressable {
-  var stage: Float = 10
+  var stage: Float = 12
 
   private lazy var mainView = IntroduceInputView()
 
@@ -38,9 +38,7 @@ final class IntroduceInputViewController: BaseSignUpVC<IntroduceInputViewModel>,
       .disposed(by: disposeBag)
 
     output.initialValue
-      .debug("introduce")
       .drive(self.mainView.introduceInputField.rx.text)
       .disposed(by: disposeBag)
   }
 }
-

@@ -72,7 +72,7 @@ extension UserDetailInfoType {
           ("술", drinking.title),
           ("종교", religion.title),
         ]),
-        .text("자기소개", introduction + "\n\n\nasfasdf")
+        .text("자기소개", introduction)
       ]
   }
 

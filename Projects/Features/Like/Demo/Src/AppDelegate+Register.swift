@@ -19,15 +19,18 @@ extension AppDelegate {
   }
 
   func registerDependencies() {
+    let environment: AppEnvironment = .debug
+    let provider = ServiceProvider(environment)
+
+    container.register(interface: ProductAnalytics.self) {
+      ConsoleProductAnalytics()
+    }
+
     container.register(
       interface: LikeUseCaseInterface.self,
       implement: {
         LikeUseCase(
-          repository: LikeRepository(
-            isStub: true,
-            sampleStatusCode: 200,
-            customEndpointClosure: nil
-          )
+          repository: LikeRepository(provider.environment)
         )
       }
     )
@@ -35,13 +38,22 @@ extension AppDelegate {
     container.register(
       interface: UserDomainUseCaseInterface.self,
       implement: {
-        DefaultUserDomainUseCase(repository: DefaultUserDomainRepository())
+        DefaultUserDomainUseCase(
+          repository: DefaultUserDomainRepository(environment),
+          tokenService: provider.tokenService
+        )
       })
 
     container.register(
       interface: ChatUseCaseInterface.self,
       implement: {
-        DefaultChatUseCase(repository: ChatRepository())
+        DefaultChatUseCase(repository: ChatRepository(provider.environment))
+      })
+
+    container.register(
+      interface: TalkUseCaseInterface.self,
+      implement: {
+        MockTalkUseCase()
       })
   }
 }

@@ -54,7 +54,15 @@ extension MySettingCoordinator: MySettingCoordinating {
       break
     case .notification:
       self.alarmSettingFlow()
-    case .support, .law:
+    case .support:
+      guard let url = item.url else {
+        item.title == "안전센터"
+        ? self.safetyCenterFlow()
+        : self.inquiryFlow()
+        return
+      }
+      self.webViewFlow(item.title, url)
+    case .law:
       guard let url = item.url else {
         self.inquiryFlow()
         return
@@ -74,11 +82,15 @@ extension MySettingCoordinator: MySettingCoordinating {
   }
   
   public func editPhoneInputFlow(phoneNumber: String) {
-//      var (vm, vc) = factory
+    Task { @MainActor in
+      TFToast.shared.show(message: "핸드폰 번호 변경은 곧 지원될 예정이에요.")
+    }
   }
   
   public func editPhoneAuthFlow(phoneNumber: String) {
-    fatalError()
+    Task { @MainActor in
+      TFToast.shared.show(message: "핸드폰 번호 인증은 곧 지원될 예정이에요.")
+    }
   }
   
   public func editEmailRootFlow(email: String) {
@@ -105,6 +117,18 @@ extension MySettingCoordinator: MySettingCoordinating {
   public func alarmSettingFlow() {
     let (_, vc) = factory.makeAlarmSetting()
 
+    self.viewControllable.pushViewController(vc, animated: true)
+  }
+
+  public func safetyCenterFlow() {
+    let vc = factory.makeSafetyCenter(
+      onContactBlockTap: { [weak self] in
+        self?.editUserContactsFlow()
+      },
+      onSupportTap: { [weak self] in
+        self?.inquiryFlow()
+      }
+    )
     self.viewControllable.pushViewController(vc, animated: true)
   }
   
@@ -157,7 +181,7 @@ extension MySettingCoordinator: MySettingCoordinating {
   }
 
   public func withdrawalFlow() {
-    var (vm, vc) = factory.makeWithdrawal()
+    let (vm, vc) = factory.makeWithdrawal()
     vm.onSelect = { [weak self] reason in
       self?.withdrawalDetailFlow(reason)
     }
@@ -165,7 +189,7 @@ extension MySettingCoordinator: MySettingCoordinating {
   }
 
   public func withdrawalDetailFlow(_ reason: WithdrawalReason) {
-    var (vm, vc) = factory.makeWithdrawalDetail(reason)
+    let (vm, vc) = factory.makeWithdrawalDetail(reason)
     vm.onWithdrawComplete = { [weak self] in
       self?.compleflow()
     }
@@ -173,7 +197,7 @@ extension MySettingCoordinator: MySettingCoordinating {
   }
 
   func compleflow() {
-    var vc = factory.makeWithdrawComplete()
+    let vc = factory.makeWithdrawComplete()
     
     self.viewControllable.present(vc, animated: true)
   }

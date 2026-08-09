@@ -65,8 +65,8 @@ public extension UIImage {
 
 // MARK: - UIImageView Blur 토글 (캐시 & 애니메이션)
 private enum AssocKey {
-  static var originalImage = "blur.originalImage"
-  static var blurredImage  = "blur.blurredImage"
+  static var originalImage: UInt8 = 0
+  static var blurredImage: UInt8 = 0
 }
 
 extension UIImageView {

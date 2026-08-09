@@ -57,7 +57,7 @@ extension MyPageCoordinator: MyPageCoordinating {
   }
 
   public func editNicknameFlow(nickname: String) {
-    var (vm, vc) = factory.editNicknameFlow(nickname: nickname)
+    let (vm, vc) = factory.editNicknameFlow(nickname: nickname)
     vm.onComplete = { [weak self] in
       self?.viewControllable.popToRootViewController(animated: true)
     }
@@ -65,7 +65,7 @@ extension MyPageCoordinator: MyPageCoordinating {
   }
 
   public func editIntroduceFlow(introduce: String) {
-    var (vm, vc) = factory.editIntroduceFlow(introduce: introduce)
+    let (vm, vc) = factory.editIntroduceFlow(introduce: introduce)
     vm.onComplete = { [weak self] in
       self?.viewControllable.popToRootViewController(animated: true)
     }

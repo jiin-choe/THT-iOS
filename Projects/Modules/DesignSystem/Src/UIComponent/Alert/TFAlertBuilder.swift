@@ -65,7 +65,7 @@ public final class TFAlertBuilder {
   public static func makeBlockAlert(listener: BlockAlertListener) -> TFAlertViewController {
     let alert = TFAlertViewController(
       titleText: "차단할까요?",
-      messageText: "해당 사용자와 서로 차단됩니다.",
+      messageText: "서로의 프로필과 채팅이 보이지 않게 됩니다.",
       dimColor: DSKitAsset.Color.clear.color
     )
 
@@ -137,7 +137,7 @@ extension TFAlertBuilder {
   ) -> ViewControllable {
     let alert = TFAlertViewController(
       titleText: "차단할까요?",
-      messageText: "해당 사용자와 서로 차단됩니다."
+      messageText: "서로의 프로필과 채팅이 보이지 않게 됩니다."
     )
 
     alert.addActionToButton(title: "차단하기") { [weak alert] in

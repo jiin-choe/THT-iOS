@@ -35,14 +35,18 @@ public final class AlarmSettingViewModel: ViewModelType {
 
     input.tap
       .asDriver(onErrorDriveWith: .empty())
-      .withLatestFrom(alarmSection) { indexPath, sections in
+      .withLatestFrom(alarmSection) { indexPath, sections -> AlarmModel? in
+        guard
+          sections.indices.contains(indexPath.section),
+          sections[indexPath.section].items.indices.contains(indexPath.item)
+        else { return nil }
         let selected = sections[indexPath.section].items[indexPath.item]
         return selected.model
       }
       .compactMap { $0 }
       .withLatestFrom(state.asDriver()) { model, state in
         var newState = state
-        newState.merge([model.rawValue: !state[model.rawValue]!]) { _, new in new }
+        newState.merge([model.rawValue: !(state[model.rawValue] ?? false)]) { _, new in new }
         return newState
       }
       .drive(state)
@@ -64,7 +68,7 @@ public final class AlarmSettingViewModel: ViewModelType {
       .flatMapLatest(with: self) { owner, model in
         owner.myPageUseCase.saveAlarmSetting(model)
           .catch { error in
-            toast.accept("업데이트 실패")
+            toast.accept("알림 설정을 저장하지 못했어요. 잠시 후 다시 시도해주세요.")
             return .empty()
           }
           .asDriver(onErrorDriveWith: .empty())

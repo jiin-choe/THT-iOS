@@ -50,6 +50,10 @@ open class PauseView: TFBaseView {
   open override func makeUI() {
     self.isHidden = true
     self.backgroundColor = DSKitAsset.Color.DimColor.pauseDim.color
+    self.isAccessibilityElement = true
+    self.accessibilityLabel = "무디 탐색 일시정지"
+    self.accessibilityHint = "다시 무디를 보려면 두 번 탭하세요."
+    self.accessibilityTraits = .button
     
     self.addSubview(stackView)
     

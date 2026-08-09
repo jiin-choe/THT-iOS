@@ -14,7 +14,7 @@ import RxCocoa
 import RxGesture
 
 final class HeightPickerViewController: BaseSignUpVC<HeightPickerViewModel>, StageProgressable {
-  var stage: Float = 5
+  var stage: Float = 7
   private let mainView = HeightPickerView()
 
   override func loadView() {
@@ -50,4 +50,3 @@ final class HeightPickerViewController: BaseSignUpVC<HeightPickerViewModel>, Sta
       .disposed(by: disposeBag)
   }
 }
-

@@ -12,6 +12,9 @@ import DSKit
 
 import Chat
 import ChatInterface
+import ChatRoom
+import ChatRoomInterface
+import Domain
 
 public protocol AppRootBuildable {
   func build() -> LaunchCoordinating
@@ -19,9 +22,26 @@ public protocol AppRootBuildable {
 
 public final class AppRootBuilder: AppRootBuildable {
   public init() { }
+  @Injected var talkUseCase: TalkUseCaseInterface
+  @Injected var chatUseCase: ChatUseCaseInterface
+  @Injected var userUseCase: UserDomainUseCaseInterface
+
+  lazy var chatRoomBuilder: ChatRoomBuildable = {
+    ChatRoomBuilder(ChatRoomFactory(
+      talkUseCase: talkUseCase,
+      userUseCase: userUseCase,
+      chatUseCase: chatUseCase
+    ))
+  }()
 
   lazy var chatBuildable: ChatBuildable = {
-    ChatBuilder()
+    ChatBuilder(
+      chatRoomBuilder: chatRoomBuilder,
+      factory: ChatFactory(
+        chatRoomBuilder: chatRoomBuilder,
+        chatUseCase: chatUseCase
+      )
+    )
   }()
 
   public func build() -> LaunchCoordinating {
@@ -35,4 +55,3 @@ public final class AppRootBuilder: AppRootBuildable {
     return coordinator
   }
 }
-

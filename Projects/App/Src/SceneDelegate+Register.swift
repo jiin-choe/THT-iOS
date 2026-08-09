@@ -23,10 +23,25 @@ extension AppDelegate {
 
   func registerDependencies() {
 
-    // MARK: Envrionment
+    // MARK: Environment
 
-    let environment: AppEnvironment = .debug // 서버 없이 가짜 데이터로 실행 (원복: .release)
+    let environment = appEnvironment()
     let provider = ServiceProvider(environment)
+
+    // MARK: Analytics
+    container.register(interface: ProductAnalytics.self) {
+      FirebaseProductAnalytics(fallback: ConsoleProductAnalytics())
+    }
+
+    container.register(interface: PurchaseService.self) {
+      PreviewPurchaseService(
+        analytics: self.container.resolve() as ProductAnalytics
+      )
+    }
+
+    container.register(interface: EntitlementService.self) {
+      PreviewEntitlementService()
+    }
 
     // MARK: UseCase
     container.register(
@@ -104,5 +119,16 @@ extension AppDelegate {
     container.register(interface: TopicUseCaseInterface.self) {
       TopicUseCase(
         repository: TopicRepository(provider.environment))}
+  }
+
+  private func appEnvironment() -> AppEnvironment {
+    let bundleID = Bundle.main.bundleIdentifier ?? ""
+    let productName = Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? ""
+
+    if bundleID.hasSuffix(".dev") || productName == "Falling_Dev" {
+      return .debug
+    }
+
+    return .release
   }
 }

@@ -13,11 +13,12 @@ import RxSwift
 import RxCocoa
 
 final class IdealTypePickerViewController: BaseSignUpVC<IdealTypePickerVM>, StageProgressable {
-  var stage: Float = 9
+  var stage: Float = 11
 
   private(set) var mainView = TagPickerView(
     titleInfo: .init(title: "이상형을 알려주세요.", targetText: "이상형"),
-    subTitleInfo: .init(title: "내 이상형 3개를 선택해주세요.", targetText: "내 이상형")
+    subTitleInfo: .init(title: "내 이상형 3개를 선택해주세요.", targetText: "내 이상형"),
+    progress: SignUpProgressStep.idealType
   )
 
   override func loadView() {

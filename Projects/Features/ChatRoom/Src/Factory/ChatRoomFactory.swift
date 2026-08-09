@@ -14,6 +14,7 @@ public final class ChatRoomFactory {
   private let talkUseCase: TalkUseCaseInterface
   private let userUseCase: UserDomainUseCaseInterface
   private let chatUseCase: ChatUseCaseInterface
+  @Injected private var analytics: ProductAnalytics
 
   public init(
     talkUseCase: TalkUseCaseInterface,
@@ -26,13 +27,13 @@ public final class ChatRoomFactory {
   }
 
   public func makeChatRoom(_ id: String) -> (ViewControllable, ChatRoomReactor) {
-    let rc = ChatRoomReactor(chatUseCase: chatUseCase, userUseCase: userUseCase, talkUseCase: talkUseCase, id: id)
+    let rc = ChatRoomReactor(chatUseCase: chatUseCase, userUseCase: userUseCase, talkUseCase: talkUseCase, analytics: analytics, id: id)
     let vc = ChatRoomViewController(reactor: rc)
     return (vc, rc)
   }
 
   public func makeProfile(_ item: ProfileItem) -> (ViewControllable, ProfileReactor) {
-    let rc = ProfileReactor(item: item, userUseCase: userUseCase)
+    let rc = ProfileReactor(item: item, userUseCase: userUseCase, analytics: analytics)
     let vc = ProfileViewController(reactor: rc)
     vc.modalPresentationStyle = .fullScreen
     vc.modalTransitionStyle = .crossDissolve

@@ -22,6 +22,8 @@ let project = Project(
 			implementation: .Falling,
 			dependencies: [
 				.feature(interface: .Falling),
+        .feature(interface: .ChatRoom),
+        .module(implementation: .Network, pathName: .Modules(.Network)),
         .dsKit,
 			]
 		),
@@ -36,4 +38,3 @@ let project = Project(
     )
 	]
 )
-

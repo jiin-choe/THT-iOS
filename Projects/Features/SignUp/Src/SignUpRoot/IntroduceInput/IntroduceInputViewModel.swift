@@ -28,17 +28,21 @@ final class IntroduceInputViewModel: BasePenddingViewModel, ViewModelType {
   func transform(input: Input) -> Output {
 
     let initialValue = Driver.just(self.pendingUser.introduction).filter { $0 != nil }
+    let introduceText = input.introduceText
+      .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+      .distinctUntilChanged()
 
-    let isEnableNextBtn = input.introduceText
-      .map { _ in true }
+    let isEnableNextBtn = introduceText
+      .map { !$0.isEmpty }
 
     input.nextBtn
+      .throttle(.milliseconds(500), latest: false)
       .withLatestFrom(isEnableNextBtn)
       .filter{ $0 }
-      .withLatestFrom(input.introduceText)
+      .withLatestFrom(introduceText)
       .drive(with: self, onNext: { owner, introduce in
         owner.pendingUser.introduction = introduce
-        owner.useCase.savePendingUser(owner.pendingUser)
+        _ = owner.useCase.savePendingUser(owner.pendingUser)
         owner.delegate?.invoke(.nextAtIntroduce, owner.pendingUser)
       })
       .disposed(by: disposeBag)

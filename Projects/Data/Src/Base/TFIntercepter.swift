@@ -9,7 +9,7 @@ import Foundation
 import Alamofire
 import RxSwift
 import Core
-import Domain
+@preconcurrency import Domain
 
 final class OAuthAuthenticator: Authenticator {
   private let tokenService: TokenServiceType
@@ -64,8 +64,6 @@ final class OAuthAuthenticator: Authenticator {
     let bearerToken = HTTPHeader.authorization(bearerToken: credential.accessToken).value
     let header = urlRequest.headers["Authorization"]
 
-    let isSame = header == bearerToken
-    print("it is same: \(isSame)")
-    return isSame
+    return header == bearerToken
   }
 }

@@ -39,10 +39,6 @@
 //    self.listener = listener
 //  }
 //  
-//  deinit {
-//    print("deinit: ContactsPickerDelegate!")
-//  }
-//  
 //  public func contactPicker(_ picker: CNContactPickerViewController, didSelect contacts: [CNContact]) {
 //    var mutableContacts: [UserFriendContactReq.Contact] = []
 //    
@@ -72,9 +68,7 @@
 //          mutableContacts.append(.init(name: name, phoneNumber: phoneNumber))
 //        }
 //        
-//      } catch {
-//        print("Failed to fetch, error: \(error)")
-//      }
+//      } catch { }
 //    }
 //    
 //    listener?.picker(didFinishPicking: mutableContacts)

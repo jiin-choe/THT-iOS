@@ -49,9 +49,17 @@ public final class UserInquiryView: TFBaseView {
   }
 
   private let titleView = UILabel().then {
-    $0.text = "무엇이든 물어보세요!"
+    $0.text = "어떤 도움이 필요하신가요?"
     $0.textColor = DSKitAsset.Color.neutral50.color
     $0.font = .thtH1B
+    $0.numberOfLines = 2
+  }
+
+  private let guideLabel = UILabel().then {
+    $0.text = "계정, 신고/차단, 오류, 결제 관련 문의를 남기면 등록한 이메일로 답변드릴게요."
+    $0.textColor = DSKitAsset.Color.neutral300.color
+    $0.font = .thtP2R
+    $0.numberOfLines = 2
   }
 
   private lazy var emailLabel = UILabel().then {
@@ -60,12 +68,12 @@ public final class UserInquiryView: TFBaseView {
     $0.font = .thtEx1M
   }
 
-  private(set) lazy var emailField = TFBaseField(placeholder: "이메일을 입력").then {
+  private(set) lazy var emailField = TFBaseField(placeholder: "답변 받을 이메일 입력").then {
     $0.textField.keyboardType = .emailAddress
     $0.textField.font = .thtSubTitle1R
     $0.textField.textColor = DSKitAsset.Color.neutral50.color
     $0.textField.attributedPlaceholder = NSAttributedString(
-      string: "이메일을 입력",
+      string: "답변 받을 이메일 입력",
       attributes: [NSAttributedString.Key.foregroundColor: DSKitAsset.Color.disabled.color])
   }
 
@@ -75,7 +83,7 @@ public final class UserInquiryView: TFBaseView {
     $0.font = .thtEx1M
   }
 
-  private(set) lazy var textView = TFBaseTextView(placeholder: "내용을 입력해주세요").then {
+  private(set) lazy var textView = TFBaseTextView(placeholder: "상황을 자세히 적어주세요").then {
     $0.textView.textColor = DSKitAsset.Color.neutral50.color
     $0.textView.font = .thtSubTitle1R
     $0.textView.keyboardType = .default
@@ -85,11 +93,11 @@ public final class UserInquiryView: TFBaseView {
 
   private(set) lazy var policyBtn = PolicyCheckButton(
     title: "이메일 정보 제공 동의",
-    description: "보내주신 질문에 답변드리기 위해 이메일 정보 제공에 동의해 주시기 바랍니다.")
+    description: "문의 답변 발송 목적으로만 이메일을 사용합니다.")
 
   private(set) lazy var cardView = TFPopUpTextBtnCard(
     title: "문의하기 완료",
-    description: "답변에는 하루 정도의 시간이 걸릴 수 있어요.\n답변이 안온다면, 스팸 메일함을 확인해주세요.",
+    description: "보통 1영업일 안에 답변드려요.\n메일이 보이지 않으면 스팸함도 확인해주세요.",
     btnTitle: "돌아가기"
   ).then {
     $0.isHidden = true
@@ -99,6 +107,7 @@ public final class UserInquiryView: TFBaseView {
     addSubviews(
       headerView,
       titleView,
+      guideLabel,
       emailLabel,
       emailField,
       contentLabel,
@@ -121,8 +130,13 @@ public final class UserInquiryView: TFBaseView {
     }
 
     emailLabel.snp.makeConstraints {
-      $0.top.equalTo(titleView.snp.bottom).offset(40)
+      $0.top.equalTo(guideLabel.snp.bottom).offset(36)
       $0.leading.trailing.equalToSuperview().inset(24)
+    }
+
+    guideLabel.snp.makeConstraints {
+      $0.top.equalTo(titleView.snp.bottom).offset(10.adjustedH)
+      $0.leading.trailing.equalTo(titleView)
     }
 
     emailField.snp.makeConstraints {

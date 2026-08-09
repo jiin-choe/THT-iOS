@@ -13,7 +13,7 @@ import RxSwift
 import RxCocoa
 
 final class AlcoholTobaccoPickerViewController: BaseSignUpVC<AlcoholTobaccoPickerViewModel>, StageProgressable {
-  var stage: Float = 6
+  var stage: Float = 8
   private let mainView = AlcoholTobaccoPickerView()
 
   override func loadView() {
@@ -48,9 +48,7 @@ final class AlcoholTobaccoPickerViewController: BaseSignUpVC<AlcoholTobaccoPicke
       .disposed(by: disposeBag)
 
     output.initialFrequecy
-      .debug("initial")
       .drive(mainView.rx.selectedFrequecy)
       .disposed(by: disposeBag)
   }
 }
-

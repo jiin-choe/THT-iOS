@@ -84,12 +84,32 @@ final class TFLoginButton: UIButton {
     setTitleColor(btnType.titleColor, for: .normal)
     backgroundColor = btnType.backGroundColor
     titleLabel?.font = .thtSubTitle1Sb
-    imageEdgeInsets.right = 52
+    if #available(iOS 15.0, *) {
+      var configuration = UIButton.Configuration.plain()
+      configuration.imagePadding = 52
+      self.configuration = configuration
+    } else {
+      imageEdgeInsets.right = 52
+    }
     layer.cornerRadius = 26
   }
 
   required init?(coder: NSCoder) {
-    fatalError("init(coder:) has not been implemented")
+    self.btnType = .phone
+    super.init(coder: coder)
+    setTitle(btnType.title, for: .normal)
+    setImage(btnType.icon, for: .normal)
+    setTitleColor(btnType.titleColor, for: .normal)
+    backgroundColor = btnType.backGroundColor
+    titleLabel?.font = .thtSubTitle1Sb
+    if #available(iOS 15.0, *) {
+      var configuration = UIButton.Configuration.plain()
+      configuration.imagePadding = 52
+      self.configuration = configuration
+    } else {
+      imageEdgeInsets.right = 52
+    }
+    layer.cornerRadius = 26
   }
 }
 
@@ -117,7 +137,12 @@ public final class TFSNSLoginButton: UIControl {
   }
   
   required init?(coder: NSCoder) {
-    fatalError("init(coder:) has not been implemented")
+    self.btnType = .phone
+    super.init(coder: coder)
+    makeUI()
+    self.addAction(.init { _ in
+      HapticFeedbackManager.shared.triggerImpactFeedback(style: .medium)
+    }, for: .touchUpInside)
   }
 
   public override var isHighlighted: Bool {

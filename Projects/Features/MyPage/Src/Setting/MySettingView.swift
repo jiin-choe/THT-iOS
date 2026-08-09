@@ -45,6 +45,7 @@ final class MySettingView: TFBaseView {
 
 extension MySettingView: UITableViewDelegate {
   func tableView(_ tableView: UITableView, viewForHeaderInSection section: Int) -> UIView? {
+    guard sections.indices.contains(section) else { return nil }
 
     let header = UIView()
 
@@ -65,6 +66,7 @@ extension MySettingView: UITableViewDelegate {
   }
 
   func tableView(_ tableView: UITableView, viewForFooterInSection section: Int) -> UIView? {
+    guard sections.indices.contains(section) else { return nil }
 
     let header = UIView()
 
@@ -90,13 +92,21 @@ extension MySettingView: UITableViewDelegate {
 extension MySettingView: UITableViewDataSource {
   func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
 
+    guard
+      sections.indices.contains(indexPath.section),
+      sections[indexPath.section].items.indices.contains(indexPath.item)
+    else { return tableView.dequeueFallbackCell() }
     let section = sections[indexPath.section]
     let item = section.items[indexPath.item]
     if section.type == .banner {
-      let cell = tableView.dequeueReusableCell(for: indexPath, cellType: BannerCell.self)
+      guard let cell = tableView.dequeueReusableCell(withIdentifier: BannerCell.reuseIdentifier) as? BannerCell else {
+        return tableView.dequeueFallbackCell()
+      }
       return cell
     } else {
-      let cell = tableView.dequeueReusableCell(for: indexPath, cellType: MyPageDefaultTableViewCell.self)
+      guard let cell = tableView.dequeueReusableCell(withIdentifier: MyPageDefaultTableViewCell.reuseIdentifier) as? MyPageDefaultTableViewCell else {
+        return tableView.dequeueFallbackCell()
+      }
       cell.bind(type: section.type, item: item)
       return cell
     }
@@ -107,6 +117,7 @@ extension MySettingView: UITableViewDataSource {
   }
   
   func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+    guard sections.indices.contains(section) else { return 0 }
     return sections[section].items.count
   }
 }

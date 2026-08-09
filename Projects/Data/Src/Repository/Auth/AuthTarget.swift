@@ -48,9 +48,9 @@ extension AuthTarget: BaseTargetType {
 
   public var sampleData: Data {
     switch self {
-    case .certificate(let phoneNumber):
+    case .certificate:
       return Data()
-    case .checkExistence(let phoneNumber):
+    case .checkExistence:
       return Data("""
 {"isSignUp":true,"typeList":["NORMAL","KAKAO", "APPLE"]}
 """.utf8)

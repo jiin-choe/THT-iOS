@@ -210,7 +210,7 @@ public class TFPinField : UITextField {
 
     self.backViews.enumerated().forEach { index, v in
       let x = index.f * digitWidth + offset
-      var vFrame = CGRect(x: x,
+      let vFrame = CGRect(x: x,
                           y: self.bounds.height,
                           width: digitWidth,
                           height: 2)

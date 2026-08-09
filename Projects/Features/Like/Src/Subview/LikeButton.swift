@@ -40,12 +40,12 @@ extension UIButton {
       switch self {
       case .chat:
         return Appearence(
-          title: "대화하기",
+          title: "수락하고 대화",
           titleColor: DSKitAsset.Color.neutral700.color,
           backgroundColor: DSKitAsset.Color.primary500.color)
       case .disLike:
         return Appearence(
-          title: "다음에",
+          title: "관심 없음",
           titleColor: DSKitAsset.Color.neutral300.color,
           backgroundColor: DSKitAsset.Color.neutral500.color)
       }

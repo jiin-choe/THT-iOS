@@ -28,6 +28,7 @@ public final class FallingCoordinator: BaseCoordinator, FallingCoordinating {
   @Injected var fallingUseCase: FallingUseCaseInterface
   @Injected var userDomainUseCase: UserDomainUseCaseInterface
   @Injected var likeUseCase: LikeUseCaseInterface
+  @Injected var analytics: ProductAnalytics
   
   private let chatRoomBuilder: ChatRoomBuildable
   
@@ -62,6 +63,15 @@ public final class FallingCoordinator: BaseCoordinator, FallingCoordinating {
     viewModel.onTopicBottomSheet = { [weak self] topicExpirationUnixTime in
       self?.toTopicBottomSheetFlow(topicExpirationUnixTime: topicExpirationUnixTime)
     }
+
+    viewModel.onExtraBatchPaywall = { [weak self] product, onPurchase, onRestore, onContinue in
+      self?.toExtraBatchPaywall(
+        product: product,
+        onPurchase: onPurchase,
+        onRestore: onRestore,
+        onContinue: onContinue
+      )
+    }
     
     let viewController = FallingViewController(viewModel: viewModel)
     matchActionDelegate = viewController as any MatchActionDelegate
@@ -71,6 +81,7 @@ public final class FallingCoordinator: BaseCoordinator, FallingCoordinating {
   
   public func chatRoomFlow(_ index: String) {
     TFLogger.dataLogger.info("ChatRoom!")
+    analytics.track(.chatRoomOpened(chatRoomID: index, source: "falling_match"))
     let coordinator = chatRoomBuilder.build(rootViewControllable: viewControllable)
     
     coordinator.finishFlow = { [weak self, weak coordinator] message in
@@ -120,6 +131,45 @@ public final class FallingCoordinator: BaseCoordinator, FallingCoordinating {
       sheet.preferredCornerRadius = 20
     }
     
+    viewControllable.present(vc, animated: true)
+  }
+
+  public func toExtraBatchPaywall(
+    product: PurchaseProduct,
+    onPurchase: @escaping () -> Void,
+    onRestore: @escaping () -> Void,
+    onContinue: @escaping () -> Void
+  ) {
+    let vc = TFBaseHostingController(
+      rootView: ExtraBatchPaywallView(
+        product: product,
+        onPurchase: { [weak self] in
+          self?.viewControllable.dismiss()
+          onPurchase()
+        },
+        onRestore: { [weak self] in
+          self?.viewControllable.dismiss()
+          onRestore()
+        },
+        onContinue: { [weak self] in
+          self?.viewControllable.dismiss()
+          onContinue()
+        },
+        onClose: { [weak self] in
+          self?.viewControllable.dismiss()
+        }
+      )
+    )
+    vc.uiController.modalPresentationStyle = .pageSheet
+
+    if let sheet = vc.sheetPresentationController {
+      sheet.detents = [
+        .custom(identifier: .init("fixed-560")) { _ in 560 },
+      ]
+      sheet.prefersGrabberVisible = false
+      sheet.preferredCornerRadius = 20
+    }
+
     viewControllable.present(vc, animated: true)
   }
 }

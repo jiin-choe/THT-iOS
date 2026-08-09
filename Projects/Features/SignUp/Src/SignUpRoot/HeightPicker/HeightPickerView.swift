@@ -21,21 +21,31 @@ class HeightPickerView: TFBaseView {
 
   lazy var descriptionView = TFOneLineDescriptionView(description: "마이페이지에서 변경가능합니다.")
 
-  lazy var nextBtn = TFButton(btnTitle: "->", initialStatus: false)
+  // 리디자인: 상단 진행바 + 하단 풀폭 CTA
+  private lazy var progressBar = SignUpProgressBar(progress: SignUpProgressStep.height)
+
+  lazy var nextBtn = TFButton(btnTitle: "다음", initialStatus: false)
 
   override func makeUI() {
     self.backgroundColor = DSKitAsset.Color.neutral700.color
 
     addSubviews(
+      progressBar,
       titleLabel,
       heightLabel,
       descriptionView,
       nextBtn
     )
 
+    progressBar.snp.makeConstraints {
+      $0.top.equalTo(safeAreaLayoutGuide).offset(12.adjustedH)
+      $0.leading.trailing.equalToSuperview().inset(20.adjusted)
+      $0.height.equalTo(4)
+    }
+
     titleLabel.snp.makeConstraints {
-      $0.top.equalToSuperview().offset(180.adjustedH)
-      $0.leading.trailing.equalToSuperview().inset(38.adjusted)
+      $0.top.equalTo(progressBar.snp.bottom).offset(40.adjustedH)
+      $0.leading.trailing.equalToSuperview().inset(20.adjusted)
     }
 
     heightLabel.snp.makeConstraints {
@@ -50,10 +60,9 @@ class HeightPickerView: TFBaseView {
     }
 
     nextBtn.snp.makeConstraints {
-      $0.trailing.equalTo(descriptionView)
-      $0.height.equalTo(54.adjustedH)
-      $0.width.equalTo(88.adjusted)
-      $0.bottom.equalToSuperview().offset(-133.adjustedH)
+      $0.leading.trailing.equalTo(titleLabel)
+      $0.height.equalTo(52.adjustedH)
+      $0.bottom.equalTo(safeAreaLayoutGuide).offset(-16.adjustedH)
     }
   }
 }

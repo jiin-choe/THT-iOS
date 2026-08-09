@@ -18,6 +18,7 @@ public typealias LikeTopicSection = (key: String, [Like])
 
 public final class LikeHomeViewModel: ViewModelType {
   private let likeUseCase: LikeUseCaseInterface
+  @Injected private var analytics: ProductAnalytics
 
   private var disposeBag: DisposeBag = DisposeBag()
 
@@ -84,6 +85,7 @@ extension LikeHomeViewModel {
         let topics = LikeHelper.preprocess(info.likeList)
         snapshot.accept(topics)
         currentCursor.accept(CursorInfo(info.lastFallingTopicIdx, info.lastLikeIdx))
+        owner.trackIncomingLikeListLoaded(topics)
       }
       .disposed(by: disposeBag)
 
@@ -97,7 +99,9 @@ extension LikeHomeViewModel {
       }
       .subscribe(with: self, onNext: { owner, info in
         currentCursor.accept(CursorInfo(info.lastFallingTopicIdx, info.lastLikeIdx))
-        snapshot.accept(LikeHelper.preprocess(initial: snapshot.value, info.likeList))
+        let topics = LikeHelper.preprocess(initial: snapshot.value, info.likeList)
+        snapshot.accept(topics)
+        owner.trackIncomingLikeListLoaded(topics)
       })
       .disposed(by: disposeBag)
 
@@ -137,6 +141,13 @@ extension LikeHomeViewModel {
             }
           }
         case let .chat(like):
+          owner.analytics.track(
+            .incomingLikeAccepted(
+              userID: like.userUUID,
+              topicID: String(like.dailyFallingIdx),
+              source: "like_tab"
+            )
+          )
           deleteItem.onNext(like)
           chatTrigger.accept(like)
         case let .remove(like):
@@ -158,8 +169,8 @@ extension LikeHomeViewModel {
             }
             return String(chatIdx)
           }
-          .catch { error in
-            toastTrigger.accept(error.localizedDescription)
+          .catch { _ in
+            toastTrigger.accept("채팅방을 열지 못했어요. 잠시 후 다시 시도해주세요.")
             return .empty()
           }
       }.subscribe(with: self) { owner, chatIdx in
@@ -171,6 +182,15 @@ extension LikeHomeViewModel {
         guard let self else { return .empty() }
         return self.likeUseCase.reject(index: like.likeIdx)
           .map { _ in like }
+          .do(onSuccess: { [weak self] like in
+            self?.analytics.track(
+              .incomingLikeRejected(
+                userID: like.userUUID,
+                topicID: String(like.dailyFallingIdx),
+                source: "like_tab"
+              )
+            )
+          })
           .asDriver { error in
             return .empty()
           }
@@ -212,7 +232,7 @@ extension LikeHomeViewModel {
       .asDriver()
       .map { list in
         let total = list.reduce(0) { $0 + $1.1.count }
-        return ("무디 \(total)명", "무디 \(total)명이 나를 좋게 생각해요 :)")
+        return ("\(total)명", "무디 \(total)명이 대화를 기다려요")
       }
 
     return Output(
@@ -222,6 +242,16 @@ extension LikeHomeViewModel {
       isBlurHidden: isBlurHidden.asSignal(),
       toast: toastTrigger.asSignal()
     )
+  }
+}
+
+private extension LikeHomeViewModel {
+  func trackIncomingLikeListLoaded(_ topics: [LikeTopicSection]) {
+    let total = topics.reduce(0) { $0 + $1.1.count }
+    analytics.track(.incomingLikeListLoaded(totalCount: total, isEmpty: total == 0))
+
+    guard total > 0 else { return }
+    analytics.track(.monetizationSurfaceViewed(MonetizationCatalog.seeIncomingLikes))
   }
 }
 

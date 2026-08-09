@@ -22,12 +22,14 @@ public final class UserInquiryViewModel: ViewModelType, DefaultOutput {
 
   public var onBackButtonTap: (() -> Void)?
   private let useCase: MyPageUseCaseInterface
+  @Injected private var analytics: ProductAnalytics
   
   init(useCase: MyPageUseCaseInterface) {
     self.useCase = useCase
   }
 
   public struct Input {
+    let viewDidLoad: Signal<Void>
     let email: Driver<String>
     let content: Driver<String>
     let btnTap: Signal<Void>
@@ -39,21 +41,36 @@ public final class UserInquiryViewModel: ViewModelType, DefaultOutput {
     let showCard: Signal<Void>
     let isBtnEnabled: Driver<Bool>
     let emailValidateMessage: Signal<String>
-    let toast: Driver<Error>
+    let toast: Driver<String>
   }
 
   public func transform(input: Input) -> Output {
     let email = input.email
+      .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
     let validateEmail = email.filter { $0.count > 5 }.map { $0.emailValidation() }
     let content = input.content
-    let validateContent = content.map { !$0.isEmpty }
+      .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+    let validateContent = content.map { $0.count >= 5 }
     let emailAndContent = Driver.combineLatest(email, content) { (email: $0, content: $1) }
-    let errorTracker = PublishSubject<Error>()
+    let toast = PublishRelay<String>()
+    let isSubmitting = BehaviorRelay<Bool>(value: false)
+    let source = "settings"
+
+    input.viewDidLoad
+      .emit(with: self) { owner, _ in
+        owner.analytics.track(.supportInquiryViewed(source: source))
+      }
+      .disposed(by: disposeBag)
 
     let policyTap = input.policyTap.scan(false, accumulator: { last, _ in !last })
       .asDriver(onErrorJustReturn: false)
 
-    let isBtnEnabled = Driver.combineLatest(validateEmail, validateContent, policyTap) { $0 && $1 && $2 }.startWith(false)
+    let formEnabled = Driver.combineLatest(validateEmail, validateContent, policyTap) { $0 && $1 && $2 }.startWith(false)
+    let isBtnEnabled = Driver
+      .combineLatest(formEnabled, isSubmitting.asDriver()) { isFormEnabled, isSubmitting in
+        isFormEnabled && isSubmitting == false
+      }
+
     let showCard = input.btnTap
       .withLatestFrom(isBtnEnabled)
       .filter { $0 }
@@ -62,10 +79,28 @@ public final class UserInquiryViewModel: ViewModelType, DefaultOutput {
       .asObservable()
       .flatMapLatest { [weak self] email, content -> RxSwift.Observable<Void> in
         guard let self else { return .empty() }
+        self.analytics.track(.supportInquirySubmitted(source: source, contentLength: content.count))
         return self.useCase.inquiry(email: email, content: content, isEmailAgree: true)
           .asObservable()
-          .catch { error in
-            errorTracker.onNext(error)
+          .do(
+            onNext: { [weak self] _ in
+              self?.analytics.track(.supportInquiryCompleted(source: source))
+            },
+            onSubscribe: {
+              isSubmitting.accept(true)
+            },
+            onDispose: {
+              isSubmitting.accept(false)
+            }
+          )
+          .catch { [weak self] error in
+            self?.analytics.track(
+              .supportInquiryFailed(
+                source: source,
+                reason: String(describing: type(of: error))
+              )
+            )
+            toast.accept("문의 전송에 실패했습니다. 잠시 후 다시 시도해주세요.")
             return .empty()
           }
       }
@@ -87,7 +122,7 @@ public final class UserInquiryViewModel: ViewModelType, DefaultOutput {
       showCard: showCard,
       isBtnEnabled: isBtnEnabled,
       emailValidateMessage: emailError,
-      toast: errorTracker.asDriverOnErrorJustEmpty())
+      toast: toast.asDriverOnErrorJustEmpty())
   }
 }
 
@@ -101,4 +136,3 @@ fileprivate enum InquiryError: Error {
     }
   }
 }
-

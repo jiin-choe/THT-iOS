@@ -30,9 +30,9 @@ let project = Project(
       demo: .Chat,
       dependencies: [
         .feature(implementation: .Chat),
+        .feature(implementation: .ChatRoom),
         .data
       ]
     )
 	]
 )
-

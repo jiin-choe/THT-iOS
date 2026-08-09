@@ -10,7 +10,8 @@ import Domain
 
 public protocol ChatRoomOutputType {
   var onExit: ((ConfirmHandler?) -> Void)? { get set }
-  var onReport: ((UserReportHandler?) -> Void)? { get set }
+  var onReport: ((UserReportHandler?, (() -> Void)?) -> Void)? { get set }
+  var onSafetyGuide: ((ConfirmHandler?) -> Void)? { get set }
   var onBack: ((String?) -> Void)? { get set }
   var onProfile: ((ProfileItem, ProfileOutputHandler?) -> Void)? { get set }
 }

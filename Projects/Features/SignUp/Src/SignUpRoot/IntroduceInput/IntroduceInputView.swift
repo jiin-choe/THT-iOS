@@ -19,19 +19,30 @@ final class IntroduceInputView: TFBaseView {
     placeholder: "저의 MBTI는요"
   )
 
-  lazy var nextBtn = TFButton(btnTitle: "->", initialStatus: false)
+  // 리디자인: 상단 진행바 + 하단 풀폭 CTA
+  private lazy var progressBar = SignUpProgressBar(progress: SignUpProgressStep.introduction)
+
+  lazy var nextBtn = TFButton(btnTitle: "다음", initialStatus: false)
 
   override func makeUI() {
     self.backgroundColor = DSKitAsset.Color.neutral700.color
 
     addSubviews(
+      progressBar,
       titleLabel,
       introduceInputField,
       nextBtn
     )
+
+    progressBar.snp.makeConstraints {
+      $0.top.equalTo(safeAreaLayoutGuide).offset(12.adjustedH)
+      $0.leading.trailing.equalToSuperview().inset(20.adjusted)
+      $0.height.equalTo(4)
+    }
+
     titleLabel.snp.makeConstraints {
-      $0.top.equalToSuperview().inset(180.adjustedH)
-      $0.leading.trailing.equalToSuperview().inset(38.adjusted)
+      $0.top.equalTo(progressBar.snp.bottom).offset(40.adjustedH)
+      $0.leading.trailing.equalToSuperview().inset(20.adjusted)
     }
 
     introduceInputField.snp.makeConstraints {
@@ -40,9 +51,8 @@ final class IntroduceInputView: TFBaseView {
     }
 
     nextBtn.snp.makeConstraints {
-      $0.trailing.equalTo(titleLabel)
-      $0.height.equalTo(54.adjustedH)
-      $0.width.equalTo(88.adjusted)
+      $0.leading.trailing.equalTo(titleLabel)
+      $0.height.equalTo(52.adjustedH)
       $0.bottom.equalTo(keyboardLayoutGuide.snp.top).offset(-16.adjustedH)
     }
   }

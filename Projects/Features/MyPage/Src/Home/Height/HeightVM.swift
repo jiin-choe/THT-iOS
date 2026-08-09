@@ -51,8 +51,9 @@ final class HeightEditVM: ViewModelType, BottomSheetViewModelType {
 
   func transform(input: Input) -> Output {
     let range = [Array(145...200)]
-    let defaultValue: Int = range[0].index(after: 0)
+    let defaultValue: Int = 146
     let items = Driver<[[Int]]>.just(range)
+    let isSaving = BehaviorRelay<Bool>(value: false)
     let initialHeight = Driver.just(self.initialValue)
       .compactMap {
         if case let .text(value) = $0 {
@@ -61,15 +62,21 @@ final class HeightEditVM: ViewModelType, BottomSheetViewModelType {
         return nil
       }
     let selectedHeight = input.selectedItem
-      .withLatestFrom(items) { selectedItem, array in
+      .withLatestFrom(items) { selectedItem, array -> Int? in
         let (row, component) = selectedItem
+        guard
+          array.indices.contains(component),
+          array[component].indices.contains(row)
+        else { return nil }
         return array[component][row]
       }
+      .compactMap { $0 }
     let isBtnEnabled = Driver.combineLatest(initialHeight, selectedHeight) { $0 != $1 }
     
     let initialHeightIndex = Driver.zip(initialHeight, input.viewDidAppear) { height, _ in height }
       .withLatestFrom(items) { height, array -> Int in
-        array[0].firstIndex(where: { $0 == height }) ?? array[0].startIndex
+        guard let firstRange = array.first else { return 0 }
+        return firstRange.firstIndex(where: { $0 == height }) ?? firstRange.startIndex
       }
     
     input.btnTap
@@ -77,14 +84,20 @@ final class HeightEditVM: ViewModelType, BottomSheetViewModelType {
       .withLatestFrom(isBtnEnabled)
       .filter { $0 }
       .throttle(.milliseconds(500), latest: false)
+      .withLatestFrom(isSaving.asDriver()) { _, isSaving in isSaving }
+      .filter { $0 == false }
       .withLatestFrom(selectedHeight)
       .flatMapLatest { [unowned self] height in
-        self.useCase.updateHeight(height)
+        isSaving.accept(true)
+        return self.useCase.updateHeight(height)
           .map { _ in height }
           .asDriver { error in
             
             return .empty()
           }
+          .do(onDispose: {
+            isSaving.accept(false)
+          })
       }
       .drive(with: self) { owner, height in
         owner.userStore.send(action: .height(height))
@@ -100,5 +113,3 @@ final class HeightEditVM: ViewModelType, BottomSheetViewModelType {
     )
   }
 }
-
-

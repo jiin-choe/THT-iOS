@@ -21,7 +21,10 @@ public final class PickerViewViewAdapter
   private var items: Element = []
 
   public func model(at indexPath: IndexPath) throws -> Any {
-    items[indexPath.section][indexPath.row]
+    guard items.indices.contains(indexPath.section) else { return 0 }
+    let sectionItems = items[indexPath.section]
+    guard sectionItems.indices.contains(indexPath.row) else { return 0 }
+    return sectionItems[indexPath.row]
   }
 
   public func numberOfComponents(in pickerView: UIPickerView) -> Int {
@@ -29,7 +32,8 @@ public final class PickerViewViewAdapter
   }
 
   public func pickerView(_ pickerView: UIPickerView, numberOfRowsInComponent component: Int) -> Int {
-    items[component].count
+    guard items.indices.contains(component) else { return 0 }
+    return items[component].count
   }
   
   public func pickerView(_ pickerView: UIPickerView, rowHeightForComponent component: Int) -> CGFloat {
@@ -50,7 +54,13 @@ public final class PickerViewViewAdapter
     }
     let reuse = UIView(frame: CGRect(x: 0, y: 0, width: 200, height: 60))
     let label: UILabel = UILabel(frame: CGRect(x: 0, y: 0, width: 200, height: 60))
-    label.text = "\(items[component][row])"
+    let value: Int? = {
+      guard items.indices.contains(component) else { return nil }
+      let componentItems = items[component]
+      guard componentItems.indices.contains(row) else { return nil }
+      return componentItems[row]
+    }()
+    label.text = value.map(String.init) ?? ""
     label.textColor = DSKitAsset.Color.neutral400.color
     label.font = UIFont.thtH2B
     label.textAlignment = .center

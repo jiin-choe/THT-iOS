@@ -59,8 +59,9 @@ open class TFBaseEmojiVM: BasePenddingViewModel, ViewModelType, EmojiPickerProto
 
     input.chipTap.map(\.item)
       .withLatestFrom(chips) { index, array in
-        array[index]
+        array.indices.contains(index) ? array[index] : nil
       }
+      .compactMap { $0 }
       .withLatestFrom(selectedItems) { item, queue in
         var queue = queue
         queue.enqueue(item)
@@ -88,6 +89,7 @@ open class TFBaseEmojiVM: BasePenddingViewModel, ViewModelType, EmojiPickerProto
       .map { $0.current().count == 3 }
 
     input.nextBtnTap
+      .throttle(.milliseconds(500), latest: false)
       .withLatestFrom(isNextBtnEnabled)
       .filter { $0 }
       .withLatestFrom(selectedItems) { $1.current().map(\.emojiType) }
@@ -104,19 +106,19 @@ open class TFBaseEmojiVM: BasePenddingViewModel, ViewModelType, EmojiPickerProto
   }
 
   public func fetchInitialEmojiIndex() -> Driver<[Int]> {
-    fatalError()
+    return .just([])
   }
 
   public func fetch(initial: [Int]) -> Driver<[ItemVMType]> {
-    fatalError()
+    return .just([])
   }
 
   public func nextPage() {
-    fatalError()
+    return
   }
 
   public func saveEmoji(_ emoji: [EmojiType]) {
-    fatalError()
+    return
   }
 }
 
@@ -132,7 +134,7 @@ final class InterestPickerVM: TFBaseEmojiVM {
 
   override func saveEmoji(_ emoji: [EmojiType]) {
     pendingUser.interestsList = emoji.map(\.idx)
-    useCase.savePendingUser(pendingUser)
+    _ = useCase.savePendingUser(pendingUser)
   }
 
   override func nextPage() {
@@ -150,7 +152,7 @@ final class IdealTypePickerVM: TFBaseEmojiVM {
   }
   override func saveEmoji(_ emoji: [EmojiType]) {
     pendingUser.idealTypeList = emoji.map(\.idx)
-    useCase.savePendingUser(pendingUser)
+    _ = useCase.savePendingUser(pendingUser)
   }
 
   override func nextPage() {

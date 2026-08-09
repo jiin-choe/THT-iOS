@@ -43,37 +43,73 @@ extension TFProfileView: UICollectionViewDataSource {
   }
 
   public func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
-    sections[section].count
+    guard sections.indices.contains(section) else { return 0 }
+    return sections[section].count
   }
 
   public func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
+    guard sections.indices.contains(indexPath.section) else { return collectionView.dequeueFallbackCell(for: indexPath) }
+
     switch sections[indexPath.section] {
     case let .photo(items):
-      let cell = collectionView.dequeueReusableCell(for: indexPath, cellType: ProfileCollectionViewCell.self)
+      guard items.indices.contains(indexPath.item) else { return collectionView.dequeueFallbackCell(for: indexPath) }
+      guard let cell = collectionView.dequeueReusableCell(
+        withReuseIdentifier: ProfileCollectionViewCell.reuseIdentifier,
+        for: indexPath
+      ) as? ProfileCollectionViewCell else {
+        return collectionView.dequeueFallbackCell(for: indexPath)
+      }
       cell.bind(imageURL: items[indexPath.item].url)
       return cell
     case let .emoji(_, items, _):
-      let cell = collectionView.dequeueReusableCell(for: indexPath, cellType: TagCollectionViewCell.self)
+      guard items.indices.contains(indexPath.item) else { return collectionView.dequeueFallbackCell(for: indexPath) }
+      guard let cell = collectionView.dequeueReusableCell(
+        withReuseIdentifier: TagCollectionViewCell.reuseIdentifier,
+        for: indexPath
+      ) as? TagCollectionViewCell else {
+        return collectionView.dequeueFallbackCell(for: indexPath)
+      }
       let tag = items[indexPath.item]
       cell.bind(TagItemViewModel(emojiCode: tag.emojiCode, title: tag.name))
       return cell
     case let .blocks(items):
-      let cell = collectionView.dequeueReusableCell(for: indexPath, cellType: InfoCVCell.self)
+      guard items.indices.contains(indexPath.item) else { return collectionView.dequeueFallbackCell(for: indexPath) }
+      guard let cell = collectionView.dequeueReusableCell(
+        withReuseIdentifier: InfoCVCell.reuseIdentifier,
+        for: indexPath
+      ) as? InfoCVCell else {
+        return collectionView.dequeueFallbackCell(for: indexPath)
+      }
       let (title, content) = items[indexPath.item]
       cell.bind(title, content)
       return cell
     case let .text(_, content):
-      let cell = collectionView.dequeueReusableCell(for: indexPath, cellType: ProfileIntroduceCell.self)
+      guard let cell = collectionView.dequeueReusableCell(
+        withReuseIdentifier: ProfileIntroduceCell.reuseIdentifier,
+        for: indexPath
+      ) as? ProfileIntroduceCell else {
+        return collectionView.dequeueFallbackCell(for: indexPath)
+      }
       cell.bind(content)
       return cell
     }
   }
 
   public func collectionView(_ collectionView: UICollectionView, viewForSupplementaryElementOfKind kind: String, at indexPath: IndexPath) -> UICollectionReusableView {
+    guard sections.indices.contains(indexPath.section) else {
+      return collectionView.dequeueFallbackReusableView(ofKind: kind, for: indexPath)
+    }
+
     if
       indexPath.section == 1,
       case let .emoji(sectionName, _, title) = sections[indexPath.section] {
-      let header = collectionView.dequeueReusableView(for: indexPath, ofKind: kind, viewType: ProfileInfoReusableView.self)
+      guard let header = collectionView.dequeueReusableSupplementaryView(
+        ofKind: kind,
+        withReuseIdentifier: ProfileInfoReusableView.reuseIdentifier,
+        for: indexPath
+      ) as? ProfileInfoReusableView else {
+        return collectionView.dequeueFallbackReusableView(ofKind: kind, for: indexPath)
+      }
 
       header.reportButton.rx.tap.asSignal()
         .emit(with: self, onNext: { owner, _ in
@@ -84,7 +120,13 @@ extension TFProfileView: UICollectionViewDataSource {
       header.bind(title: title?.0, subtitle: title?.1, header: sectionName)
       return header
     }
-    let header = collectionView.dequeueReusableView(for: indexPath, ofKind: kind, viewType: TFCollectionReusableView.self)
+    guard let header = collectionView.dequeueReusableSupplementaryView(
+      ofKind: kind,
+      withReuseIdentifier: TFCollectionReusableView.reuseIdentifier,
+      for: indexPath
+    ) as? TFCollectionReusableView else {
+      return collectionView.dequeueFallbackReusableView(ofKind: kind, for: indexPath)
+    }
     header.title = self.sections[indexPath.section].sectionTitle
     return header
   }

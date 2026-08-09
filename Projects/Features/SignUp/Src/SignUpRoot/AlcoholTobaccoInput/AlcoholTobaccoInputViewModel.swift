@@ -55,7 +55,7 @@ final class AlcoholTobaccoPickerViewModel: BasePenddingViewModel, ViewModelType 
         let (drink, smoke) = frequencies
         owner.pendingUser.smoking = smoke
         owner.pendingUser.drinking = drink
-        owner.useCase.savePendingUser(owner.pendingUser)
+        _ = owner.useCase.savePendingUser(owner.pendingUser)
         owner.delegate?.invoke(.nextAtAlcoholTobacco, owner.pendingUser)
       }.disposed(by: disposeBag)
 

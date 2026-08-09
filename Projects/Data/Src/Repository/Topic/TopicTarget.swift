@@ -54,7 +54,7 @@ extension TopicTarget: BaseTargetType {
       return .requestPlain
     case .dailyKeyword:
       return .requestPlain
-    case .choice(let string):
+    case .choice:
       return .requestPlain
     }
   }

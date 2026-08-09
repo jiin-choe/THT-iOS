@@ -71,6 +71,13 @@ Tuist/Dependencies
 Tuist/.build
 Tuist/.package.resolved
 
+# Local product/design tooling output
+/.build/
+/.product/
+/.styleseed/
+/.agents/
+/skills-lock.json
+
 ### Fastlane ###
 fastlane/report.xml
 fastlane/Preview.html

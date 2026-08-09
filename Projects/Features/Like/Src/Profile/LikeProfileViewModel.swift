@@ -7,12 +7,14 @@
 
 import Foundation
 
+import Core
 import DSKit
 import LikeInterface
 import Domain
 
 public final class LikeProfileViewModel: ViewModelType {
   private let userUseCase: UserDomainUseCaseInterface
+  private let analytics: ProductAnalytics
   private let like: Like
   private var disposeBag = DisposeBag()
 
@@ -20,8 +22,9 @@ public final class LikeProfileViewModel: ViewModelType {
   var onReport: ((((UserReportAction) -> Void)?) -> Void)?
   var onHandleLike: (LikeProfileHandler)?
 
-  public init(userUseCase: UserDomainUseCaseInterface, likItem: Like) {
+  public init(userUseCase: UserDomainUseCaseInterface, analytics: ProductAnalytics, likItem: Like) {
     self.userUseCase = userUseCase
+    self.analytics = analytics
     self.like = likItem
   }
 
@@ -51,6 +54,7 @@ public final class LikeProfileViewModel: ViewModelType {
     let isBlurHidden = BehaviorRelay<Bool>(value: true)
     let profileAction = PublishSubject<LikeProfileAction>()
     let toastPublisher = PublishSubject<String>()
+    let isReportInFlight = BehaviorRelay<Bool>(value: false)
 
     let userInfo = input.trigger
       .asObservable()
@@ -58,8 +62,8 @@ public final class LikeProfileViewModel: ViewModelType {
       .flatMap { owner -> Observable<User> in
         owner.userUseCase.user(owner.like.userUUID)
           .asObservable()
-          .catch { error in
-            toastPublisher.onNext(error.localizedDescription)
+          .catch { _ in
+            toastPublisher.onNext("프로필을 불러오지 못했어요. 잠시 후 다시 시도해주세요.")
             return .empty()
           }
       }
@@ -96,22 +100,29 @@ public final class LikeProfileViewModel: ViewModelType {
     userReportActionRelay
       .withUnretained(self)
       .flatMapLatest { owner, action -> Observable<LikeProfileAction> in
-        owner.userUseCase.userReport(action)
-          .map { _ -> LikeProfileAction in
-            switch action {
-            case .block: .toast(UserToast.block.message)
-            case .report: .toast(UserToast.report.message)
-            case .blockUsers(_):
-                    .cancel
-            case .reportUsers(_, _):
-                    .cancel
-            }
-          }
+        guard isReportInFlight.value == false else {
+          toastPublisher.onNext("이미 처리 중이에요. 잠시만 기다려주세요.")
+          return .empty()
+        }
+        isReportInFlight.accept(true)
+        return owner.userUseCase.userReport(action)
           .asObservable()
+          .flatMap { message -> Observable<LikeProfileAction> in
+            guard !message.contains("실패") else {
+              toastPublisher.onNext(message)
+              return .empty()
+            }
+            owner.trackReportAction(action)
+            return .just(.toast(message))
+          }
           .catch { error in
             errorSubject.onNext(error)
+            toastPublisher.onNext("신고/차단 처리에 실패했어요. 잠시 후 다시 시도해주세요.")
             return .empty()
           }
+          .do(onDispose: {
+            isReportInFlight.accept(false)
+          })
       }
       .subscribe(profileAction)
       .disposed(by: disposeBag)
@@ -141,5 +152,18 @@ public final class LikeProfileViewModel: ViewModelType {
       isBlurHidden: isBlurHidden.asDriver(),
       toast: toastPublisher
     )
+  }
+}
+
+private extension LikeProfileViewModel {
+  func trackReportAction(_ action: UserReportType) {
+    switch action {
+    case .block:
+      analytics.track(.profileReported(userID: like.userUUID, source: "like_profile_block"))
+    case .report:
+      analytics.track(.profileReported(userID: like.userUUID, source: "like_profile_report"))
+    case .blockUsers, .reportUsers:
+      break
+    }
   }
 }

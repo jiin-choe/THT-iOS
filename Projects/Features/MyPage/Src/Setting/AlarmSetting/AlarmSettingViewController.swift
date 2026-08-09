@@ -101,6 +101,7 @@ extension AlarmSettingViewController {
 extension AlarmSettingViewController: UITableViewDelegate {
 
   func tableView(_ tableView: UITableView, viewForHeaderInSection section: Int) -> UIView? {
+    guard sections.indices.contains(section) else { return nil }
     guard let text = sections[section].title else {
       return nil
     }
@@ -124,6 +125,7 @@ extension AlarmSettingViewController: UITableViewDelegate {
   }
 
   func tableView(_ tableView: UITableView, viewForFooterInSection section: Int) -> UIView? {
+    guard sections.indices.contains(section) else { return nil }
     guard let text = sections[section].description else {
       return nil
     }
@@ -160,11 +162,18 @@ extension AlarmSettingViewController: UITableViewDataSource {
     sections.count
   }
   func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-    sections[section].items.count
+    guard sections.indices.contains(section) else { return 0 }
+    return sections[section].items.count
   }
 
   func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-    let cell = tableView.dequeueReusableCell(for: indexPath, cellType: CellType.self)
+    guard let cell = tableView.dequeueReusableCell(withIdentifier: CellType.reuseIdentifier) as? CellType else {
+      return tableView.dequeueFallbackCell()
+    }
+    guard
+      sections.indices.contains(indexPath.section),
+      sections[indexPath.section].items.indices.contains(indexPath.item)
+    else { return cell }
     let model = sections[indexPath.section].items[indexPath.item]
 
     let alarmSwitch = UISwitch(frame: .zero).then {

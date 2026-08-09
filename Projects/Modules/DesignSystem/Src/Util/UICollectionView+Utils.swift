@@ -7,8 +7,12 @@
 
 import UIKit
 
-extension UICollectionViewCell: Reusable {}
 extension UICollectionReusableView: Reusable {}
+
+private enum CollectionFallbackReuse {
+  static let cell = "DSKitFallbackCollectionViewCell"
+  static let supplementaryView = "DSKitFallbackCollectionReusableView"
+}
 
 public extension UICollectionView {
 
@@ -22,15 +26,33 @@ public extension UICollectionView {
 
   func dequeueReusableCell<T: UICollectionViewCell>(for indexPath: IndexPath, cellType: T.Type = T.self) -> T {
     guard let cell = self.dequeueReusableCell(withReuseIdentifier: T.reuseIdentifier, for: indexPath) as? T else {
-      fatalError("Failed to dequeue reusable cell")
+      return T(frame: .zero)
     }
     return cell
   }
   func dequeueReusableView<T: UICollectionReusableView>(for indexPath: IndexPath, ofKind elementKind: String, viewType: T.Type = T.self) -> T {
     guard let reusableView = self.dequeueReusableSupplementaryView(ofKind: elementKind, withReuseIdentifier: T.reuseIdentifier, for: indexPath) as? T else {
-      fatalError("Failed to dequeue reusable view")
+      return T(frame: .zero)
     }
     return reusableView
+  }
+
+  func dequeueFallbackCell(for indexPath: IndexPath) -> UICollectionViewCell {
+    self.register(UICollectionViewCell.self, forCellWithReuseIdentifier: CollectionFallbackReuse.cell)
+    return self.dequeueReusableCell(withReuseIdentifier: CollectionFallbackReuse.cell, for: indexPath)
+  }
+
+  func dequeueFallbackReusableView(ofKind elementKind: String, for indexPath: IndexPath) -> UICollectionReusableView {
+    self.register(
+      UICollectionReusableView.self,
+      forSupplementaryViewOfKind: elementKind,
+      withReuseIdentifier: CollectionFallbackReuse.supplementaryView
+    )
+    return self.dequeueReusableSupplementaryView(
+      ofKind: elementKind,
+      withReuseIdentifier: CollectionFallbackReuse.supplementaryView,
+      for: indexPath
+    )
   }
 }
 
@@ -48,8 +70,8 @@ import UIKit
 import ObjectiveC
 
 private enum CVBlurAssoc {
-    static var overlay = "cv.blur.overlay"
-    static var isBusy  = "cv.blur.isBusy"
+    static var overlay: UInt8 = 0
+    static var isBusy: UInt8 = 0
 }
 
 public extension UICollectionView {

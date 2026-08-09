@@ -19,6 +19,7 @@ public final class LikeHomeViewController: TFBaseViewController {
   private var dataSource: DataSource!
   private let cellUpdateTrigger = PublishRelay<Like>()
   private let cellCaptureRelay = PublishRelay<Int>()
+  private let cellButtonSubject = PublishSubject<LikeCellButtonAction>()
 
   private let viewModel: LikeHomeViewModel
 
@@ -43,9 +44,6 @@ public final class LikeHomeViewController: TFBaseViewController {
 
   public override func bindViewModel() {
     self.mainView.collectionView.delegate = self
-
-    let cellButtonSubject = PublishSubject<LikeCellButtonAction>()
-
 
     // FIXME: 프로필 닫을때 ViewWillAppear 호출됨
     let initialTrigger = Driver.just(())
@@ -101,7 +99,6 @@ public final class LikeHomeViewController: TFBaseViewController {
       .disposed(by: disposeBag)
 
     output.isBlurHidden
-      .debug("isBlurHidden")
       .emit(to: mainView.visualEffectView.rx.isHidden)
       .disposed(by: disposeBag)
 
@@ -123,8 +120,11 @@ extension LikeHomeViewController {
       cell.bind(observer, like: item)
     }
 
-    let noticeHeaderRegistration = UICollectionView.SupplementaryRegistration<LikeNoticeHeader>(elementKind: UICollectionView.elementKindSectionHeader) { [unowned self] supplementaryView, elementKind, indexPath in
-      supplementaryView.set(self.dataSource.snapshot().sectionIdentifiers[indexPath.section])
+    let noticeHeaderRegistration = UICollectionView.SupplementaryRegistration<LikeNoticeHeader>(elementKind: UICollectionView.elementKindSectionHeader) { [weak self] supplementaryView, elementKind, indexPath in
+      let sections = self?.dataSource.snapshot().sectionIdentifiers ?? []
+      if sections.indices.contains(indexPath.section) {
+        supplementaryView.set(sections[indexPath.section])
+      }
       output.headerLabel
         .drive(onNext: { component in
           supplementaryView.bind(component)
@@ -132,8 +132,13 @@ extension LikeHomeViewController {
         .disposed(by: supplementaryView.disposeBag)
     }
 
-    let headerRegistration = UICollectionView.SupplementaryRegistration<LikeTitleHeader>(elementKind: UICollectionView.elementKindSectionHeader) { [unowned self] supplementaryView, elementKind, indexPath in
-      let sectionTitle = self.dataSource.snapshot().sectionIdentifiers[indexPath.section]
+    let headerRegistration = UICollectionView.SupplementaryRegistration<LikeTitleHeader>(elementKind: UICollectionView.elementKindSectionHeader) { [weak self] supplementaryView, elementKind, indexPath in
+      let sections = self?.dataSource.snapshot().sectionIdentifiers ?? []
+      guard sections.indices.contains(indexPath.section) else {
+        supplementaryView.title = nil
+        return
+      }
+      let sectionTitle = sections[indexPath.section]
       supplementaryView.title = sectionTitle
     }
 
@@ -188,21 +193,19 @@ extension LikeHomeViewController {
 }
 
 extension LikeHomeViewController: UICollectionViewDelegateFlowLayout {
-
-  public func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
-    if scrollView.contentSize.height - 100 < scrollView.contentOffset.y + scrollView.frame.height {
-      TFLogger.ui.debug("need pagination")
-    }
-  }
-
   public func collectionView(_ collectionView: UICollectionView, willDisplay cell: UICollectionViewCell, forItemAt indexPath: IndexPath) {
     guard let item = dataSource.itemIdentifier(for: indexPath) else { return }
     cellUpdateTrigger.accept(item)
   }
 
+  public func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
+    guard let item = dataSource.itemIdentifier(for: indexPath) else { return }
+    cellButtonSubject.onNext(.profile(item))
+  }
+
   public func collectionView(_ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout, referenceSizeForHeaderInSection section: Int) -> CGSize {
     section == 0
-    ? CGSize(width: collectionView.frame.width, height: 100)
+    ? CGSize(width: collectionView.frame.width, height: 132)
     : CGSize(width: collectionView.frame.width, height: 44)
   }
 

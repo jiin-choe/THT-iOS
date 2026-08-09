@@ -48,8 +48,8 @@ public final class LauncherViewModel: ViewModelType, LaunchOutput {
         owner.useCase.login()
           .asObservable()
           .map { _ in return true }
-          .catch { error in
-            TFLogger.domain.error("\(error.localizedDescription)")
+          .catch { _ in
+            TFLogger.domain.error("Stored login session validation failed")
             return .just(false)
           }
       }

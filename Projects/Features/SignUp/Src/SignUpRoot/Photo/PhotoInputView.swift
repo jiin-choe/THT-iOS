@@ -49,9 +49,21 @@ final class PhotoInputView: TFBaseView {
 
   lazy var photoCollectionView = UICollectionView(frame: .zero, collectionViewLayout: .photoPickLayout(edge: 5))
 
-  lazy var descriptionView = TFOneLineDescriptionView(description: "얼굴이 잘 나온 사진 2장을 필수로 넣어주세요.")
+  lazy var descriptionView = TFMultiLineDescriptionView(
+    description: "먼저 보이는 대표 사진 2장만 확인할게요.\n정확한 심사와 안전한 추천을 위해 사용됩니다."
+  )
 
-  lazy var nextBtn = TFButton(btnTitle: "->", initialStatus: false)
+  lazy var photoGuideLabel = UILabel().then {
+    $0.text = "얼굴이 잘 보이는 사진일수록 첫 추천과 대화 수락률이 높아져요."
+    $0.font = .thtCaption1R
+    $0.textColor = DSKitAsset.Color.neutral400.color
+    $0.numberOfLines = 0
+  }
+
+  // 리디자인: 상단 진행바 + 하단 풀폭 CTA (필수 마지막 단계)
+  private lazy var progressBar = SignUpProgressBar(progress: SignUpProgressStep.photo)
+
+  lazy var nextBtn = TFButton(btnTitle: "다음", initialStatus: false)
 
   override func makeUI() {
     self.backgroundColor = DSKitAsset.Color.neutral700.color
@@ -59,17 +71,25 @@ final class PhotoInputView: TFBaseView {
     photoCollectionView.backgroundColor = .clear
 
     addSubviews(
+      progressBar,
       titleLabel,
       photoCollectionView,
       descriptionView,
+      photoGuideLabel,
       nextBtn
     )
 
     addSubviews(blurView)
 
+    progressBar.snp.makeConstraints {
+      $0.top.equalTo(safeAreaLayoutGuide).offset(12.adjustedH)
+      $0.leading.trailing.equalToSuperview().inset(20.adjusted)
+      $0.height.equalTo(4)
+    }
+
     titleLabel.snp.makeConstraints {
-      $0.top.equalToSuperview().offset(180.adjustedH)
-      $0.leading.trailing.equalToSuperview().inset(38.adjusted)
+      $0.top.equalTo(progressBar.snp.bottom).offset(40.adjustedH)
+      $0.leading.trailing.equalToSuperview().inset(20.adjusted)
     }
 
     photoCollectionView.snp.makeConstraints {
@@ -83,11 +103,15 @@ final class PhotoInputView: TFBaseView {
       $0.leading.trailing.equalTo(titleLabel)
     }
 
+    photoGuideLabel.snp.makeConstraints {
+      $0.top.equalTo(descriptionView.snp.bottom).offset(10.adjustedH)
+      $0.leading.trailing.equalTo(titleLabel)
+    }
+
     nextBtn.snp.makeConstraints {
-      $0.trailing.equalTo(descriptionView)
-      $0.height.equalTo(54.adjustedH)
-      $0.width.equalTo(88.adjusted)
-      $0.bottom.equalToSuperview().offset(-133.adjustedH)
+      $0.leading.trailing.equalTo(titleLabel)
+      $0.height.equalTo(52.adjustedH)
+      $0.bottom.equalTo(safeAreaLayoutGuide).offset(-16.adjustedH)
     }
   }
 

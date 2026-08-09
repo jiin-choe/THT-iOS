@@ -108,7 +108,7 @@ extension UserContactSettingViewController: UITableViewDataSource {
     var content = cell.defaultContentConfiguration()
     cell.accessoryView = nil
 
-    content.text = "연락처에 저장된 지인 만나기 않기"
+    content.text = "연락처에 저장된 지인 만나지 않기"
     content.textProperties.font = .thtSubTitle1R
 
     content.secondaryText = "\(self.fetchedContactNumber)개의 연락처 차단 완료"
@@ -138,6 +138,6 @@ extension UserContactSettingViewController: UITableViewDataSource {
 
   func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
 
-    return "모든 정보는 암호화되어 안전하게 보호되며, 어떠한 경우에도 제3자에게 공개되지 않습니다."
+    return "연락처는 지인 추천 제외에만 사용돼요. 상대에게 내 연락처가 공개되지 않고, 모든 정보는 암호화되어 보호됩니다."
   }
 }

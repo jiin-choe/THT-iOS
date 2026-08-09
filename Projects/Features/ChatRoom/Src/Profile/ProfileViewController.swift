@@ -61,5 +61,10 @@ public final class ProfileViewController: TFBaseViewController, View {
     reactor.state.map(\.section)
       .bind(to: self.mainView.rx.sections)
       .disposed(by: disposeBag)
+
+    reactor.pulse(\.$toast)
+      .compactMap { $0 }
+      .bind(to: TFToast.shared.rx.makeToast)
+      .disposed(by: disposeBag)
   }
 }

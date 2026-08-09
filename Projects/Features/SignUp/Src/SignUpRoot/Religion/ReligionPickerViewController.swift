@@ -13,7 +13,7 @@ import RxSwift
 import RxCocoa
 
 final class ReligionPickerViewController: BaseSignUpVC<ReligionPickerViewModel>, StageProgressable {
-  var stage: Float = 7
+  var stage: Float = 9
   private(set) var mainView = ReligionPickerView()
 
   override func loadView() {
@@ -32,7 +32,6 @@ final class ReligionPickerViewController: BaseSignUpVC<ReligionPickerViewModel>,
     let output = viewModel.transform(input: input)
 
     output.chips
-      .debug("chips")
       .drive(mainView.ReligionPickerView.rx.items(cellType: ReligionPickerCell.self)) { index, item, cell in
         cell.bind(item.0)
         cell.updateCell(item.1)
@@ -53,4 +52,3 @@ final class ReligionPickerViewController: BaseSignUpVC<ReligionPickerViewModel>,
       }.disposed(by: disposeBag)
   }
 }
-

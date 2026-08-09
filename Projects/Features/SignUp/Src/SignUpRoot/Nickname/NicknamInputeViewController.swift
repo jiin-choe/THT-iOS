@@ -11,7 +11,7 @@ import DSKit
 
 final class  NicknameInputViewController: BaseSignUpVC<NicknameInputViewModel>, StageProgressable {
   fileprivate let mainView = NicknameView()
-  var stage: Float = 1
+  var stage: Float = 3
 
   override func loadView() {
     self.view = mainView
@@ -31,9 +31,8 @@ final class  NicknameInputViewController: BaseSignUpVC<NicknameInputViewModel>, 
     let output = viewModel.transform(input: input)
     
     output.errorField
-      .debug("errorField")
       .drive(with: self, onNext: { owner, message in
-        owner.mainView.nicknameInputField.send(action: TFCounterTextField.Action.error(inputError: InputError.validate(text: message)))
+        owner.mainView.nicknameInputField.send(action: TFFilledField.Action.error(message: message))
       })
       .disposed(by: disposeBag)
     
@@ -42,6 +41,7 @@ final class  NicknameInputViewController: BaseSignUpVC<NicknameInputViewModel>, 
       .disposed(by: disposeBag)
 
     output.initialValue
+      .map { $0 ?? "" }
       .drive(mainView.nicknameInputField.rx.text)
       .disposed(by: disposeBag)
   }

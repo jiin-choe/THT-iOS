@@ -47,10 +47,19 @@ final class PolicyAgreementView: TFBaseView {
     $0.lineBreakMode = .byWordWrapping
   }
 
+  // 리디자인: 상단 진행바 (필수 1단계)
+  private lazy var progressBar = SignUpProgressBar(progress: SignUpProgressStep.policy)
+
   override func makeUI() {
     self.backgroundColor = DSKitAsset.Color.neutral700.color
-    addSubviews([logoView, titleLabel, selectAllBtn, tableView, nextBtn, discriptionText])
-    
+    addSubviews([progressBar, logoView, titleLabel, selectAllBtn, tableView, nextBtn, discriptionText])
+
+    progressBar.snp.makeConstraints {
+      $0.top.equalTo(safeAreaLayoutGuide).offset(12.adjustedH)
+      $0.leading.trailing.equalToSuperview().inset(20.adjusted)
+      $0.height.equalTo(4)
+    }
+
     logoView.snp.makeConstraints {
       $0.leading.equalToSuperview().inset(28.adjusted)
       $0.top.equalToSuperview().inset(134.adjustedH)

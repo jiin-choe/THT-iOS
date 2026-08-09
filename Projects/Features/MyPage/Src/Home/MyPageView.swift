@@ -62,7 +62,7 @@ final class MyPageView: TFBaseView {
     collectionView.register(cellType: MyPageInfoCollectionViewCell.self)
     collectionView.register(cellType: MyPageTagCollectionViewCell.self)
     collectionView.register(viewType: PhotoHeaderView.self, kind: UICollectionView.elementKindSectionHeader)
-    collectionView.backgroundColor = .red//DSKitAsset.Color.neutral700.color
+    collectionView.backgroundColor = DSKitAsset.Color.neutral700.color
     collectionView.dataSource = self
     collectionView.allowsSelection = true
     collectionView.showsVerticalScrollIndicator = false
@@ -109,15 +109,28 @@ extension MyPageView: UICollectionViewDataSource {
 
   func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
 
+    guard dataSource.indices.contains(indexPath.item) else {
+      return collectionView.dequeueFallbackCell(for: indexPath)
+    }
     let viewModel = dataSource[indexPath.item]
 
     switch viewModel.model {
     case .interest, .idealType:
-      let cell = collectionView.dequeueReusableCell(for: indexPath, cellType: MyPageTagCollectionViewCell.self)
+      guard let cell = collectionView.dequeueReusableCell(
+        withReuseIdentifier: MyPageTagCollectionViewCell.reuseIdentifier,
+        for: indexPath
+      ) as? MyPageTagCollectionViewCell else {
+        return collectionView.dequeueFallbackCell(for: indexPath)
+      }
       cell.bind(viewModel)
       return cell
     default:
-      let cell = collectionView.dequeueReusableCell(for: indexPath, cellType: MyPageInfoCollectionViewCell.self)
+      guard let cell = collectionView.dequeueReusableCell(
+        withReuseIdentifier: MyPageInfoCollectionViewCell.reuseIdentifier,
+        for: indexPath
+      ) as? MyPageInfoCollectionViewCell else {
+        return collectionView.dequeueFallbackCell(for: indexPath)
+      }
       cell.bind(viewModel)
       return cell
     }
@@ -128,7 +141,7 @@ extension MyPageView: UICollectionViewDataSource {
     
     header?.delegate = self
     self.header = header
-    return header ?? UICollectionReusableView()
+    return header ?? collectionView.dequeueFallbackReusableView(ofKind: kind, for: indexPath)
   }
 }
 

@@ -16,6 +16,7 @@ import DSKit
 import Domain
 
 final class GenderPickerViewModel: BasePenddingViewModel, ViewModelType {
+  @Injected private var analytics: ProductAnalytics
 
   struct Input {
     var genderTap: Driver<Gender>
@@ -27,11 +28,13 @@ final class GenderPickerViewModel: BasePenddingViewModel, ViewModelType {
     var initialGender: Driver<Gender?>
     var birthday: Driver<String>
     var isNextBtnEnabled: Driver<Bool>
+    var toast: Driver<String>
   }
 
   private var selectedBirthday = PublishRelay<Date?>()
 
   func transform(input: Input) -> Output {
+    let toast = PublishRelay<String>()
     let penddingUserShare = Driver.just(self.pendingUser)
 
     let initialGender = penddingUserShare.map { $0.gender }
@@ -45,7 +48,6 @@ final class GenderPickerViewModel: BasePenddingViewModel, ViewModelType {
 
     input.birthdayTap
       .withLatestFrom(birthday)
-      .debug("tapped")
       .drive(with: self) { owner, birthday in
         owner.delegate?.invoke(.birthdayTap(birthday, listener: owner), owner.pendingUser)
       }.disposed(by: disposeBag)
@@ -56,16 +58,22 @@ final class GenderPickerViewModel: BasePenddingViewModel, ViewModelType {
       .withLatestFrom(selectedGender) { (date: $0, gender: $1) }
       .drive(with: self) { owner, component in
         let (date, gender) = component
+        guard date.isAtLeastDatingMinimumAge() else {
+          owner.analytics.track(.signupStepError(step: "gender", reason: "underage"))
+          toast.accept("Falling은 만 \(Date.minimumDatingAge)세 이상부터 이용할 수 있어요.")
+          return
+        }
         owner.pendingUser.birthday = date.toYMDDotDateString()
         owner.pendingUser.gender = gender
-        owner.useCase.savePendingUser(owner.pendingUser)
+        _ = owner.useCase.savePendingUser(owner.pendingUser)
         owner.delegate?.invoke(.nextAtGender, owner.pendingUser)
       }.disposed(by: disposeBag)
 
     return Output(
       initialGender: initialGender,
       birthday: birthday.map { $0.toYMDDotDateString() },
-      isNextBtnEnabled: nextBtnisEnabled
+      isNextBtnEnabled: nextBtnisEnabled,
+      toast: toast.asDriverOnErrorJustEmpty()
     )
   }
 }

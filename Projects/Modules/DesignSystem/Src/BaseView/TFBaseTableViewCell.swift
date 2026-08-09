@@ -19,7 +19,8 @@ open class TFBaseTableViewCell: UITableViewCell {
   }
 
   public required init?(coder: NSCoder) {
-    fatalError("init(coder:) has not been implemented")
+    super.init(coder: coder)
+    makeUI()
   }
 
   open override func prepareForReuse() {

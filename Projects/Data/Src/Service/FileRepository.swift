@@ -29,7 +29,7 @@ public final class FileRepository: FileRepositoryInterface {
       try data.write(to: url)
       return url.lastPathComponent
     }  catch {
-        TFLogger.dataLogger.error("\(error.localizedDescription)")
+        TFLogger.dataLogger.error("File save failed")
         return nil
     }
   }
@@ -39,7 +39,7 @@ public final class FileRepository: FileRepositoryInterface {
     do {
       return try Data(contentsOf: url)
     } catch {
-      TFLogger.dataLogger.error("\(error.localizedDescription)")
+      TFLogger.dataLogger.error("File fetch failed")
       return nil
     }
   }
@@ -48,7 +48,7 @@ public final class FileRepository: FileRepositoryInterface {
     do{
       try fileManager.removeItem(atPath: path)
     } catch {
-      TFLogger.dataLogger.error("\(error.localizedDescription)")
+      TFLogger.dataLogger.error("File delete failed")
     }
   }
 }

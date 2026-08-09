@@ -44,6 +44,7 @@ public func infoPlistExtension(name: String) -> InfoPlist {
     "BaseURL": "$(BASE_URL)",
     "KakaoMapNativeKey": "$(KAKAO_MAP_NATIVE_KEY)",
     "KakaoNativeAppKey": "$(KAKAO_NATIVE_APP_KEY)",
+    "KakaoRestAPIKey": "$(KAKAO_REST_API_KEY)",
     
     // MARK: AppScheme
     "LSApplicationQueriesSchemes": [

@@ -44,14 +44,15 @@ public final class NicknameEditVM: ViewModelType {
   public func transform(input: Input) -> Output {
 
     let errorMessage = RxSwift.PublishSubject<String>()
+    let isSaving = BehaviorRelay<Bool>(value: false)
     let text = input.text
       .debounce(.milliseconds(300))
       .distinctUntilChanged()
     let textValidate = text
       .flatMapLatest(with: self) { owner, text in
         owner.useCase.checkNickname(text)
-          .asDriver { error in
-            errorMessage.onNext(error.localizedDescription)
+          .asDriver { _ in
+            errorMessage.onNext("닉네임을 확인하지 못했어요. 잠시 후 다시 시도해주세요.")
             return .just(false)
           }
       }
@@ -59,12 +60,18 @@ public final class NicknameEditVM: ViewModelType {
     input.nextBtnTap
       .throttle(.milliseconds(500), latest: false)
       .asDriver(onErrorDriveWith: .empty())
+      .withLatestFrom(isSaving.asDriver()) { _, isSaving in isSaving }
+      .filter { $0 == false }
       .withLatestFrom(text)
       .flatMapLatest(with: self) { owner, text in
         owner.useCase.updateNickname(text)
+          .do(
+            onSubscribe: { isSaving.accept(true) },
+            onDispose: { isSaving.accept(false) }
+          )
           .map { text }
-          .asDriver { error in
-            errorMessage.onNext(error.localizedDescription)
+          .asDriver { _ in
+            errorMessage.onNext("닉네임을 저장하지 못했어요. 잠시 후 다시 시도해주세요.")
             return .empty()
           }
       }

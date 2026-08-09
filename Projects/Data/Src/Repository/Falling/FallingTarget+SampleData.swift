@@ -254,11 +254,6 @@ extension FallingTarget {
         }
         """.utf8
       )
-    default:
-      return Data(
-    """
-    """.utf8
-      )
     }
   }
 }

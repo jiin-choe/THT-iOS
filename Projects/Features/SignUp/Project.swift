@@ -22,6 +22,7 @@ let project = Project(
 						implementation: .SignUp,
 						dependencies: [
 							.feature(interface: .SignUp),
+              .feature(interface: .Auth),
               .dsKit
 						]
 				),
@@ -29,9 +30,9 @@ let project = Project(
           demo: .SignUp,
           dependencies: [
             .feature(implementation: .SignUp),
+            .feature(interface: .Auth),
             .data
           ]
         )
 		]
 )
-

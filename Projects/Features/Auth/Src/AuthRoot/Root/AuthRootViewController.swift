@@ -110,7 +110,27 @@ final class AuthRootViewController: TFBaseViewController {
       inquiryTap: feedbackBtn.rx.tap.asSignal()
     )
 
-    let _ = viewModel.transform(input: input)
+    let output = viewModel.transform(input: input)
+
+    output.toast
+      .emit(to: TFToast.shared.rx.makeToast)
+      .disposed(by: disposeBag)
+
+    output.isAuthenticating
+      .map { !$0 }
+      .drive(with: self) { owner, isEnabled in
+        [
+          owner.startPhoneBtn,
+          owner.startKakaoButton,
+          owner.startGoogleBtn,
+          owner.startNaverBtn,
+          owner.startAppleBtn
+        ].forEach {
+          $0.isEnabled = isEnabled
+          $0.alpha = isEnabled ? 1 : 0.55
+        }
+      }
+      .disposed(by: disposeBag)
   }
 
   override func navigationSetting() {

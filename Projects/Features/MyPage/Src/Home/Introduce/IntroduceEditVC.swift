@@ -59,8 +59,7 @@ final class IntroduceEditVC: TFBaseViewController {
 
     let input = ViewModel.Input(
       text: textField.rx.text
-        .asDriver()
-      .debug("vc textStream"),
+        .asDriver(),
       nextBtnTap: nextBtn.rx.tap.asSignal())
 
     let output = viewModel.transform(input: input)

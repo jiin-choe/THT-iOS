@@ -41,14 +41,8 @@ final class SignUpCompleteViewController: TFBaseViewController {
     let output = viewModel.transform(input: input)
 
     output.toast
-      .emit(with: self) { owner, message in
-        let alert = UIAlertController(title: message, message: nil, preferredStyle: .alert)
-
-        owner.present(alert, animated: true)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-          owner.dismiss(animated: true)
-        }
-      }
+      .asObservable()
+      .bind(to: TFToast.shared.rx.makeToast)
       .disposed(by: disposeBag)
 
     output.profileImage

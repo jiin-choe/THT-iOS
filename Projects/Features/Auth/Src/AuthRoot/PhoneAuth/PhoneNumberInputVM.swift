@@ -42,7 +42,6 @@ public final class PhoneNumberInputVM: PhoneNumberViewModelType {
 
   public func transform(input: Input) -> Output {
     let initialPhoneNumber = Driver.just(useCase.fetchPhoneNumber() ?? "")
-      .debug("saved phoneNumber")
       .filter { !$0.isEmpty }
     let isVerifyBtnEnabled = input.phoneNum
       .map { $0.phoneNumValidation() }

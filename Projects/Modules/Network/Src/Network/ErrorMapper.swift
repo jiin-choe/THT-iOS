@@ -20,10 +20,10 @@ struct ErrorMaper {
     }
     // Case 401 Refresh failed
     if case let AFError.requestAdaptationFailed(adaptError) = error,
-       let authError = adaptError as? AuthenticationError {
+       adaptError is AuthenticationError {
       return APIError.tokenRefreshFailed
     } else if case let AFError.requestRetryFailed(retryError, _) = error,
-              let authError = retryError as? AuthenticationError {
+              retryError is AuthenticationError {
       return APIError.tokenRefreshFailed
     } else {
       do {

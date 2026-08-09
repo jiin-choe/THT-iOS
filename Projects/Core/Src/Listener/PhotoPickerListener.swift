@@ -32,10 +32,6 @@ public class PhotoPickerDelegator: PhotoPickerDelegate {
   }
   
   public init() { }
-
-  deinit {
-    print("deinit: PhotoPickerDelegate!")
-  }
 }
 
 public class PHPickerControllable: ViewControllable {

@@ -38,6 +38,20 @@ final class FallingUserCollectionViewCell: TFBaseCollectionViewCell {
     stackView.isUserInteractionEnabled = false
     return stackView
   }()
+
+  private let topicReasonLabel: TFPaddingLabel = {
+    let label = TFPaddingLabel(padding: UIEdgeInsets(top: 5, left: 12, bottom: 5, right: 12))
+    label.text = "오늘의 주제로 만난 무디"
+    label.textColor = DSKitAsset.Color.primary500.color
+    label.font = UIFont.thtP2Sb
+    label.backgroundColor = DSKitAsset.Color.neutral700.color.withAlphaComponent(0.72)
+    label.layer.cornerRadius = 13
+    label.layer.masksToBounds = true
+    label.textAlignment = .center
+    label.setContentHuggingPriority(.required, for: .horizontal)
+    label.isAccessibilityElement = false
+    return label
+  }()
   
   private let nicknameWithAgeStackView: UIStackView = {
     let stackView = UIStackView()
@@ -84,6 +98,19 @@ final class FallingUserCollectionViewCell: TFBaseCollectionViewCell {
     label.setTextWithLineHeight(text: "주소", lineHeight: 17)
     return label
   }()
+
+  private let trustSignalLabel: TFPaddingLabel = {
+    let label = TFPaddingLabel(padding: UIEdgeInsets(top: 4, left: 10, bottom: 4, right: 10))
+    label.text = "프로필 정보 확인 가능"
+    label.textColor = DSKitAsset.Color.neutral50.color
+    label.font = UIFont.thtCaption1R
+    label.backgroundColor = DSKitAsset.Color.neutral700.color.withAlphaComponent(0.56)
+    label.layer.cornerRadius = 11
+    label.layer.masksToBounds = true
+    label.setContentHuggingPriority(.required, for: .horizontal)
+    label.isAccessibilityElement = false
+    return label
+  }()
   
   private let bottomRightButtonStackView: UIStackView = {
     let stackView = UIStackView()
@@ -125,12 +152,13 @@ final class FallingUserCollectionViewCell: TFBaseCollectionViewCell {
   override func makeUI() {
     self.layer.cornerRadius = 20
     self.layer.masksToBounds = true
+    self.isAccessibilityElement = false
     
     self.contentView.addSubviews([containerView, pauseView])
     
     self.containerView.addSubviews([carouselView, cardTimeView, labelContainerStackView, infoButton, bottomRightButtonStackView, userInfoView, lottieView])
     
-    labelContainerStackView.addArrangedSubviews([nicknameWithAgeStackView, addressStackView])
+    labelContainerStackView.addArrangedSubviews([topicReasonLabel, nicknameWithAgeStackView, addressStackView, trustSignalLabel])
     
     nicknameWithAgeStackView.addArrangedSubviews([nicknameLabel, ageLabel])
     
@@ -175,6 +203,9 @@ final class FallingUserCollectionViewCell: TFBaseCollectionViewCell {
       $0.right.equalToSuperview().inset(16)
       $0.bottom.equalToSuperview().inset(32)
     }
+
+    topicReasonLabel.snp.makeConstraints { $0.height.equalTo(26) }
+    trustSignalLabel.snp.makeConstraints { $0.height.equalTo(24) }
     
     labelContainerStackView.snp.makeConstraints {
       $0.leading.equalToSuperview().inset(16)
@@ -193,6 +224,7 @@ final class FallingUserCollectionViewCell: TFBaseCollectionViewCell {
     }
     
     self.setDataSource()
+    configureAccessibility()
     
     bind()
   }
@@ -206,6 +238,7 @@ final class FallingUserCollectionViewCell: TFBaseCollectionViewCell {
     cardTimeView.hideTimerGradient()
     userInfoView.isHidden = true
     userInfoView.sections = []
+    updateInfoAccessibility(isHidden: true)
   }
   
   func bind() {
@@ -237,9 +270,21 @@ final class FallingUserCollectionViewCell: TFBaseCollectionViewCell {
     activateCardSubject.asSignal(onErrorSignalWith: .empty())
       .emit(to: self.rx.isDimViewHidden)
       .disposed(by: disposeBag)
+
+    activateCardSubject.asSignal(onErrorSignalWith: .empty())
+      .emit(with: self) { owner, isActive in
+        owner.updateActionAccessibility(isActive: isActive)
+      }
+      .disposed(by: disposeBag)
     
     userDetailInfoSignal
       .emit(to: userInfoView.rx.isHidden)
+      .disposed(by: disposeBag)
+
+    userDetailInfoSignal
+      .emit(with: self) { owner, isHidden in
+        owner.updateInfoAccessibility(isHidden: isHidden)
+      }
       .disposed(by: disposeBag)
     
     self.infoButton.rx.tap
@@ -260,6 +305,25 @@ final class FallingUserCollectionViewCell: TFBaseCollectionViewCell {
     self.nicknameLabel.text = "\(user.username),"
     self.ageLabel.text = "\(user.age)"
     self.addressLabel.text = "\(user.address), \(user.distance.formatDistance())"
+    let trustSignal = makeTrustSignalText(user)
+    self.trustSignalLabel.text = trustSignal
+    self.containerView.accessibilityLabel = "\(user.username), \(user.age)세, 오늘의 주제로 만난 무디"
+    self.containerView.accessibilityValue = "\(user.address), \(user.distance.formatDistance()), \(trustSignal)"
+  }
+
+  private func makeTrustSignalText(_ user: FallingUser) -> String {
+    let photoCount = user.userProfilePhotos.filter { !$0.url.isEmpty }.count
+    var signals = ["사진 \(photoCount)장"]
+
+    if !user.introduction.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+      signals.append("소개 작성")
+    }
+
+    if !user.interestsList.isEmpty {
+      signals.append("관심사 \(user.interestsList.count)개")
+    }
+
+    return signals.prefix(3).joined(separator: " · ")
   }
   
   private func bind(userProfilePhotos: [UserProfilePhoto]) {
@@ -268,14 +332,49 @@ final class FallingUserCollectionViewCell: TFBaseCollectionViewCell {
     snapshot.appendItems(userProfilePhotos)
     self.dataSource.apply(snapshot)
     
-    self.carouselView.pageControl.numberOfPages = userProfilePhotos.count
+    self.carouselView.configurePageCount(userProfilePhotos.count)
+  }
+
+  private func configureAccessibility() {
+    containerView.isAccessibilityElement = true
+    containerView.accessibilityTraits = .image
+    containerView.accessibilityHint = "두 번 탭하면 카드를 일시정지합니다."
+    carouselView.pageControl.accessibilityLabel = "프로필 사진"
+    accessibilityElements = [
+      containerView,
+      cardTimeView,
+      infoButton,
+      userInfoView,
+      rejectButton,
+      likeButton,
+      pauseView
+    ]
+    updateActionAccessibility(isActive: false)
+    updateInfoAccessibility(isHidden: true)
+  }
+
+  private func updateActionAccessibility(isActive: Bool) {
+    let inactiveHint = "현재 보이는 카드에서만 사용할 수 있어요."
+    containerView.isAccessibilityElement = isActive
+    cardTimeView.accessibilityElementsHidden = !isActive
+    pauseView.accessibilityElementsHidden = !isActive || pauseView.isHidden
+
+    [infoButton, rejectButton, likeButton].forEach { button in
+      button.isAccessibilityElement = isActive
+      button.accessibilityElementsHidden = !isActive
+      button.accessibilityHint = isActive ? button.type.accessibilityHint : inactiveHint
+    }
+  }
+
+  private func updateInfoAccessibility(isHidden: Bool) {
+    infoButton.accessibilityValue = isHidden ? "닫힘" : "열림"
+    userInfoView.accessibilityElementsHidden = isHidden
   }
 }
 
 extension FallingUserCollectionViewCell {
   var activateState: Observable<Bool> {
     self.activateCardSubject.share()
-      .debug("active state")
   }
 }
 
@@ -434,6 +533,8 @@ extension Reactive where Base: FallingUserCollectionViewCell {
         base.pauseView.showPauseView()
         base.applyBlur()
       }
+      base.pauseView.isAccessibilityElement = !isHidden
+      base.pauseView.accessibilityElementsHidden = isHidden
     }
   }
 }

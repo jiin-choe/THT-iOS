@@ -16,6 +16,7 @@ import AuthInterface
 import Domain
 
 final class LocationInputViewModel: BasePenddingViewModel, ViewModelType {
+  @Injected private var analytics: ProductAnalytics
 
   private let locationTrigger = PublishSubject<String>()
   private let locationUseCase: LocationUseCaseInterface
@@ -28,6 +29,7 @@ final class LocationInputViewModel: BasePenddingViewModel, ViewModelType {
   struct Output {
     let isNextBtnEnabled: Driver<Bool>
     let currentLocation: Driver<String>
+    let toast: Signal<String>
   }
 
   required init(useCase: SignUpUseCaseInterface, locationUseCase: LocationUseCaseInterface, pendingUser: PendingUser) {
@@ -51,14 +53,17 @@ final class LocationInputViewModel: BasePenddingViewModel, ViewModelType {
       .throttle(.milliseconds(500), latest: false)
       .asObservable()
       .withUnretained(self)
-      .debug("fetch btn tap!")
       .observe(on: MainScheduler.instance)
 //      .observe(on: ConcurrentDispatchQueueScheduler(qos: .userInteractive))
       .flatMapLatest { owner, _ in
+        owner.analytics.track(.permissionPromptViewed(permission: "location", source: "signup_location"))
         return owner.locationUseCase.fetchLocation()
-          .debug("location usecase")
+          .do(onSuccess: { _ in
+            owner.analytics.track(.permissionResult(permission: "location", result: "success", source: "signup_location"))
+          })
           .asObservable()
           .catch { error in
+            owner.trackLocationError(error)
             errorTracker.onNext(error)
             return .empty()
           }
@@ -75,12 +80,12 @@ final class LocationInputViewModel: BasePenddingViewModel, ViewModelType {
             self.delegate?.invoke(.webViewTap(listner: self), self.pendingUser)
             return "위치 권한을 허용해주세요."
           case .invalidLocation:
-            return "올바르지 않은 위치입니다."
+            return "현재 위치를 불러오지 못했어요. 주소 검색으로 입력해주세요."
           case .notDetermined:
             return nil
           }
         } else {
-          return "알 수 없는 에러."
+          return "현재 위치를 불러오지 못했어요. 주소 검색으로 입력해주세요."
         }
       }.asSignal(onErrorSignalWith: .empty())
       .emit(to: toast)
@@ -100,7 +105,7 @@ final class LocationInputViewModel: BasePenddingViewModel, ViewModelType {
       .withLatestFrom(currentLocation.asDriver())
       .emit(with: self, onNext: { owner, location in
         owner.pendingUser.address = location
-        owner.useCase.savePendingUser(owner.pendingUser)
+        _ = owner.useCase.savePendingUser(owner.pendingUser)
         owner.delegate?.invoke(.nextAtLocation, owner.pendingUser)
       })
       .disposed(by: disposeBag)
@@ -113,7 +118,8 @@ final class LocationInputViewModel: BasePenddingViewModel, ViewModelType {
 
     return Output(
       isNextBtnEnabled: isNextBtnEnabled,
-      currentLocation: currentLocationShare.compactMap { $0?.address }
+      currentLocation: currentLocationShare.compactMap { $0?.address },
+      toast: toast.asSignal(onErrorSignalWith: .empty())
     )
   }
 }
@@ -121,5 +127,24 @@ final class LocationInputViewModel: BasePenddingViewModel, ViewModelType {
 extension LocationInputViewModel: WebViewDelegate {
   func didReceiveAddress(_ address: String) {
     self.locationTrigger.onNext(address)
+  }
+}
+
+private extension LocationInputViewModel {
+  func trackLocationError(_ error: Error) {
+    if let error = error as? LocationError {
+      switch error {
+      case .denied:
+        analytics.track(.permissionResult(permission: "location", result: "failed", source: "signup_location"))
+        analytics.track(.signupStepError(step: "location", reason: "permission_denied"))
+      case .invalidLocation:
+        analytics.track(.signupStepError(step: "location", reason: "invalid_location"))
+      case .notDetermined:
+        analytics.track(.signupStepError(step: "location", reason: "permission_not_determined"))
+      }
+      return
+    }
+
+    analytics.track(.signupStepError(step: "location", reason: "unknown_location_error"))
   }
 }

@@ -11,6 +11,8 @@ import Core
 import DSKit
 
 final class ChatInputView: UIView {
+  private var isInputEnabled = true
+
   lazy var attachButton: UIButton = {
     let button = UIButton(frame: .zero)
     var config = UIButton.Configuration.plain()
@@ -35,7 +37,18 @@ final class ChatInputView: UIView {
     textField.isScrollEnabled = true
     textField.textContainer.lineFragmentPadding = 0
     textField.textContainerInset = .init(top: 10, left: 10, bottom: 5, right: 10)
+    textField.accessibilityLabel = "메시지 입력"
+    textField.accessibilityHint = "상대에게 보낼 메시지를 입력합니다."
     return textField
+  }()
+
+  private lazy var placeholderLabel: UILabel = {
+    let label = UILabel()
+    label.text = "메시지 보내기"
+    label.font = .thtSubTitle2R
+    label.textColor = DSKitAsset.Color.neutral400.color
+    label.isAccessibilityElement = false
+    return label
   }()
 
   var text: String? {
@@ -57,12 +70,15 @@ final class ChatInputView: UIView {
   }
   
   required init?(coder: NSCoder) {
-    fatalError("init(coder:) has not been implemented")
+    super.init(coder: coder)
+    makeUI()
+    bind()
   }
   
   func makeUI() {
     self.backgroundColor = DSKitAsset.Color.neutral700.color
     self.addSubviews(lineView, field, sendButton)
+    field.addSubview(placeholderLabel)
 
     lineView.snp.makeConstraints {
       $0.leading.trailing.top.equalToSuperview()
@@ -74,6 +90,11 @@ final class ChatInputView: UIView {
       $0.bottom.equalToSuperview().offset(-10)
       $0.height.equalTo(40).priority(.low)
       $0.leading.equalToSuperview().offset(10)
+    }
+    placeholderLabel.snp.makeConstraints {
+      $0.leading.equalToSuperview().offset(10)
+      $0.centerY.equalToSuperview()
+      $0.trailing.lessThanOrEqualToSuperview().inset(10)
     }
     sendButton.snp.makeConstraints {
       $0.centerY.equalToSuperview()
@@ -92,15 +113,44 @@ final class ChatInputView: UIView {
 
   func bind() {
     field.delegate = self
+    sendButton.accessibilityLabel = "메시지 보내기"
+    sendButton.accessibilityHint = "입력한 메시지를 상대에게 보냅니다."
+  }
+
+  func setDraft(_ text: String) {
+    field.text = text
+    textViewDidChange(field)
+    field.becomeFirstResponder()
+  }
+
+  func clearDraft() {
+    field.text = nil
+    textViewDidChange(field)
+  }
+
+  func setInputEnabled(_ isEnabled: Bool) {
+    isInputEnabled = isEnabled
+    field.isEditable = isEnabled
+    field.isSelectable = isEnabled
+    field.alpha = isEnabled ? 1 : 0.5
+    updateInputState()
+    accessibilityHint = isEnabled ? nil : "현재는 메시지를 보낼 수 없습니다."
   }
 }
 
 extension ChatInputView: UITextViewDelegate {
   func textViewDidChange(_ textView: UITextView) {
-    sendButton.isEnabled = true // !textView.text.isEmpty
-    let image = textView.text.isEmpty
-    ? DSKitAsset.Image.Icons.send.image
-    : DSKitAsset.Image.Icons.sendSelected.image
+    updateInputState()
+  }
+
+  private func updateInputState() {
+    let hasText = !(field.text?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
+    placeholderLabel.isHidden = hasText
+    sendButton.isEnabled = isInputEnabled && hasText
+    sendButton.alpha = isInputEnabled ? 1 : 0.4
+    let image = hasText && isInputEnabled
+    ? DSKitAsset.Image.Icons.sendSelected.image
+    : DSKitAsset.Image.Icons.send.image
     sendButton.setImage(image, for: .normal)
   }
 }
@@ -109,6 +159,7 @@ extension Reactive where Base: ChatInputView {
   var sendButtonTap: ControlEvent<String> {
     let source: Observable<String> = base.sendButton.rx.tap
       .withLatestFrom(self.base.field.rx.text.orEmpty)
+        .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
         .flatMap { text -> Observable<String> in
           if !text.isEmpty {
             return .just(text)
@@ -116,9 +167,6 @@ extension Reactive where Base: ChatInputView {
             return .empty()
           }
         }
-        .do(onNext: { [weak base = self.base] _ in
-          base?.field.text = nil
-        })
       return ControlEvent(events: source)
     }
 }

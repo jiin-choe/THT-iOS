@@ -23,7 +23,6 @@ public final class LocationUseCase: LocationUseCaseInterface {
 
   public func fetchLocation() -> Single<LocationReq> { //
     self.locationService.requestLocation()
-      .debug("fetched from GPS")
       .flatMap { [unowned self] location in
         self.kakaoAPIService.fetchLocationByCoordinate2d(longitude: location.longitude, latitude: location.latitude)
       }.map { location in

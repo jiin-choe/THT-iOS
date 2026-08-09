@@ -82,13 +82,15 @@ extension PostCodeWebViewController: WKScriptMessageHandler {
         if let address = data[WebViewKey.jibunAddress.rawValue] as? String {
           var formatted = address.components(separatedBy: " ")
           var returnValue = ""
-          if formatted[0] != "서울" {
-            formatted.removeFirst()
-          } else {
-            formatted[0] = "서울시"
+          if let firstAddressPart = formatted.first {
+            if firstAddressPart != "서울" {
+              formatted.removeFirst()
+            } else {
+              formatted[0] = "서울시"
+            }
+            returnValue = formatted.prefix(3).joined(separator: " ")
+            self.delegate?.didReceiveAddress(returnValue)
           }
-          returnValue = formatted.prefix(3).joined(separator: " ")
-          self.delegate?.didReceiveAddress(returnValue)
         }
       }
     }

@@ -36,13 +36,14 @@ final class HeartListView: TFBaseView {
 
   let emptyView = TFEmptyView(
     image: DSKitAsset.Bx.noLike.image,
-    title: "아직 만난 무디가 없네요.",
-    subTitle: "먼저 마음이 잘 맞는 무디들을 찾아볼까요?",
+    title: "아직 도착한 하트가 없어요.",
+    subTitle: "오늘의 주제에서 무디를 만나면\n나를 좋아한 사람이 여기에 모여요.",
     buttonTitle: "무디들 만나러 가기"
   )
 
   override func makeUI() {
     self.backgroundColor = DSKitAsset.Color.neutral700.color
+    emptyView.button.isHidden = true
 
     self.addSubviews(collectionView, visualEffectView)
 
@@ -61,7 +62,7 @@ final class HeartListView: TFBaseView {
     let layout = UICollectionViewFlowLayout()
     let bound = UIScreen.main.bounds
     let width = bound.width - horizontalPadding * 2
-    let height = width * (108 / 358)
+    let height = width * (128 / 358)
     layout.itemSize = CGSize(width: width, height: height)
 //    layout.headerReferenceSize = CGSize(width: UIScreen.main.bounds.width, height: 44)
     layout.minimumLineSpacing = 8

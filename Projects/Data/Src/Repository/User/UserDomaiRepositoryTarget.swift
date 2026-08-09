@@ -30,7 +30,7 @@ extension UserDomainTarget: BaseTargetType {
       return "interests"
     case let .block(id):
       return "user/block/\(id)"
-    case let .report(id, reason):
+    case .report:
       return "user/report"
     case let .user(id):
       return "user/another/\(id)"

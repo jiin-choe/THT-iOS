@@ -12,4 +12,5 @@ public struct Configuration {
   public static let baseURL = Bundle.main.infoDictionary?["BaseURL"] as? String ?? ""
   public static let kakaoNativeAppKey = Bundle.main.object(forInfoDictionaryKey: "KakaoNativeAppKey") as? String ?? ""
   public static let kakaoMapNativeAppKey = Bundle.main.infoDictionary?["KakaoMapNativeKey"] as? String ?? ""
+  public static let kakaoRestAPIKey = Bundle.main.infoDictionary?["KakaoRestAPIKey"] as? String ?? ""
 }

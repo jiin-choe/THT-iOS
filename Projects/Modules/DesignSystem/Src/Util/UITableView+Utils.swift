@@ -27,9 +27,14 @@ public extension UITableView {
 
   func dequeueReusableCell<T: UITableViewCell>(for indexPath: IndexPath, cellType: T.Type = T.self) -> T {
     guard let cell = self.dequeueReusableCell(withIdentifier: T.reuseIdentifier, for: indexPath) as? T else {
-      fatalError("Failed to dequeue reusable cell")
+      return T(style: .default, reuseIdentifier: T.reuseIdentifier)
     }
     return cell
+  }
+
+  func dequeueFallbackCell(reuseIdentifier: String = "UITableViewFallbackCell") -> UITableViewCell {
+    dequeueReusableCell(withIdentifier: reuseIdentifier)
+    ?? UITableViewCell(style: .default, reuseIdentifier: reuseIdentifier)
   }
 }
 

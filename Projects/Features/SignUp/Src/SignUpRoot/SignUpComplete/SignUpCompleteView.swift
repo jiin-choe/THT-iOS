@@ -15,7 +15,7 @@ final class SignUpCompleteView: TFBaseView {
   }
 
   lazy var titleLabel: UILabel = UILabel().then {
-    $0.text = "환영해요! 💫\n모든 준비가 끝났어요"
+    $0.text = "환영해요! 💫\n첫 추천을 받을 준비가 끝났어요"
     $0.textColor = DSKitAsset.Color.neutral50.color
     $0.font = .thtH3B
     $0.numberOfLines = 0
@@ -23,12 +23,24 @@ final class SignUpCompleteView: TFBaseView {
   }
   
   lazy var descLabel = UILabel().then {
-    $0.text = "폴링에 한 번 빠져 보시겠어요"
+    $0.text = "오늘의 주제를 고르면 지금 대화하기 좋은 프로필부터 보여드릴게요."
     $0.font = .thtH5R
     $0.textColor = DSKitAsset.Color.neutral400.color
     $0.textAlignment = .center
-    $0.numberOfLines = 2
+    $0.numberOfLines = 0
   }
+
+  private lazy var valueStack = UIStackView().then {
+    $0.axis = .vertical
+    $0.spacing = 8
+    $0.alignment = .fill
+    $0.distribution = .fill
+  }
+
+  private lazy var topicValueLabel = makeValueLabel("오늘의 주제로 자연스럽게 시작")
+  private lazy var safetyValueLabel = makeValueLabel("사진과 기본 정보가 있는 프로필 추천")
+  private lazy var chatValueLabel = makeValueLabel("서로 마음이 맞으면 바로 대화")
+
   private lazy var gradientView = TFShimmerGradientView()
 
   lazy var imageView = UIImageView().then {
@@ -37,7 +49,7 @@ final class SignUpCompleteView: TFBaseView {
     $0.layer.cornerRadius = 20 * Metric.wRatio
   }
 
-  lazy var nextBtn = CTAButton(btnTitle: "네, 좋아요", initialStatus: true)
+  lazy var nextBtn = CTAButton(btnTitle: "첫 추천 받기", initialStatus: true)
   
   private enum Metric {
     static let wRatio: CGFloat = UIScreen.main.bounds.width / 390.0
@@ -51,8 +63,15 @@ final class SignUpCompleteView: TFBaseView {
       descLabel,
       gradientView,
       imageView,
+      valueStack,
       nextBtn
     )
+
+    [
+      topicValueLabel,
+      safetyValueLabel,
+      chatValueLabel
+    ].forEach { valueStack.addArrangedSubview($0) }
 
     containerView.snp.makeConstraints {
       $0.edges.equalToSuperview()
@@ -77,6 +96,11 @@ final class SignUpCompleteView: TFBaseView {
       $0.size.equalTo(160).multipliedBy(Metric.wRatio)
     }
 
+    valueStack.snp.makeConstraints {
+      $0.top.equalTo(imageView.snp.bottom).offset(40.adjustedH)
+      $0.leading.trailing.equalToSuperview().inset(38.adjusted)
+    }
+
     nextBtn.snp.makeConstraints {
       $0.leading.trailing.equalToSuperview().inset(20)
       $0.bottom.equalToSuperview().offset(-60)
@@ -87,6 +111,16 @@ final class SignUpCompleteView: TFBaseView {
   
   func startAnimation() {
     gradientView.animate(frame: gradientView.bounds)
+  }
+
+  private func makeValueLabel(_ text: String) -> UILabel {
+    UILabel().then {
+      $0.text = text
+      $0.font = .thtCaption1M
+      $0.textColor = DSKitAsset.Color.neutral300.color
+      $0.textAlignment = .center
+      $0.numberOfLines = 1
+    }
   }
 }
 #if canImport(SwiftUI) && DEBUG

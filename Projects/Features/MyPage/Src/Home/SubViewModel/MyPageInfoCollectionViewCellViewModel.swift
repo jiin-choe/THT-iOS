@@ -21,7 +21,9 @@ struct MyPageInfoCollectionViewCellViewModel {
     case .gender(let gender):
       return gender.title
     case .introduction(let content):
-      return content
+      return content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+      ? "소개 추가하기"
+      : content
     case .preferGender(let gender):
       return gender.title
     case .height(let height):
@@ -33,13 +35,15 @@ struct MyPageInfoCollectionViewCellViewModel {
     case .religion(let religion):
       return religion.title
     case .interest(let array):
-      return array.map { emoji in
+      let tags = array.map { emoji in
         TagItemViewModel(emojiCode: emoji.emojiCode, title: emoji.name)
       }
+      return tags.isEmpty ? [TagItemViewModel(emojiCode: "", title: "관심사 추가하기")] : tags
     case .idealType(let array):
-      return array.map { emoji in
+      let tags = array.map { emoji in
         TagItemViewModel(emojiCode: emoji.emojiCode, title: emoji.name)
       }
+      return tags.isEmpty ? [TagItemViewModel(emojiCode: "", title: "이상형 추가하기")] : tags
     }
   }
   var isEditable: Bool {

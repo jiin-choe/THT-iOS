@@ -47,7 +47,6 @@ extension DefaultChatUseCase: ChatUseCaseInterface {
           calender.startOfDay(for: messageType.message.dateTime)
         }
       }
-      .debug()
   }
   
   public func room(_ roomIdx: String) -> RxSwift.Observable<ChatRoomInfo> {

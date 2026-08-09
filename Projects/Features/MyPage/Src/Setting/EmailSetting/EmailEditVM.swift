@@ -97,8 +97,7 @@ public final class EmailEdittVM: ViewModelType {
       .flatMapLatest(with: self) { owner, email in
         owner.useCase.updateEmail(email)
           .map { _ in email }
-          .asDriver { error in
-            print(error.localizedDescription)
+          .asDriver { _ in
             return .empty()
           }
       }

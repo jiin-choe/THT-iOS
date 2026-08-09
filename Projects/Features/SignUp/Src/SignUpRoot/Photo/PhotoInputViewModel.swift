@@ -20,6 +20,8 @@ enum PhotoAlertAction {
 }
 
 final class PhotoInputViewModel: BasePenddingViewModel, ViewModelType {
+  @Injected private var analytics: ProductAnalytics
+
   var onFetchPhoto: ((PhotoPickerHandler?) -> Void)?
   var onPhotoEdit: ((TopBottomAlertHandler) -> Void)?
   var onNext: ((PendingUser) -> Void)?
@@ -33,12 +35,15 @@ final class PhotoInputViewModel: BasePenddingViewModel, ViewModelType {
     let images: Driver<[PhotoCellViewModel]>
     let nextBtn: Driver<Bool>
     let isDimHidden: Signal<Bool>
+    let toast: Signal<String>
   }
 
   func transform(input: Input) -> Output {
     let user = Driver.just(self.pendingUser)
     let isDimHidden = PublishRelay<Bool>()
     let editTrigger = PublishRelay<Int>()
+    let toast = PublishRelay<String>()
+    let isSaving = BehaviorRelay<Bool>(value: false)
 
     let selectedPHResult = PublishSubject<PhotoItem>()
     let photoAlertTrigger = PublishRelay<TopBottomAction>()
@@ -58,12 +63,11 @@ final class PhotoInputViewModel: BasePenddingViewModel, ViewModelType {
           .catchAndReturn([])
           .asObservable()
       }
-      .debug("fetched photo fileURLs")
 
     fetchedData
       .withLatestFrom(imageDataArray) { dataArray, models in
         var mutable = models
-        for (index, data) in dataArray.enumerated() {
+        for (index, data) in dataArray.prefix(mutable.count).enumerated() {
           mutable[index].data = data
         }
         return mutable
@@ -72,12 +76,18 @@ final class PhotoInputViewModel: BasePenddingViewModel, ViewModelType {
       .drive(imageDataArray)
       .disposed(by: disposeBag)
 
-    input.cellTap.filter { $0 < 2 }
+    let validCellTap = input.cellTap
+      .filter { imageDataArray.value.indices.contains($0) }
+
+    validCellTap.filter { $0 < 2 }
       .emit(to: editTrigger)
       .disposed(by: disposeBag)
 
-    input.cellTap.filter { $0 == 2 }.asObservable()
-      .withLatestFrom(imageDataArray) { $1[$0].data }
+    validCellTap.filter { $0 == 2 }.asObservable()
+      .withLatestFrom(imageDataArray) { index, models -> Data? in
+        guard models.indices.contains(index) else { return nil }
+        return models[index].data
+      }
       .subscribe(with: self) { owner, dataOrNil in
         if dataOrNil == nil {
           editTrigger.accept(2)
@@ -97,6 +107,7 @@ final class PhotoInputViewModel: BasePenddingViewModel, ViewModelType {
           editTrigger.accept(2)
         case .bottom:
           var mutable = imageDataArray.value
+          guard mutable.indices.contains(2) else { return }
           mutable[2].data = nil
           imageDataArray.accept(mutable)
         case .cancel:
@@ -110,24 +121,33 @@ final class PhotoInputViewModel: BasePenddingViewModel, ViewModelType {
         let handler: PhotoPickerHandler? = { item in
           selectedPHResult.onNext(item)
         }
+        owner.analytics.track(.permissionPromptViewed(permission: "photo_library", source: "signup_photo"))
         owner.onFetchPhoto?(handler)
       }.disposed(by: disposeBag)
 
     let data = selectedPHResult
       .withUnretained(self)
-      .flatMapLatest { owner, asset -> Driver<Data> in
+      .flatMapLatest { owner, asset -> Observable<Data> in
         owner.useCase.processImage(asset)
-          .debug("image")
-          .asDriver(onErrorDriveWith: .empty())
+          .do(onSuccess: { _ in
+            owner.analytics.track(.permissionResult(permission: "photo_library", result: "success", source: "signup_photo"))
+          })
+          .asObservable()
+          .catch { _ in
+            owner.analytics.track(.permissionResult(permission: "photo_library", result: "failed", source: "signup_photo"))
+            owner.analytics.track(.signupStepError(step: "photo", reason: "image_processing_failed"))
+            toast.accept("사진을 불러오지 못했어요. 다른 사진으로 다시 시도해주세요.")
+            return .empty()
+          }
       }
-      .asSignal(onErrorSignalWith: .empty())
 
     data
-      .withLatestFrom(editTrigger.asSignal()) { data, index in
+      .withLatestFrom(editTrigger.asObservable()) { data, index in
       var mutable = imageDataArray.value
+      guard mutable.indices.contains(index) else { return mutable }
       mutable[index].data = data
       return mutable
-    }.emit(to: imageDataArray)
+    }.bind(to: imageDataArray)
       .disposed(by: disposeBag)
 
     let nextBtnStatus = imageDataArray
@@ -143,18 +163,24 @@ final class PhotoInputViewModel: BasePenddingViewModel, ViewModelType {
       .filter { $0 }
       .throttle(.milliseconds(400), latest: false)
       .asObservable()
+      .withLatestFrom(isSaving.asObservable()) { _, isSaving in isSaving }
+      .filter { $0 == false }
       .withLatestFrom(imageDataArray.map { $0.compactMap { $0.data }})
       .withUnretained(self)
       .observe(on: ConcurrentDispatchQueueScheduler.init(qos: .userInitiated))
       .flatMapLatest { owner, datas in
-        owner.useCase.saveUserPhotos(owner.pendingUser, datas: datas)
+        isSaving.accept(true)
+        return owner.useCase.saveUserPhotos(owner.pendingUser, datas: datas)
           .asObservable()
           .catch({ error in
-            print(error.localizedDescription)
+            owner.analytics.track(.signupStepError(step: "photo", reason: "photo_upload_failed"))
+            toast.accept("사진 저장에 실패했어요. 잠시 후 다시 시도해주세요.")
             return .empty()
           })
+          .do(onDispose: {
+            isSaving.accept(false)
+          })
       }
-      .debug("saved filed URLS:")
       .asDriverOnErrorJustEmpty()
       .drive(with: self) { owner, user in
         owner.onNext?(user)
@@ -163,7 +189,8 @@ final class PhotoInputViewModel: BasePenddingViewModel, ViewModelType {
     return Output(
       images: imageDataArray.asDriver(),
       nextBtn: nextBtnStatus,
-      isDimHidden: isDimHidden.asSignal()
+      isDimHidden: isDimHidden.asSignal(),
+      toast: toast.asSignal()
     )
   }
 }

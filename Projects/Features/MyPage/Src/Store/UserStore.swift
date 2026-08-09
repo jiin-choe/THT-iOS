@@ -178,11 +178,10 @@ public final class UserStore {
       newState?.smoking = frequency
     case .setUser(let user):
       newState = user
-    case .error(let error):
-      print(error)
+    case .error:
+      break
     case .toast(let message):
       toastPublisher.onNext(message)
-      print(message)
     case .drink(let frequency):
       newState?.drinking = frequency
     case .preferGender(let gender):

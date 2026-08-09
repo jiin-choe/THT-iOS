@@ -84,7 +84,13 @@ extension TagsPickerView: UICollectionViewDataSource {
   }
 
   func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
-    let cell = collectionView.dequeueReusableCell(for: indexPath, cellType: TagCollectionViewCell.self)
+    guard let cell = collectionView.dequeueReusableCell(
+      withReuseIdentifier: TagCollectionViewCell.reuseIdentifier,
+      for: indexPath
+    ) as? TagCollectionViewCell else {
+      return collectionView.dequeueFallbackCell(for: indexPath)
+    }
+    guard datasource.indices.contains(indexPath.item) else { return cell }
     let tag = datasource[indexPath.item]
 
     cell.bind(tag)

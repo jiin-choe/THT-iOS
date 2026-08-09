@@ -90,4 +90,15 @@ enum TimeState {
     default: return 0
     }
   }
+
+  var accessibilityValue: String {
+    switch self {
+    case .initial:
+      return "15초 남음"
+    case .five(let value), .four(let value), .three(let value), .two(let value), .one(let value), .zero(let value), .over(let value):
+      return "\(max(0, Int(value.rounded(.up))))초 남음"
+    case .none:
+      return "결정 완료"
+    }
+  }
 }

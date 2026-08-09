@@ -18,27 +18,17 @@ protocol AppCoordinating {
 final class AppCoordinator: LaunchCoordinator, AppCoordinating {
 
   private let authBuildable: AuthBuildable
-  private let launchBuildable: LaunchBuildable
 
   init(
     viewControllable: ViewControllable,
-    authBuildable: AuthBuildable,
-    launchBuildable: LaunchBuildable
+    authBuildable: AuthBuildable
   ) {
     self.authBuildable = authBuildable
-    self.launchBuildable = launchBuildable
     super.init(viewControllable: viewControllable)
   }
 
   public override func start() {
-    launchFlow()
-  }
-
-  func launchFlow() {
-    let coordinator = self.launchBuildable.build(rootViewControllable: self.viewControllable)
-    attachChild(coordinator)
-    coordinator.delegate = self
-    coordinator.start()
+    authFlow()
   }
 
   // MARK: - public
@@ -46,7 +36,11 @@ final class AppCoordinator: LaunchCoordinator, AppCoordinating {
     let authCoordinator = self.authBuildable.build()
 
     attachChild(authCoordinator)
-    authCoordinator.delegate = self
+    authCoordinator.finishFlow = { [weak self, weak authCoordinator] in
+      guard let authCoordinator else { return }
+      self?.detachChild(authCoordinator)
+      self?.mainFlow()
+    }
     authCoordinator.start()
   }
 
@@ -75,24 +69,5 @@ final class AppCoordinator: LaunchCoordinator, AppCoordinating {
     let vc = MainViewController()
 
     self.viewControllable.setViewControllers([vc])
-  }
-}
-
-extension AppCoordinator: AuthCoordinatingDelegate {
-  func detachAuth(_ coordinator: Core.Coordinator) {
-    detachChild(coordinator)
-    mainFlow()
-  }
-}
-
-extension AppCoordinator: LaunchCoordinatingDelegate {
-  func finishFlow(_ coordinator: Coordinator, _ action: LaunchAction) {
-    detachChild(coordinator)
-    switch action {
-    case .needAuth:
-      authFlow()
-    case .toMain:
-      mainFlow()
-    }
   }
 }

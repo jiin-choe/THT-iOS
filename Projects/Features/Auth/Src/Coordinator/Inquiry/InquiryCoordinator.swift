@@ -9,6 +9,7 @@ import Foundation
 import AuthInterface
 
 import Core
+import Domain
 
 public final class InquiryCoordinator: BaseCoordinator, InquiryCoordinating {
   public var finishFlow: (() -> Void)?
@@ -18,7 +19,7 @@ public final class InquiryCoordinator: BaseCoordinator, InquiryCoordinating {
   }
 
   public func homeFlow() {
-    let vm = InquiryViewModel()
+    let vm = InquiryViewModel(useCase: DIContainer.shared.resolve() as MyPageUseCaseInterface)
     vm.onBackButtonTap = { [weak self] in
       self?.viewControllable.popViewController(animated: true)
       self?.finishFlow?()

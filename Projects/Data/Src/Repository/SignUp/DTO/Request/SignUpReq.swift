@@ -10,6 +10,8 @@ import Domain
 
 extension PendingUser {
   public func toRequest(contacts: [ContactType], deviceKey: String, imageURL: [String]) -> SignUpReq? {
+    // Keep this aligned with Projects/Features/SignUp/README.md before shortening the production flow.
+    // Do not pass fake defaults for skipped optional profile fields.
     guard
       let username = self.name,
       let email = self.email,

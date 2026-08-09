@@ -76,7 +76,6 @@ public class PickerBottomSheetViewModel: ViewModelType {
       .map { date in
         // TODO: (Int, Int) tuple 형태로 만들고 reduce하여 array 형태로 전달
         let calendar = Calendar.current
-        let components = calendar.dateComponents([.year, .month, .day], from: date)
         let thisYear = Calendar.current.component(.year, from: Date())
         let adultYear = thisYear - 21 // max값
         
@@ -92,27 +91,32 @@ public class PickerBottomSheetViewModel: ViewModelType {
 //
 
     let selectedDate = input.selectedItem
-      .debug("selected")
-      .withLatestFrom(outputItems) { picker, items in
-          let selectedValue = items[picker.component][picker.row]
-          if picker.component < 2 {
-            if picker.component == 0 {
-              selectedYear.onNext(selectedValue)
-            } else {
-              selectedMonth.onNext(selectedValue)
-            }
-            calculateDaysTrigger.onNext(())
+      .withLatestFrom(outputItems) { picker, items -> (component: Int, value: Int)? in
+        guard items.indices.contains(picker.component) else { return nil }
+        let componentItems = items[picker.component]
+        guard componentItems.indices.contains(picker.row) else { return nil }
+        return (picker.component, componentItems[picker.row])
+      }
+      .compactMap { $0 }
+      .compactMap { selection in
+        if selection.component < 2 {
+          if selection.component == 0 {
+            selectedYear.onNext(selection.value)
           } else {
-            selectedDay.onNext(selectedValue)
+            selectedMonth.onNext(selection.value)
           }
-        }.compactMap {
-          var dateComponent = DateComponents()
-          dateComponent.day = try? selectedDay.value()
-          dateComponent.month = try? selectedMonth.value()
-          dateComponent.year = try? selectedYear.value()
-
-          return Calendar.current.date(from: dateComponent)
+          calculateDaysTrigger.onNext(())
+        } else {
+          selectedDay.onNext(selection.value)
         }
+
+        var dateComponent = DateComponents()
+        dateComponent.day = try? selectedDay.value()
+        dateComponent.month = try? selectedMonth.value()
+        dateComponent.year = try? selectedYear.value()
+
+        return Calendar.current.date(from: dateComponent)
+      }
     let outputDate = Driver.merge(initialDate, selectedDate)
 
     input.initializeButtonTap

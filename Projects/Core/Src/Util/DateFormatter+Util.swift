@@ -60,6 +60,8 @@ public extension String {
 }
 
 public extension Date {
+  static let minimumDatingAge = 18
+
   func toString(_ dateFormatter: DateFormatter) -> String {
     dateFormatter.string(from: self)
   }
@@ -78,10 +80,25 @@ public extension Date {
     DateFormatter.korean2DateFormatter.string(from: self)
   }
 
+  func isAtLeastDatingMinimumAge(referenceDate: Date = Date()) -> Bool {
+    var calendar = Calendar.current
+    calendar.locale = Locale(identifier: "ko_KR")
+
+    guard
+      let minimumBirthDate = calendar.date(
+        byAdding: .year,
+        value: -Self.minimumDatingAge,
+        to: referenceDate
+      )
+    else { return false }
+
+    return self <= minimumBirthDate
+  }
+
   // From GPT
   static func currentAdultDateOrNil() -> Date? {
          // 성년이 되는 나이
-         let adulthoodAge = 21
+         let adulthoodAge = minimumDatingAge
 
          // 현재 달력
          var calendar = Calendar.current

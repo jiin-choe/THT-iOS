@@ -14,7 +14,7 @@ import RxSwift
 import RxCocoa
 
 final class PhotoInputViewController: BaseSignUpVC<PhotoInputViewModel>, StageProgressable {
-  var stage: Float = 4
+  var stage: Float = 6
 
   var dataSource: DataSource!
   private(set) var mainView = PhotoInputView()
@@ -56,6 +56,11 @@ final class PhotoInputViewController: BaseSignUpVC<PhotoInputViewModel>, StagePr
           owner.mainView.blurView.alpha = isHidden ? 0 : 1
         }
       })
+      .disposed(by: disposeBag)
+
+    output.toast
+      .asObservable()
+      .bind(to: TFToast.shared.rx.makeToast)
       .disposed(by: disposeBag)
   }
 }

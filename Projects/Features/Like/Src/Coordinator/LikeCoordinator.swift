@@ -22,6 +22,7 @@ public typealias LikeProfileHandler = ((LikeProfileAction) -> Void)
 
 public final class LikeCoordinator: BaseCoordinator, LikeCoordinating {
   private let factory: LikeFactory
+  @Injected var analytics: ProductAnalytics
 
   public var finishFlow: (() -> Void)?
 
@@ -37,6 +38,7 @@ public final class LikeCoordinator: BaseCoordinator, LikeCoordinating {
 
   public func homeFlow() {
     let (vc, vm) = factory.makeLikeHome()
+    analytics.track(.likeTabOpened(source: "tab_root"))
 
     vm.onProfile = { [weak self] like, handler in
       self?.profileFlow(like, handler: handler)
@@ -48,6 +50,9 @@ public final class LikeCoordinator: BaseCoordinator, LikeCoordinating {
   }
 
   public func profileFlow(_ item: Like, handler: LikeProfileHandler?) {
+    analytics.track(.profileCardViewed(userID: item.userUUID, topicID: String(item.dailyFallingIdx)))
+    analytics.track(.incomingLikeOpened(userID: item.userUUID, topicID: String(item.dailyFallingIdx), source: "like_tab"))
+    analytics.track(.monetizationSurfaceTapped(MonetizationCatalog.seeIncomingLikes))
     let (vc, vm) = factory.makeProfile(like: item)
     TransitionManager.shared.modalTransition = nil
 
@@ -71,8 +76,9 @@ public final class LikeCoordinator: BaseCoordinator, LikeCoordinating {
   }
 
   public func chatRoomFlow(_ chatIndex: String) {
-    TFLogger.dataLogger.info("ChatRoom - \(chatIndex)!")
-    var coordinator = factory.makeChatRoomCoordinator( self.viewControllable)
+    TFLogger.dataLogger.info("ChatRoom opened from Like")
+    analytics.track(.chatRoomOpened(chatRoomID: chatIndex, source: "like_tab"))
+    let coordinator = factory.makeChatRoomCoordinator( self.viewControllable)
     coordinator.finishFlow = { [weak self, weak coordinator] message in
       guard let self, let coordinator else { return }
       coordinator.childCoordinators.removeAll()

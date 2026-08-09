@@ -47,10 +47,10 @@ final class ReligionPickerViewModel: BasePenddingViewModel, ViewModelType {
     input.chipTap
       .withLatestFrom(chips.asDriver()) { indexPath, array in
         var mutable = array.map { ($0.0, false) }
+        guard mutable.indices.contains(indexPath.row) else { return array }
         mutable[indexPath.row] = (mutable[indexPath.row].0, true)
         return mutable
       }
-      .debug("tap chips")
       .drive(chips)
       .disposed(by: disposeBag)
 
@@ -70,12 +70,13 @@ final class ReligionPickerViewModel: BasePenddingViewModel, ViewModelType {
       }
 
     input.nextBtnTap
+      .throttle(.milliseconds(500), latest: false)
       .withLatestFrom(isNextBtnEnabled)
       .filter { $0 }
       .withLatestFrom(selectedChip)
       .drive(with: self, onNext: { owner, selected in
         owner.pendingUser.religion = selected
-        owner.useCase.savePendingUser(owner.pendingUser)
+        _ = owner.useCase.savePendingUser(owner.pendingUser)
         owner.delegate?.invoke(.nextAtReligion, owner.pendingUser)
         })
       .disposed(by: disposeBag)

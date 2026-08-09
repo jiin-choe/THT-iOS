@@ -15,13 +15,21 @@ import DSKit
 import Domain
 
 public final class WithdrawalDetailViewModel: ViewModelType {
+  @Injected private var analytics: ProductAnalytics
+
+  let withdrawalReason: WithdrawalReason
   let withdrawalDetail: WithdrawalReasonDetail
   private let useCase: MyPageUseCaseInterface
   private var disposeBag = DisposeBag()
 
   var onWithdrawComplete: (() -> Void)?
 
-  init(withdrawalDetail: WithdrawalReasonDetail, useCase: MyPageUseCaseInterface) {
+  init(
+    withdrawalReason: WithdrawalReason,
+    withdrawalDetail: WithdrawalReasonDetail,
+    useCase: MyPageUseCaseInterface
+  ) {
+    self.withdrawalReason = withdrawalReason
     self.withdrawalDetail = withdrawalDetail
     self.useCase = useCase
   }
@@ -35,13 +43,20 @@ public final class WithdrawalDetailViewModel: ViewModelType {
 
   public struct Output {
     let models: Driver<[ReasonModel]>
+    let toast: Driver<String>
+    let isWithdrawalInFlight: Driver<Bool>
   }
 
   public func transform(input: Input) -> Output {
     let reasonArray = PublishSubject<[ReasonModel]>()
+    let toast = PublishRelay<String>()
+    let isWithdrawalInFlight = BehaviorRelay<Bool>(value: false)
     let model = Driver.just(self.withdrawalDetail)
 
     input.load
+      .do(onNext: { [weak self] _ in
+        self?.analytics.track(.accountDeletionViewed(step: "detail_confirm"))
+      })
       .withLatestFrom(model)
       .map(\.reasonArray)
       .map { array in
@@ -64,16 +79,60 @@ public final class WithdrawalDetailViewModel: ViewModelType {
       item?.isSelected == true || text.isEmpty == false
     }
 
-    input.withdrawalTap
+    let withdrawalTap = input.withdrawalTap
       .throttle(.milliseconds(300), latest: false)
-      .withLatestFrom(validation)
+
+    let availableWithdrawalTap = withdrawalTap
+      .withLatestFrom(isWithdrawalInFlight.asSignal(onErrorJustReturn: false)) { _, isInFlight in
+        isInFlight
+      }
+      .filter { $0 == false }
+      .map { _ in }
+
+    availableWithdrawalTap
+      .withLatestFrom(validation.asSignal(onErrorSignalWith: .empty()))
+      .filter { $0 == false }
+      .emit(with: self) { owner, _ in
+        owner.analytics.track(.accountDeletionValidationFailed(reason: "missing_reason_or_feedback"))
+        toast.accept("탈퇴 사유를 선택하거나 의견을 입력해주세요.")
+      }
+      .disposed(by: disposeBag)
+
+    availableWithdrawalTap
+      .withLatestFrom(validation.asSignal(onErrorSignalWith: .empty()))
       .filter { $0 }
-      .withLatestFrom(currentState)
+      .withLatestFrom(currentState.asSignal(onErrorSignalWith: .empty()))
       .map { (reason: $0.1?.description ?? "기타", feedback: $0.0) }
       .asDriver(onErrorDriveWith: .empty())
       .flatMapLatest(with: self) { owner, item -> Driver<Void> in
-        owner.useCase.withdrawal(reason: item.reason, feedback: item.feedback)
-          .asDriver { error in
+        let deletionReason = owner.withdrawalReason.analyticsValue
+        owner.analytics.track(
+          .accountDeletionSubmitted(
+            reason: deletionReason,
+            detailReason: item.reason.analyticsReasonDetail,
+            feedbackLength: item.feedback.count
+          )
+        )
+        return owner.useCase.withdrawal(reason: item.reason, feedback: item.feedback)
+          .do(
+            onSuccess: { [weak owner] _ in
+              owner?.analytics.track(.accountDeletionCompleted(reason: deletionReason))
+            },
+            onSubscribe: {
+              isWithdrawalInFlight.accept(true)
+            },
+            onDispose: {
+              isWithdrawalInFlight.accept(false)
+            }
+          )
+          .asDriver { [weak owner] error in
+            owner?.analytics.track(
+              .accountDeletionFailed(
+                reason: deletionReason,
+                errorReason: String(describing: type(of: error))
+              )
+            )
+            toast.accept("탈퇴 처리에 실패했습니다. 잠시 후 다시 시도해주세요.")
             return .empty()
           }
       }
@@ -84,10 +143,10 @@ public final class WithdrawalDetailViewModel: ViewModelType {
     selectedSignal
       .asObservable()
       .withLatestFrom(reasonArray) { selected, array -> [ReasonModel] in
+        guard array.indices.contains(selected) else {
+          return array
+        }
         let result = array.enumerated().map { index, item in
-//          print("index, item", index, item)
-//          print("selected", selected)
-//          print("equal test", selected == index )
           let value = selected == index
           return ReasonModel(item.description, isSelected: value)
         }
@@ -99,8 +158,62 @@ public final class WithdrawalDetailViewModel: ViewModelType {
       .disposed(by: disposeBag)
 
     return Output(
-      models: reasonArray.asDriverOnErrorJustEmpty()
+      models: reasonArray.asDriverOnErrorJustEmpty(),
+      toast: toast.asDriverOnErrorJustEmpty(),
+      isWithdrawalInFlight: isWithdrawalInFlight.asDriver()
     )
+  }
+}
+
+private extension WithdrawalReason {
+  var analyticsValue: String {
+    switch self {
+    case .stop:
+      return "stop_using"
+    case .matched:
+      return "matched_partner"
+    case .disLikeApp:
+      return "dislike_app"
+    case .newStart:
+      return "restart_account"
+    case .problem:
+      return "product_problem"
+    case .other:
+      return "other"
+    }
+  }
+}
+
+private extension String {
+  var analyticsReasonDetail: String {
+    if isEmpty {
+      return "none"
+    }
+
+    switch self {
+    case WithdrawalReasonDetail.Reason.tooOftenCrash.rawValue:
+      return "too_often_crash"
+    case WithdrawalReasonDetail.Reason.hardToUse.rawValue:
+      return "hard_to_use"
+    case WithdrawalReasonDetail.Reason.hardToMatch.rawValue:
+      return "hard_to_match"
+    case WithdrawalReasonDetail.Reason.lookSamePerson.rawValue:
+      return "look_same_person"
+    case WithdrawalReasonDetail.Reason.disappearMatchedPerson.rawValue:
+      return "disappear_matched_person"
+    case WithdrawalReasonDetail.Reason.failToSyncProfile.rawValue:
+      return "fail_to_sync_profile"
+    case WithdrawalReasonDetail.Reason.rematch.rawValue:
+      return "rematch"
+    case WithdrawalReasonDetail.Reason.noPersonToTalk.rawValue:
+      return "no_person_to_talk"
+    case WithdrawalReasonDetail.Reason.payToWin.rawValue:
+      return "pay_to_win"
+    case "기타":
+      return "other"
+    default:
+      return "custom_feedback"
+    }
   }
 }
 

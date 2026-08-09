@@ -38,7 +38,7 @@ public final class PhoneNumberEditRootVM: ViewModelType {
     
     input.tap
       .emit(with: self) { owner, _ in
-        owner.onUpdate?((owner.phoneNumber))
+        owner.toastSignal.accept("핸드폰 번호 변경은 곧 지원될 예정이에요.")
       }.disposed(by: disposeBag)
     
     toastSignal

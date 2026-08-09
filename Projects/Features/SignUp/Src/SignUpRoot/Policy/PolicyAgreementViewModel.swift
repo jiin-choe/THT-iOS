@@ -62,6 +62,7 @@ final class PolicyAgreementViewModel: BasePenddingViewModel, ViewModelType {
       .withLatestFrom(agreeStateShare) { cellAction, rows in
         let (indexPath, action) = cellAction
         var rows = rows
+        guard rows.indices.contains(indexPath.row) else { return }
         var row = rows[indexPath.row]
 
         switch action {
@@ -71,7 +72,6 @@ final class PolicyAgreementViewModel: BasePenddingViewModel, ViewModelType {
           agreeStates.accept(rows)
           break
         case .WebView:
-          print(row.model.detailLink ?? "링크 없음")
           webViewTrigger.accept(row.model.detailLink)
           break
         }
@@ -109,7 +109,7 @@ final class PolicyAgreementViewModel: BasePenddingViewModel, ViewModelType {
       .map { $0.reduce(into: [String: Bool]()) { $0[$1.model.name] = $1.isSelected }
       }.drive(with: self, onNext: { owner, agreements in
         owner.pendingUser.userAgreements = agreements
-        owner.useCase.savePendingUser(owner.pendingUser)
+        _ = owner.useCase.savePendingUser(owner.pendingUser)
         let isAgree = owner.pendingUser.userAgreements["marketingAgree", default: false]
         owner.useCase.updateMarketingAgreement(isAgree: isAgree)
         owner.delegate?.invoke(.nextAtPolicy, owner.pendingUser)

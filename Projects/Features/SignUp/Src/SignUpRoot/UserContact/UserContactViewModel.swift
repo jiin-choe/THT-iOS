@@ -17,6 +17,7 @@ import AuthInterface
 import Domain
 
 final class UserContactViewModel: BasePenddingViewModel, ViewModelType {
+  @Injected private var analytics: ProductAnalytics
 
   enum Action {
     case block
@@ -34,22 +35,8 @@ final class UserContactViewModel: BasePenddingViewModel, ViewModelType {
   
   func transform(input: Input) -> Output {
     let toast = PublishSubject<String>()
-    let imageUploadTrigger = PublishSubject<Void>()
-    let blockTrigger = PublishSubject<Void>()
-    let fetchedContacts = PublishRelay<[ContactType]>()
     let buttonEnabled = BehaviorRelay<Bool>(value: true)
 
-    input.actionTrigger
-      .drive(onNext: { action in
-        switch action {
-        case .block:
-          blockTrigger.onNext(())
-        case .skip:
-          fetchedContacts.accept([])
-        }
-      })
-      .disposed(by: disposeBag)
-    
     input.actionTrigger
       .throttle(.milliseconds(1000), latest: false)
       .do(onNext: { _ in
@@ -61,17 +48,23 @@ final class UserContactViewModel: BasePenddingViewModel, ViewModelType {
       .flatMap { owner, action -> Observable<[ContactType]> in
         switch action {
         case .block:
+          owner.analytics.track(.permissionPromptViewed(permission: "contacts", source: "signup_hide_friends"))
           return owner.useCase.block()
             .asObservable()
             .map { contacts in
-              toast.onNext("\(contacts.count)개의 연락처를 차단했습니다.")
+              owner.analytics.track(.permissionResult(permission: "contacts", result: "success", source: "signup_hide_friends"))
+              toast.onNext("연락처 \(contacts.count)개를 차단 목록에 반영했어요.")
               return contacts
             }
             .catch { error in
-              toast.onNext(error.localizedDescription)
+              owner.analytics.track(.permissionResult(permission: "contacts", result: "failed", source: "signup_hide_friends"))
+              owner.analytics.track(.signupStepError(step: "hide_friends", reason: "contacts_block_failed"))
+              buttonEnabled.accept(true)
+              toast.onNext("연락처 접근을 허용하지 않아 차단을 적용하지 못했어요.")
               return .empty()
             }
         case .skip:
+          owner.analytics.track(.permissionResult(permission: "contacts", result: "skipped", source: "signup_hide_friends"))
           return .just([])
         }
       }
@@ -81,7 +74,9 @@ final class UserContactViewModel: BasePenddingViewModel, ViewModelType {
         owner.useCase.signUp(owner.pendingUser, contacts: contacts)
           .asObservable()
           .catch { error in
-            toast.onNext(error.localizedDescription)
+            owner.analytics.track(.signupStepError(step: "hide_friends", reason: "signup_submit_failed"))
+            buttonEnabled.accept(true)
+            toast.onNext("가입 완료에 실패했어요. 잠시 후 다시 시도해주세요.")
             return .empty()
           }
       }
@@ -92,7 +87,7 @@ final class UserContactViewModel: BasePenddingViewModel, ViewModelType {
       .disposed(by: disposeBag)
     
     return Output(
-      toast: toast.asSignal(onErrorJustReturn: ""),
+      toast: toast.asSignal(onErrorSignalWith: .empty()),
       buttonEnabled: buttonEnabled.asDriver()
     )
   }

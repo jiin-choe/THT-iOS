@@ -22,7 +22,6 @@ public class ImageService: ImageServiceType {
         guard let self else { return .error(ImageError.invalidData) }
         return self.uploadImage(imageData: data, bucket: bucket)
       }.toArray()
-      .debug("firebase Storage Image Upload URL")
   }
   public func uploadImage(imageData: Data, bucket: Bucket) -> Single<String> {
     let metaData = StorageMetadata()
@@ -33,8 +32,8 @@ public class ImageService: ImageServiceType {
 
     return .create { observer in
       let task = firebaseRef.putData(imageData, metadata: metaData) { metaData, error in
-        if let error {
-          observer(.failure(ImageError.firebaseError(error.localizedDescription)))
+        if error != nil {
+          observer(.failure(ImageError.firebaseError("사진을 업로드하지 못했어요. 잠시 후 다시 시도해주세요.")))
           return
         } else {
           firebaseRef.downloadURL { result in
@@ -42,8 +41,8 @@ public class ImageService: ImageServiceType {
             case .success(let url):
               observer(.success(url.absoluteString))
               return
-            case .failure(let error):
-              observer(.failure(ImageError.firebaseError(error.localizedDescription)))
+            case .failure:
+              observer(.failure(ImageError.firebaseError("사진 업로드 결과를 확인하지 못했어요. 잠시 후 다시 시도해주세요.")))
               return
             }
           }

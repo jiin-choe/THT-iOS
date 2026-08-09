@@ -42,6 +42,7 @@ public class SinglePickerBottomSheetView: TFBaseView {
 
 public extension UIPickerView {
   func drawSelectedSingleLine() {
+    guard self.subviews.indices.contains(1) else { return }
     let selectedView = self.subviews[1]
     selectedView.backgroundColor = .clear
 
@@ -62,8 +63,9 @@ public extension UIPickerView {
   }
 
   func drawSelectedLine() {
-    var selectedView = self.subviews[1]
-        selectedView.backgroundColor = .clear
+    guard self.subviews.indices.contains(1) else { return }
+    let selectedView = self.subviews[1]
+    selectedView.backgroundColor = .clear
 
     let padding = 10.0
     let fwidth = self.frame.width - (padding * 2)
@@ -77,8 +79,8 @@ public extension UIPickerView {
     var dx = padding
 
     for _ in 0..<3 {
-      var topLine = UIView(frame: CGRect(x: dx, y: 0, width: fragmentWidth, height: lineHeight))
-      var bottomLine = UIView(frame: CGRect(x: dx, y: fragmentY, width: fragmentWidth, height: lineHeight))
+      let topLine = UIView(frame: CGRect(x: dx, y: 0, width: fragmentWidth, height: lineHeight))
+      let bottomLine = UIView(frame: CGRect(x: dx, y: fragmentY, width: fragmentWidth, height: lineHeight))
       dx += fragmentWidth + d
       topLine.backgroundColor = DSKitAsset.Color.neutral500.color
       bottomLine.backgroundColor = DSKitAsset.Color.neutral500.color
@@ -88,6 +90,7 @@ public extension UIPickerView {
   }
 
   func drawFixcedLabel(text: String) {
+    guard self.subviews.indices.contains(1) else { return }
     let selectedView = self.subviews[1]
     let width = self.frame.width - (10 * 2)
     let fragmentWidth = width / 3 - 3

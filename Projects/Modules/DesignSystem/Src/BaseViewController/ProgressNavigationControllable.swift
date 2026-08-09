@@ -13,7 +13,7 @@ public protocol StageProgressable {
   var totalStage: Float { get }
 }
 public extension StageProgressable {
-  var totalStage: Float { 12 }
+  var totalStage: Float { 14 }
   var currentStage: Float { stage / totalStage }
 }
 

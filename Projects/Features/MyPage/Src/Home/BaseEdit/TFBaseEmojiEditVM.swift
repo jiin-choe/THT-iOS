@@ -77,6 +77,7 @@ open class TFBaseEmojiEditVM: CVEmojiPickerVMType, FetchEmojiProtocol, EmojiSend
   public func transform(input: Input) -> Output {
     let snapshot = BehaviorRelay<[ItemVMType]>(value: [])
     let queue = BehaviorRelay(value: Queue<ItemVMType>(maxSize: 3))
+    let isSaving = BehaviorRelay<Bool>(value: false)
     let chips = snapshot.asDriver()
     let selectedItems = queue.asDriver()
 
@@ -107,8 +108,9 @@ open class TFBaseEmojiEditVM: CVEmojiPickerVMType, FetchEmojiProtocol, EmojiSend
     
     input.selectedItem
       .withLatestFrom(chips) { index, array in
-        array[index]
+        array.indices.contains(index) ? array[index] : nil
       }
+      .compactMap { $0 }
       .withLatestFrom(selectedItems) { item, queue in
         var queue = queue
         queue.enqueue(item)
@@ -145,12 +147,16 @@ open class TFBaseEmojiEditVM: CVEmojiPickerVMType, FetchEmojiProtocol, EmojiSend
       .throttle(.milliseconds(500), latest: false)
       .withLatestFrom(isNextBtnEnabled)
       .filter { $0 }
+      .withLatestFrom(isSaving.asDriver()) { _, isSaving in isSaving }
+      .filter { $0 == false }
       .withLatestFrom(chips.asDriver()) { _, chips in
         chips.filter { $0.isSelected }
           .map(\.emojiType)
       }
       .drive(with: self, onNext: { owner, chips in
+        isSaving.accept(true)
         owner.send(item: chips)
+        isSaving.accept(false)
         owner.onDismiss?()
       })
       .disposed(by: disposeBag)
@@ -161,10 +167,10 @@ open class TFBaseEmojiEditVM: CVEmojiPickerVMType, FetchEmojiProtocol, EmojiSend
   }
   
   func fetch(initial: [Int]) -> Driver<[ItemVMType]> {
-    fatalError()
+    return .just([])
   }
 
   func send(item: [EmojiType]) {
-    fatalError()
+    return
   }
 }

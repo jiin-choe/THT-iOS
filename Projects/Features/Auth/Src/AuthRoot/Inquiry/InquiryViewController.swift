@@ -53,6 +53,7 @@ public final class InquiryViewController: TFBaseViewController {
     let backTrigger = Signal.merge(mainView.cardView.backBtn.rx.tap.asSignal(), backButton.rx.tap.asSignal())
 
     let input = ViewModel.Input(
+      viewDidLoad: rx.viewDidLoad.asSignal(),
       email: mainView.emailField.rx.text.orEmpty.asDriver(),
       content: mainView.textView.rx.text.orEmpty.asDriver(),
       btnTap: mainView.nextBtn.rx.tap.asSignal(), 
@@ -90,7 +91,6 @@ public final class InquiryViewController: TFBaseViewController {
       }.disposed(by: disposeBag)
 
     output.toast
-      .map(\.localizedDescription)
       .asObservable()
       .bind(to: TFToast.shared.rx.makeToast)
       .disposed(by: disposeBag)

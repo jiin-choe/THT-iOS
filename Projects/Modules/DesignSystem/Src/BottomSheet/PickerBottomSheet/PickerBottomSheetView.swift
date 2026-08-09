@@ -51,8 +51,9 @@ public class PickerBottomSheetView: TFBaseView {
   }
 
   func drawSelectedLine() {
-    var selectedView = pickerView.subviews[1]
-        selectedView.backgroundColor = .clear
+    guard pickerView.subviews.indices.contains(1) else { return }
+    let selectedView = pickerView.subviews[1]
+    selectedView.backgroundColor = .clear
 
     let space = 10.0
     let fwidth = pickerView.frame.width - (space * 2)
@@ -61,8 +62,8 @@ public class PickerBottomSheetView: TFBaseView {
     let fragmentY = selectedView.frame.height - 3
     var dx = 0.0
     for _ in 0..<3 {
-      var topLine = UIView(frame: CGRect(x: dx, y: 0, width: fragmentWidth, height: 3))
-      var bottomLine = UIView(frame: CGRect(x: dx, y: fragmentY, width: fragmentWidth, height: 3))
+      let topLine = UIView(frame: CGRect(x: dx, y: 0, width: fragmentWidth, height: 3))
+      let bottomLine = UIView(frame: CGRect(x: dx, y: fragmentY, width: fragmentWidth, height: 3))
       dx += fragmentWidth + 5
       topLine.backgroundColor = DSKitAsset.Color.neutral500.color
       bottomLine.backgroundColor = DSKitAsset.Color.neutral500.color

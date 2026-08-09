@@ -9,7 +9,8 @@ import UIKit
 
 import DSKit
 
-final class PolicyAgreementViewController: BaseSignUpVC<PolicyAgreementViewModel> {
+final class PolicyAgreementViewController: BaseSignUpVC<PolicyAgreementViewModel>, StageProgressable {
+  var stage: Float = 2
 
   private lazy var customView = PolicyAgreementView()
 

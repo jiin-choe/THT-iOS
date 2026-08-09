@@ -81,7 +81,6 @@ final class AppleLogincService: NSObject {
 
   public var publisher: RxSwift.Single<SNSUserInfo> {
     _publisher.asSingle()
-      .debug()
   }
 
   func appleLogin(id: String?) {
@@ -104,8 +103,8 @@ final class AppleLogincService: NSObject {
   func checkNeedSignUp(id: String) {
     ASAuthorizationAppleIDProvider().getCredentialState(
       forUserID: id) { [weak self] credentailState, error in
-        if let error {
-          self?._publisher.onError(AuthError.custom(error.localizedDescription))
+        if error != nil {
+          self?._publisher.onError(AuthError.custom("Apple 로그인 상태를 확인할 수 없습니다. 다시 시도해 주세요."))
           self?._publisher.onCompleted()
           return
         }
@@ -115,9 +114,11 @@ final class AppleLogincService: NSObject {
         case .authorized:
           self?.signUp()
         case .transferred:
-          fatalError("Appple ID Transffered")
+          self?._publisher.onError(AuthError.custom("Apple 계정 이전 상태를 확인할 수 없습니다. 다시 로그인해 주세요."))
+          self?._publisher.onCompleted()
         @unknown default:
-          break
+          self?._publisher.onError(AuthError.custom("Apple 로그인 상태를 확인할 수 없습니다. 다시 시도해 주세요."))
+          self?._publisher.onCompleted()
         }
       }
   }
@@ -126,46 +127,38 @@ final class AppleLogincService: NSObject {
 extension AppleLogincService: ASAuthorizationControllerDelegate {
 
   public func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: any Error) {
-    _publisher.onError(error)
+    _publisher.onError(AuthError.custom("Apple 로그인을 완료하지 못했습니다. 잠시 후 다시 시도해 주세요."))
     _publisher.onCompleted()
   }
 
   public func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
     guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential else {
-      _publisher.onError(AuthError.custom("Invalid Apple Credentail"))
+      _publisher.onError(AuthError.custom("Apple 로그인 정보를 확인하지 못했습니다. 다시 시도해 주세요."))
       _publisher.onCompleted()
       return
     }
 
     guard let idTokenData = credential.identityToken,
-          let idToken = String(data: idTokenData, encoding: .utf8) else {
-      _publisher.onError(AuthError.custom("Invalid idToken"))
+          String(data: idTokenData, encoding: .utf8) != nil else {
+      _publisher.onError(AuthError.custom("Apple 로그인 인증 정보를 확인하지 못했습니다. 다시 시도해 주세요."))
       _publisher.onCompleted()
       return
     }
 
     // 6자리 코드
     guard let authCodeData = credential.authorizationCode,
-          let authCode = String(data: authCodeData, encoding: .utf8) else {
-      _publisher.onError(AuthError.custom("Invalid authCode"))
+          String(data: authCodeData, encoding: .utf8) != nil else {
+      _publisher.onError(AuthError.custom("Apple 로그인 인증 정보를 확인하지 못했습니다. 다시 시도해 주세요."))
       _publisher.onCompleted()
       return
     }
 
-    TFLogger.dataLogger.log("idToken: \(idToken)")
-    TFLogger.dataLogger.log("authCode: \(authCode)")
-
     let user = credential.user // UUID
-    let fullName = (credential.fullName?.givenName ?? "") + (credential.fullName?.familyName ?? "")
     let email = credential.email ?? ""
 
-    TFLogger.dataLogger.log("UUID: \(user)")
-    TFLogger.dataLogger.log("name: \(fullName)")
-    TFLogger.dataLogger.log("email: \(email)")
     UserDefaultRepository.shared.save(user, key: .appleID)
 
     _publisher.onNext(SNSUserInfo(snsType: .apple, id: user, email: email, phoneNumber: ""))
     _publisher.onCompleted()
   }
 }
-

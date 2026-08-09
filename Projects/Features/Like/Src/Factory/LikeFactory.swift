@@ -18,6 +18,7 @@ public final class LikeFactory {
   private let chatRoomBuilder: ChatRoomBuildable
   private let userUseCase: UserDomainUseCaseInterface
   private let likeUseCase: LikeUseCaseInterface
+  @Injected private var analytics: ProductAnalytics
 
   public init(
     chatRoomBuilder: ChatRoomBuildable,
@@ -37,7 +38,7 @@ public final class LikeFactory {
 
   public func makeProfile(like: Like) -> (ViewControllable, LikeProfileViewModel) {
 
-    let vm = LikeProfileViewModel(userUseCase: userUseCase, likItem: like)
+    let vm = LikeProfileViewModel(userUseCase: userUseCase, analytics: analytics, likItem: like)
     let vc = LikeProfileViewController(viewModel: vm)
     vc.modalPresentationStyle = .overFullScreen
     return (vc, vm)

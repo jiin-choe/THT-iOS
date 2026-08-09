@@ -9,6 +9,7 @@ import Foundation
 import ReactorKit
 import UIKit
 
+import Core
 import DSKit
 import Domain
 
@@ -19,6 +20,10 @@ extension FallingViewModel {
     case viewDidLoad
     case viewWillDisappear
     case navigationLeftBarButtonItemTap
+    case prepareMonetizationOffers
+    case confirmExtraBatchOffer(NoticeViewCell.Action)
+    case extraBatchPurchaseTap
+    case extraBatchRestoreTap
     
     // MARK: Custom Scroll Animation
     case deleteAnimationComplete(FallingUser)
@@ -34,6 +39,7 @@ extension FallingViewModel {
     case findTap
     case selectedFirstTap
     case dummyUserStartTap
+    case retryTap
     
     // MARK: ReportAlert Actions
     case userReportAlert(UserReportAction, FallingUser)
@@ -67,6 +73,8 @@ extension FallingViewModel {
     @Pulse var isLoading = false
     @Pulse var deleteAnimationUser: FallingUser? = nil
     @Pulse var hideUserInfo: Bool = true
+    @Pulse var extraBatchProduct: PurchaseProduct? = nil
+    var extraBatchConsumptionRequest: EntitlementConsumptionRequest? = nil
     
     var indexPath: IndexPath {
       IndexPath(row: index, section: 0)
@@ -86,6 +94,7 @@ extension FallingViewModel {
     }
     
     var currentAction: NoticeViewCell.Action = .selectedFirst
+    var retryAction: RetryAction?
     
     var dummyUserImage: UIImage {
       [
@@ -123,8 +132,10 @@ extension FallingViewModel {
     
     // MARK: Topic
     case addTopicOrNotice(FallingDataModel)
+    case replaceSnapshot([FallingDataModel])
     case setHasChosenDailyTopic(Bool)
     case setTopicExpirationUnixTime(Date)
+    case setRetryAction(RetryAction?)
     
     // MARK: Condinator
     case selectAlert
@@ -145,8 +156,21 @@ extension FallingViewModel {
     case setHideUserInfo(Bool)
     
     case setLoading(Bool)
-    
+
+    case trackExtraBatchSurfaceViewed
+    case setExtraBatchProduct(PurchaseProduct?)
+    case setExtraBatchConsumptionRequest(EntitlementConsumptionRequest)
+    case presentExtraBatchPaywall(PurchaseProduct, NoticeViewCell.Action)
     case empty
+  }
+}
+
+extension FallingViewModel {
+  enum RetryAction: Equatable {
+    case initial
+    case dailyTopics
+    case firstUsers(NoticeViewCell.Action)
+    case nextUsers
   }
 }
 
@@ -165,6 +189,8 @@ extension NoticeViewCell.Action {
       return .findTap
     case .selectedFirst:
       return .selectedFirstTap
+    case .networkRetry:
+      return .retryTap
     }
   }
 }

@@ -47,6 +47,6 @@ extension NotificationHandler: UNUserNotificationCenterDelegate {
 
 extension NotificationHandler: MessagingDelegate {
   func messaging(_ messaging: Messaging, didReceiveRegistrationToken fcmToken: String?) {
-    TFLogger.dataLogger.info("FCM token: \(String(describing: fcmToken))")
+    TFLogger.dataLogger.info("FCM registration token refreshed")
   }
 }

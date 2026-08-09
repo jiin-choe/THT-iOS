@@ -24,10 +24,12 @@ final class TagPickerView: TFBaseView {
 
   private let titleInfo: AttributedTitleInfo
   private let subTitleInfo: AttributedTitleInfo
+  private let progress: CGFloat
 
-  init(titleInfo: AttributedTitleInfo, subTitleInfo: AttributedTitleInfo) {
+  init(titleInfo: AttributedTitleInfo, subTitleInfo: AttributedTitleInfo, progress: CGFloat = SignUpProgressStep.interest) {
     self.titleInfo = titleInfo
     self.subTitleInfo = subTitleInfo
+    self.progress = progress
     super.init(frame: .zero)
   }
 
@@ -37,41 +39,53 @@ final class TagPickerView: TFBaseView {
 
   lazy var collectionView = TagPickerCollectionView()
 
-  lazy var nextBtn = TFButton(btnTitle: "->", initialStatus: false)
+  // 리디자인: 상단 진행바 + 하단 풀폭 CTA
+  private lazy var progressBar = SignUpProgressBar(progress: progress)
+
+  lazy var nextBtn = TFButton(btnTitle: "다음", initialStatus: false)
 
   override func makeUI() {
     self.backgroundColor = DSKitAsset.Color.neutral700.color
 
     addSubviews(
+      progressBar,
       titleLabel,
       subTitleLabel,
       collectionView,
       nextBtn
     )
 
+    progressBar.snp.makeConstraints {
+      $0.top.equalTo(safeAreaLayoutGuide).offset(12.adjustedH)
+      $0.leading.trailing.equalToSuperview().inset(20.adjusted)
+      $0.height.equalTo(4)
+    }
+
     titleLabel.snp.makeConstraints {
-      $0.top.equalToSuperview().offset(180.adjustedH)
-      $0.leading.trailing.equalToSuperview().inset(38.adjusted)
+      $0.top.equalTo(progressBar.snp.bottom).offset(36.adjustedH)
+      $0.leading.trailing.equalToSuperview().inset(20.adjusted)
     }
 
     subTitleLabel.snp.makeConstraints {
-      $0.top.equalTo(titleLabel.snp.bottom).offset(30)
+      $0.top.equalTo(titleLabel.snp.bottom).offset(20)
       $0.leading.trailing.equalTo(titleLabel)
     }
 
     collectionView.setContentHuggingPriority(.defaultLow, for: .vertical)
     collectionView.snp.makeConstraints {
-      $0.top.equalTo(subTitleLabel.snp.bottom).offset(30)
+      $0.top.equalTo(subTitleLabel.snp.bottom).offset(24)
       $0.leading.trailing.equalTo(titleLabel)
-      $0.height.equalTo(350).priority(.low)
+      $0.bottom.equalTo(nextBtn.snp.top).offset(-16.adjustedH)
     }
 
     nextBtn.snp.makeConstraints {
-      $0.top.equalTo(collectionView.snp.bottom).offset(40.adjustedH)
-      $0.trailing.equalTo(collectionView)
-      $0.height.equalTo(54.adjustedH)
-      $0.width.equalTo(88.adjusted)
-      $0.bottom.equalToSuperview().offset(-133.adjustedH)
+      $0.leading.trailing.equalTo(titleLabel)
+      $0.height.equalTo(52.adjustedH)
+      $0.bottom.equalTo(safeAreaLayoutGuide).offset(-16.adjustedH)
     }
+
+    // TagPickerCollectionView가 상위뷰에 얹는 페이드 그라디언트가 CTA를 덮지 않도록 앞으로
+    nextBtn.layer.zPosition = 10
+    progressBar.layer.zPosition = 10
   }
 }

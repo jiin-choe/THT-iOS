@@ -39,7 +39,7 @@ final class PreferGenderPickerViewModel: BasePenddingViewModel, ViewModelType {
       .withLatestFrom(selectedGender)
       .drive(with: self) { owner, selectedGender in
         owner.pendingUser.preferGender = selectedGender
-        owner.useCase.savePendingUser(owner.pendingUser)
+        _ = owner.useCase.savePendingUser(owner.pendingUser)
         owner.delegate?.invoke(.nextAtPreferGender, owner.pendingUser)
       }.disposed(by: disposeBag)
 

@@ -15,7 +15,7 @@ import RxCocoa
 
 final class PreferGenderPickerViewController: BaseSignUpVC<PreferGenderPickerViewModel>, StageProgressable {
   private let mainView = PreferGenderPickerView()
-  var stage: Float = 3
+  var stage: Float = 5
 
   override func loadView() {
     self.view = mainView
@@ -43,9 +43,7 @@ final class PreferGenderPickerViewController: BaseSignUpVC<PreferGenderPickerVie
       .disposed(by: disposeBag)
 
     output.initialGender
-      .debug("initialGender")
       .drive(mainView.rx.selectedGender)
       .disposed(by: disposeBag)
   }
 }
-

@@ -21,6 +21,10 @@ protocol PhotoHeaderViewDelegate: AnyObject {
 struct PhotoHeaderModel {
   var dataSource: [PhotoHeaderCellViewModel]
   var nickname: String
+  var profileScoreText: String = "프로필 완성도 0%"
+  var profileCoachingText: String = "사진과 소개를 채우면 더 좋은 무디를 만날 수 있어요."
+  var nextActionText: String = "다음: 프로필 채우기"
+  var profileProgress: Double = 0
 }
 
 final class PhotoHeaderView: UICollectionReusableView {
@@ -51,7 +55,6 @@ final class PhotoHeaderView: UICollectionReusableView {
   private(set) lazy var nicknameEditButton = UIButton().then {
     $0.setImage(DSKitAsset.Image.Icons.edit.image, for: .normal)
     $0.addAction(UIAction { [weak self] _ in
-      TFLogger.dataLogger.debug("닉네임 수정 버튼 클릭")
       self?.delegate?.didTapNicknameEditButton("닉네임")
     }, for: .touchUpInside)
   }
@@ -69,10 +72,37 @@ final class PhotoHeaderView: UICollectionReusableView {
   }()
 
   private lazy var descriptionLabel = UILabel().then {
-    $0.text = "매력적인 사진으로 무디들에게 나를 어필해보세요. 프로필 완성도가 높아지면 상대방에게 좋아요를 더 많이 받을 수 있어요 🔥"
+    $0.text = "사진과 소개를 채우면 더 좋은 무디를 만날 수 있어요."
     $0.textColor = DSKitAsset.Color.neutral300.color
     $0.numberOfLines = 2
     $0.font = .thtCaption1R
+  }
+
+  private lazy var completionLabel = UILabel().then {
+    $0.text = "프로필 완성도 0%"
+    $0.textColor = DSKitAsset.Color.neutral50.color
+    $0.font = .thtCaption1Sb
+  }
+
+  private lazy var nextActionLabel = UILabel().then {
+    $0.text = "다음: 프로필 채우기"
+    $0.textColor = DSKitAsset.Color.primary500.color
+    $0.font = .thtCaption1Sb
+    $0.textAlignment = .right
+    $0.numberOfLines = 1
+    $0.setContentCompressionResistancePriority(.required, for: .horizontal)
+  }
+
+  private lazy var progressTrackView = UIView().then {
+    $0.backgroundColor = DSKitAsset.Color.neutral600.color
+    $0.layer.cornerRadius = 3
+    $0.clipsToBounds = true
+  }
+
+  private lazy var progressFillView = UIView().then {
+    $0.backgroundColor = DSKitAsset.Color.primary500.color
+    $0.layer.cornerRadius = 3
+    $0.clipsToBounds = true
   }
 
   lazy var container = UIView().then {
@@ -93,8 +123,11 @@ final class PhotoHeaderView: UICollectionReusableView {
     container.addSubviews(
       nicknameLabel, nicknameEditButton,
       photoCollectionView,
+      completionLabel, nextActionLabel,
+      progressTrackView,
       descriptionLabel
     )
+    progressTrackView.addSubview(progressFillView)
     container.snp.makeConstraints {
       $0.top.bottom.equalToSuperview().priority(.high)
       $0.leading.trailing.equalToSuperview()
@@ -116,14 +149,46 @@ final class PhotoHeaderView: UICollectionReusableView {
     }
 
     descriptionLabel.snp.makeConstraints {
-      $0.top.equalTo(photoCollectionView.snp.bottom)
+      $0.top.equalTo(progressTrackView.snp.bottom).offset(10)
       $0.leading.trailing.equalToSuperview()
       $0.bottom.equalToSuperview().offset(-10)
+    }
+
+    completionLabel.snp.makeConstraints {
+      $0.top.equalTo(photoCollectionView.snp.bottom).offset(14)
+      $0.leading.equalToSuperview()
+      $0.height.greaterThanOrEqualTo(18)
+    }
+
+    nextActionLabel.snp.makeConstraints {
+      $0.centerY.equalTo(completionLabel)
+      $0.leading.greaterThanOrEqualTo(completionLabel.snp.trailing).offset(12)
+      $0.trailing.equalToSuperview()
+    }
+
+    progressTrackView.snp.makeConstraints {
+      $0.top.equalTo(completionLabel.snp.bottom).offset(8)
+      $0.leading.trailing.equalToSuperview()
+      $0.height.equalTo(6)
+    }
+
+    progressFillView.snp.makeConstraints {
+      $0.top.leading.bottom.equalToSuperview()
+      $0.width.equalToSuperview().multipliedBy(0.01)
     }
   }
   func bind(model: PhotoHeaderModel) {
     self.dataSource = model.dataSource
     self.nicknameLabel.text = model.nickname
+    self.completionLabel.text = model.profileScoreText
+    self.descriptionLabel.text = model.profileCoachingText
+    self.nextActionLabel.text = model.nextActionText
+    self.accessibilityLabel = "\(model.nickname), \(model.profileScoreText). \(model.profileCoachingText) \(model.nextActionText)"
+    let progress = max(0.01, min(model.profileProgress, 1))
+    progressFillView.snp.remakeConstraints {
+      $0.top.leading.bottom.equalToSuperview()
+      $0.width.equalToSuperview().multipliedBy(progress)
+    }
   }
 }
 
@@ -140,7 +205,9 @@ extension PhotoHeaderView: UICollectionViewDataSource {
 
     let viewModel: PhotoHeaderCellViewModel
 
-    viewModel = dataSource[indexPath.item]
+    viewModel = dataSource.indices.contains(indexPath.item)
+      ? dataSource[indexPath.item]
+      : PhotoHeaderCellViewModel(cellType: indexPath.item < 2 ? .required : .optional)
     cell.bind(viewModel)
     cell.addButtonTap = { [weak self] in
       self?.delegate?.didTapPhotoAddButton(indexPath.item)
@@ -154,7 +221,6 @@ extension PhotoHeaderView: UICollectionViewDataSource {
 
 extension PhotoHeaderView: UICollectionViewDelegate {
   func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
-    TFLogger.dataLogger.debug("사진 수정 버튼 클릭")
     delegate?.didTapPhotoEditButton(indexPath.item)
   }
 }

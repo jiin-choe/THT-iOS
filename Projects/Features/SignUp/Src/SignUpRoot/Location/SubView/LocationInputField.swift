@@ -12,11 +12,13 @@ import Core
 
 class LocationInputField: UIControl {
 
+  // 리디자인: 아웃라인 → 채워진(filled) 라운드. 선택 시 골드 테두리.
   private lazy var containView = UIControl().then {
-    $0.layer.borderWidth = 1
-    $0.layer.borderColor = DSKitAsset.Color.neutral300.color.cgColor
+    $0.backgroundColor = DSKitAsset.Color.neutral600.color
+    $0.layer.borderWidth = 1.5
+    $0.layer.borderColor = UIColor.clear.cgColor
     $0.clipsToBounds = true
-    $0.layer.cornerRadius = 12
+    $0.layer.cornerRadius = 14
   }
 
   private lazy var pinImageView = UIImageView().then {
@@ -56,7 +58,9 @@ class LocationInputField: UIControl {
   }
   
   required init?(coder: NSCoder) {
-    fatalError("init(coder:) has not been implemented")
+    super.init(coder: coder)
+    makeUI()
+    self.addAction(.init { _ in HapticFeedbackManager.shared.triggerImpactFeedback(style: .heavy)}, for: .touchUpInside)
   }
 
   func makeUI() {

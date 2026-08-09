@@ -20,11 +20,26 @@ extension AppDelegate {
   func registerDependencies() {
     let environment: AppEnvironment = .release
     let provider = ServiceProvider(environment)
+
+    container.register(interface: ProductAnalytics.self) {
+      ConsoleProductAnalytics()
+    }
+
+    container.register(interface: PurchaseService.self) {
+      PreviewPurchaseService(
+        analytics: self.container.resolve() as ProductAnalytics
+      )
+    }
+
+    container.register(interface: EntitlementService.self) {
+      PreviewEntitlementService()
+    }
     
     container.register(
       interface: UserDomainUseCaseInterface.self,
       implement: { DefaultUserDomainUseCase(
-        repository: DefaultUserDomainRepository(environment))
+        repository: DefaultUserDomainRepository(environment),
+        tokenService: provider.tokenService)
       })
     
     container.register(

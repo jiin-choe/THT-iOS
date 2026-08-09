@@ -18,7 +18,7 @@ extension UIControl {
   }
   
   private struct AssociatedKeys {
-    static var targetClosure = "targetClosure"
+    static var targetClosure: UInt8 = 0
   }
   
   private var targetClosure: UIControlTargetClosure? {

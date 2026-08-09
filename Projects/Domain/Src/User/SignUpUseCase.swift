@@ -159,7 +159,6 @@ extension SignUpUseCase {
           (fileName: user.phoneNumber + "/\($0).jpeg", data: $1)
         }) {
         var pendingUser = user
-        print(urls)
         pendingUser.photos = urls
         UserDefaultRepository.shared.saveModel(pendingUser, key: .pendingUser)
         observer(.success(pendingUser))

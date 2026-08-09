@@ -49,9 +49,13 @@ public class SinglePickerBottomSheetViewModel: ViewModelType {
       }
 
     let selectedValue = input.selectedItem
-      .withLatestFrom(items) { picker, items in
-          return items[picker.component][picker.row]
+      .withLatestFrom(items) { picker, items -> Int? in
+        guard items.indices.contains(picker.component) else { return nil }
+        let componentItems = items[picker.component]
+        guard componentItems.indices.contains(picker.row) else { return nil }
+        return componentItems[picker.row]
       }
+      .compactMap { $0 }
     let initialHeightIndex = initialHeight
       .withLatestFrom(items) { height, array -> Int in
         array[0].firstIndex(where: { $0 == height }) ?? defaultValue

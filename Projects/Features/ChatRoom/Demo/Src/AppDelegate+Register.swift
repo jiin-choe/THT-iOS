@@ -18,6 +18,9 @@ extension AppDelegate {
   }
 
   func registerDependencies() {
+    container.register(interface: ProductAnalytics.self) {
+      ConsoleProductAnalytics()
+    }
     
     let environment: AppEnvironment = .debug
     let provider = ServiceProvider(environment)

@@ -135,5 +135,5 @@ extension UIView: Blurable { }
 public class BlurOverlay: UIImageView { }
 
 public struct BlurableKey {
-  static var blurable = "blurable"
+  static var blurable: UInt8 = 0
 }

@@ -46,26 +46,28 @@ public final class IntroduceEditVM: ViewModelType {
     let initialText = Driver.just(self.initialValue)
 
     let errorMessage = RxSwift.PublishSubject<String>()
-    let text = input.text.debounce(.milliseconds(300)).debug("textStream")
+    let isSaving = BehaviorRelay<Bool>(value: false)
+    let text = input.text.debounce(.milliseconds(300))
     let textValidate = Driver.combineLatest(initialText, text.skip(1)) {
-      print(initialText)
-      print()
-      print(text)
-      print("textValidate")
       return $0 != $1
     }
-      .debug("text")
 
     input.nextBtnTap
       .withLatestFrom(textValidate).filter { $0 }
       .throttle(.milliseconds(500), latest: false)
       .asDriver(onErrorDriveWith: .empty())
+      .withLatestFrom(isSaving.asDriver()) { _, isSaving in isSaving }
+      .filter { $0 == false }
       .withLatestFrom(text)
       .flatMapLatest(with: self) { owner, text in
         owner.useCase.updateIntroduce(text)
+          .do(
+            onSubscribe: { isSaving.accept(true) },
+            onDispose: { isSaving.accept(false) }
+          )
           .map { text }
-          .asDriver { error in
-            errorMessage.onNext(error.localizedDescription)
+          .asDriver { _ in
+            errorMessage.onNext("소개를 저장하지 못했어요. 잠시 후 다시 시도해주세요.")
             return .empty()
           }
       }

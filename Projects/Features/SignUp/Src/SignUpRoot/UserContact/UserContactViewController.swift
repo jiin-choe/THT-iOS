@@ -9,7 +9,7 @@ import UIKit
 import DSKit
 
 final class UserContactViewController: BaseSignUpVC<UserContactViewModel>, StageProgressable {
-  var stage: Float = 12
+  var stage: Float = 14
   typealias Action = ViewModel.Action
   
   private let mainView = UserContactView()
@@ -31,13 +31,16 @@ final class UserContactViewController: BaseSignUpVC<UserContactViewModel>, Stage
     let output = viewModel.transform(input: input)
     
     output.toast
-      .emit(with: self) { owner, message in
-        let alert = UIAlertController(title: message, message: nil, preferredStyle: .alert)
+      .asObservable()
+      .bind(to: TFToast.shared.rx.makeToast)
+      .disposed(by: disposeBag)
 
-        owner.present(alert, animated: true)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-          owner.dismiss(animated: true)
-        }
+    output.buttonEnabled
+      .drive(with: self) { owner, isEnabled in
+        owner.mainView.blockBtn.isEnabled = isEnabled
+        owner.mainView.layterBtn.isEnabled = isEnabled
+        owner.mainView.blockBtn.alpha = isEnabled ? 1 : 0.5
+        owner.mainView.layterBtn.alpha = isEnabled ? 1 : 0.5
       }
       .disposed(by: disposeBag)
   }

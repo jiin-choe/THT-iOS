@@ -14,16 +14,18 @@ import Domain
 final class ReligionPickerCell: TFBaseCollectionViewCell {
 
   lazy var religionLabel: UILabel = UILabel().then {
-    $0.font = .thtH4Sb
+    $0.font = .thtH4B
     $0.backgroundColor = .clear
     $0.textAlignment = .center
-    $0.textColor = DSKitAsset.Color.neutral900.color
+    $0.textColor = DSKitAsset.Color.neutral300.color
   }
 
   override func makeUI() {
     contentView.addSubview(religionLabel)
     contentView.layer.masksToBounds = true
-    contentView.layer.cornerRadius = 10
+    contentView.layer.cornerRadius = 12
+    contentView.layer.borderWidth = 1.5
+    contentView.backgroundColor = DSKitAsset.Color.neutral600.color
 
     religionLabel.snp.makeConstraints {
       $0.edges.equalToSuperview().inset(15)
@@ -64,8 +66,15 @@ final class ReligionPickerCell: TFBaseCollectionViewCell {
   }
 
   func updateCell(_ isSelected: Bool) {
+    // 리디자인: 골드 칩 (미선택도 읽히게)
     contentView.backgroundColor = isSelected
-    ? DSKitAsset.Color.primary500.color
-    : DSKitAsset.Color.disabled.color
+      ? DSKitAsset.Color.primary500.color.withAlphaComponent(0.16)
+      : DSKitAsset.Color.neutral600.color
+    contentView.layer.borderColor = (isSelected
+      ? DSKitAsset.Color.primary500.color
+      : UIColor.clear).cgColor
+    religionLabel.textColor = isSelected
+      ? DSKitAsset.Color.primary500.color
+      : DSKitAsset.Color.neutral300.color
   }
 }

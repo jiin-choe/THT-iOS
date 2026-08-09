@@ -43,7 +43,6 @@ final class EmailInputViewModel: BasePenddingViewModel, ViewModelType {
     let text = input.emailText
       .distinctUntilChanged()
       .debounce(.milliseconds(300))
-      .debug()
 
     let autoComplete = Driver
       .merge([input.naverBtnTapped.map { "@naver.com" },
@@ -96,10 +95,12 @@ final class EmailInputViewModel: BasePenddingViewModel, ViewModelType {
     // TODO: Email 로 로그인 문제 생겼을때 계정 복구 진행하는데 저장하는 api 를 찾을수 없음. 추후 저장로직 개발 필요해 보임
     input.nextBtnTap
       .throttle(.milliseconds(500), latest: false)
-      .withLatestFrom(outputText)
+      .withLatestFrom(Driver.combineLatest(outputText, buttonState))
+      .filter { _, isValid in isValid }
+      .map { email, _ in email }
       .drive(with: self, onNext: { owner, email in
         owner.pendingUser.email = email
-        owner.useCase.savePendingUser(owner.pendingUser)
+        _ = owner.useCase.savePendingUser(owner.pendingUser)
         owner.delegate?.invoke(.nextAtEmail, owner.pendingUser)
       })
       .disposed(by: disposeBag)

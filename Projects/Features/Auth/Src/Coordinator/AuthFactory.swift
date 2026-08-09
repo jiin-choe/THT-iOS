@@ -18,6 +18,7 @@ public protocol AuthFactoryType: PhoneNumberFactoryType {
 
 public final class AuthFactory {
   @Injected private var useCase: AuthUseCaseInterface
+  @Injected private var myPageUseCase: MyPageUseCaseInterface
 
   public init() { }
 }
@@ -48,7 +49,7 @@ extension AuthFactory: AuthFactoryType {
   }
 
   public func inquiryFlow() -> (any ViewControllable, any DefaultOutput) {
-    let vm = InquiryViewModel()
+    let vm = InquiryViewModel(useCase: myPageUseCase)
     let vc = InquiryViewController(viewModel: vm)
 
     return (vc, vm)
