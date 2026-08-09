@@ -22,7 +22,7 @@ These are the intended required fields for the shortened signup:
 | Nickname | Public profile name | `username` | Reject phone numbers, external IDs, URLs, impersonation. |
 | Match basics | First recommendation criteria | `gender`, `preferGender` | Explain visibility/change rules clearly. |
 | Region | First match area | `locationRequest` | Request precise location only when needed; never expose exact location to other users. |
-| Profile photos | Safety/trust baseline | `photoList` | Current UI requires two photos. Reject IDs, contact info, and photos of other people. |
+| Profile photo | Safety/trust baseline | `photoList` | The short-flow preview requests one representative photo. Up to two more can be added after signup. Reject IDs, contact info, and photos of other people. |
 
 ## After Signup: Optional Profile Completion
 
@@ -76,8 +76,38 @@ Recommended backend-compatible paths:
 xcrun simctl launch <device-id> com.tht.signupdemo -signupScreen flow
 ```
 
+The implemented preview sequence is:
+
+1. Intro.
+2. Phone ownership verification with deterministic preview code `123456`.
+3. Required agreements, separated from optional marketing consent.
+4. Nickname.
+5. Adult birthdate confirmation and gender.
+6. Preferred gender.
+7. One representative photo.
+8. Manually selected coarse district.
+9. Completion prompt with a dismissible optional-profile route.
+
+Open a specific state with `-signupStep` and optionally prefill synthetic values:
+
+```sh
+xcrun simctl launch <device-id> com.tht.signupdemo \
+  -signupScreen flow \
+  -signupStep agreements \
+  -signupAutofill YES
+```
+
+Supported step values are `intro`, `phone`, `agreements`, `nickname`, `basics`,
+`preference`, `photo`, `region`, `complete`, and `optional-profile`.
+
+Preview values stay in memory and are not uploaded. The preview does not read contacts,
+request precise location, send an SMS, create an account, or persist optional profile choices.
+
 The preview lives in:
 
 `Projects/Features/SignUp/Demo/Src/Coordinator/SignUpFlowPreviewViewController.swift`
 
-The preview is not the production coordinator. Use it to align product, design, iOS, and backend on the shortened signup contract before changing production API behavior.
+The preview is not yet the production coordinator. Use it to align product, design, iOS,
+Android, and backend on the shortened signup contract before changing production API behavior.
+Production migration remains blocked until the signup request accepts omitted optional values
+without fabricated defaults.
