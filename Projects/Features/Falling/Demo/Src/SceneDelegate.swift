@@ -32,6 +32,40 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
       protector: privateViewProtector
     )
 
+    if UserDefaults.standard.bool(forKey: "legacySafetyAlertPreview") {
+      let rootViewController = UIViewController()
+      rootViewController.view.backgroundColor = .black
+      window.rootViewController = rootViewController
+      window.makeKeyAndVisible()
+
+      let step = UserDefaults.standard.string(forKey: "legacySafetyAlertStep") ?? "reasons"
+      DispatchQueue.main.async {
+        let alert: UIViewController
+        switch step {
+        case "confirmation":
+          alert = TFAlertBuilder.makeReportConfirmationAlert(
+            reason: "불쾌하거나 위협적인 표현",
+            confirmAction: {},
+            cancelAction: nil
+          )
+        case "block":
+          alert = TFAlertBuilder.makeBlockAlert(
+            topAction: nil,
+            cancelAction: nil
+          ).uiController
+        default:
+          alert = TFAlertBuilder.makeReportAlert(
+            selectAction: { _ in },
+            cancelAction: nil
+          )
+        }
+        rootViewController.present(alert, animated: false)
+      }
+
+      self.window = window
+      return
+    }
+
     if UserDefaults.standard.bool(forKey: "privatePhotoGuardPreview") {
       window.rootViewController = PrivateViewPhotoGuardPreviewViewController()
       window.makeKeyAndVisible()

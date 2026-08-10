@@ -24,7 +24,7 @@ public enum ReportAction {
   var message: String? {
     switch self {
     case .block:
-      return "해당 사용자와 서로 차단됩니다."
+      return TFSafetyAlertCopy.blockMessage
     case .withdraw:
       return "정말 탈퇴하시겠어요? 회원님의 모든 정보 및\n사용 내역은 복구 불가합니다. 블링 환불 관련 문의는\nteamtht23@gmail.com 으로 부탁드립니다."
     default:
@@ -80,6 +80,13 @@ public final class TFAlertViewController: TFBaseViewController {
     stackView.axis = .vertical
     stackView.spacing = 6
     stackView.alignment = .center
+    stackView.directionalLayoutMargins = NSDirectionalEdgeInsets(
+      top: 0,
+      leading: 16,
+      bottom: 0,
+      trailing: 16
+    )
+    stackView.isLayoutMarginsRelativeArrangement = true
     return stackView
   }()
   
@@ -95,7 +102,8 @@ public final class TFAlertViewController: TFBaseViewController {
     
     let label = UILabel()
     label.text = titleText
-    label.font = UIFont.thtH5Sb
+    label.font = UIFontMetrics(forTextStyle: .headline).scaledFont(for: UIFont.thtH5Sb)
+    label.adjustsFontForContentSizeCategory = true
     label.textAlignment = .center
     label.textColor = DSKitAsset.Color.neutral50.color
     label.numberOfLines = 0
@@ -107,7 +115,8 @@ public final class TFAlertViewController: TFBaseViewController {
     
     let label = UILabel()
     label.text = messageText
-    label.font = UIFont.thtP1R
+    label.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: UIFont.thtP1R)
+    label.adjustsFontForContentSizeCategory = true
     label.textAlignment = .center
     label.textColor = DSKitAsset.Color.neutral300.color
     label.numberOfLines = 0
@@ -223,7 +232,10 @@ public final class TFAlertViewController: TFBaseViewController {
     guard let title = title else { return }
   
     let button = UIButton()
-    button.titleLabel?.font = UIFont.thtSubTitle2Sb
+    button.titleLabel?.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: UIFont.thtSubTitle2Sb)
+    button.titleLabel?.adjustsFontForContentSizeCategory = true
+    button.titleLabel?.numberOfLines = 0
+    button.titleLabel?.textAlignment = .center
     
     // enable
     button.setTitle(title, for: .normal)
@@ -243,7 +255,7 @@ public final class TFAlertViewController: TFBaseViewController {
     buttonStackView.addArrangedSubview(button)
     button.snp.makeConstraints {
       $0.width.equalToSuperview()
-      $0.height.equalTo(52.25)
+      $0.height.greaterThanOrEqualTo(52.25)
     }
   }
   

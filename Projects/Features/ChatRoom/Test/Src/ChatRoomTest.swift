@@ -2,8 +2,19 @@ import Foundation
 import XCTest
 import Domain
 import Data
+@testable import ChatRoom
 
 class ChatRoomTest: XCTestCase {
+  func testReportSuccessExplainsThatBlockingIsSeparate() {
+    XCTAssertTrue(UserSafetyCopy.reportSuccess.contains("차단과 별도"))
+    XCTAssertFalse(UserSafetyCopy.reportSuccess.contains("상대는 차단"))
+  }
+
+  func testBlockSuccessDoesNotPromiseAnUnavailableSettingsRoute() {
+    XCTAssertTrue(UserSafetyCopy.blockSuccess.contains("채팅이 종료"))
+    XCTAssertFalse(UserSafetyCopy.blockSuccess.contains("설정에서"))
+  }
+
   func testSameSenderSameTime() throws {
     let me = UUID().uuidString
     let current = Date(timeIntervalSince1970: 1745708953)

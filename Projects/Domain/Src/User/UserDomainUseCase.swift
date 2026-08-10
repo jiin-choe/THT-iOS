@@ -58,27 +58,27 @@ public final class DefaultUserDomainUseCase: UserDomainUseCaseInterface {
     switch action {
     case let .block(id):
         return repository.block(id: id)
-          .map { _ in "차단이 완료되었습니다.\n상대는 다시 추천되지 않으며 안전센터에서 도움말을 확인할 수 있어요." }
-          .catch { _ in .just("차단하기에 실패했습니다. 다시 시도해주세요.") }
+          .map { _ in UserSafetyCopy.blockSuccess }
+          .catch { _ in .just(UserSafetyCopy.blockFailure) }
     case let .blockUsers(ids):
       guard let target = ids.first(where: { $0 != tokenService.getToken()?.userUuid }) else {
-            return .just("차단하기에 실패했습니다. 다시 시도해주세요.")
+            return .just(UserSafetyCopy.blockFailure)
         }
       return repository.block(id: target)
-        .map { _ in "차단이 완료되었습니다.\n상대는 다시 추천되지 않으며 안전센터에서 도움말을 확인할 수 있어요." }
-        .catch { _ in .just("차단하기에 실패했습니다. 다시 시도해주세요.") }
+        .map { _ in UserSafetyCopy.blockSuccess }
+        .catch { _ in .just(UserSafetyCopy.blockFailure) }
         
     case let .report(id, reason):
         return repository.report(id: id, reason: reason)
-          .map { _ in "신고가 접수되었습니다.\n상대는 차단되며 신고 사유는 검토 후 처리됩니다." }
-          .catch { _ in .just("신고하기에 실패했습니다. 다시 시도해주세요.") }
+          .map { _ in UserSafetyCopy.reportSuccess }
+          .catch { _ in .just(UserSafetyCopy.reportFailure) }
     case let .reportUsers(ids, reason):
       guard let target = ids.first(where: { $0 != tokenService.getToken()?.userUuid }) else {
-         return .just("신고하기에 실패했습니다. 다시 시도해주세요.")
+         return .just(UserSafetyCopy.reportFailure)
       }
       return repository.report(id: target, reason: reason)
-        .map { _ in "신고가 접수되었습니다.\n상대는 차단되며 신고 사유는 검토 후 처리됩니다." }
-        .catch { _ in .just("신고하기에 실패했습니다. 다시 시도해주세요.") }
+        .map { _ in UserSafetyCopy.reportSuccess }
+        .catch { _ in .just(UserSafetyCopy.reportFailure) }
     }
   }
 

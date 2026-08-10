@@ -30,7 +30,8 @@ public final class TFAlertContentView<MenuType>: TFBaseView where MenuType: Menu
   lazy var titleLabel: UILabel = {
     let label = UILabel()
     label.text = MenuType.title
-    label.font = UIFont.thtH5Sb
+    label.font = UIFontMetrics(forTextStyle: .headline).scaledFont(for: UIFont.thtH5Sb)
+    label.adjustsFontForContentSizeCategory = true
     label.textAlignment = .center
     label.textColor = DSKitAsset.Color.neutral50.color
     label.numberOfLines = 0
@@ -59,7 +60,7 @@ public final class TFAlertContentView<MenuType>: TFBaseView where MenuType: Menu
 
     buttonStackView.arrangedSubviews.forEach { view in
       view.snp.makeConstraints {
-        $0.height.equalTo(41)
+        $0.height.greaterThanOrEqualTo(48)
       }
     }
   }
@@ -78,7 +79,10 @@ public final class TFAlertContentView<MenuType>: TFBaseView where MenuType: Menu
 fileprivate extension UIButton {
   static func createAlertButton(title: String) -> UIButton {
     let button = UIButton()
-    button.titleLabel?.font = UIFont.thtSubTitle2R
+    button.titleLabel?.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: UIFont.thtSubTitle2R)
+    button.titleLabel?.adjustsFontForContentSizeCategory = true
+    button.titleLabel?.numberOfLines = 0
+    button.titleLabel?.textAlignment = .center
     button.setTitle(title, for: .normal)
     button.setTitleColor(DSKitAsset.Color.neutral50.color, for: .normal)
     button.setBackgroundColor(DSKitAsset.Color.neutral600.color, for: .normal)
