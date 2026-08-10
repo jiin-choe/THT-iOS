@@ -37,6 +37,7 @@ struct LiveConversationPreviewView: SwiftUI.View {
   @State private var showsSafetySheet: Bool
   @State private var selectedSafetyReason: SafetyReason?
   @State private var returnedToEvent = false
+  @State private var showsFeedback: Bool
   @State private var terminalTitle = "오늘 대화를 마쳤어요."
   @State private var terminalBody = "대화 내용은 이 합성 미리보기에만 있으며 저장되지 않아요."
 
@@ -53,14 +54,17 @@ struct LiveConversationPreviewView: SwiftUI.View {
   private let elevatedSurface = Color(asset: DSKitAsset.Color.neutral500)
   private let primaryText = Color(asset: DSKitAsset.Color.neutral50)
   private let secondaryText = Color(asset: DSKitAsset.Color.neutral300)
+  private let feedbackInitialStep: String
 
   init(step: String) {
+    feedbackInitialStep = step.hasPrefix("feedback") ? step : "feedback"
     let initialState: SessionState
     switch step {
     case "lobby": initialState = .lobby
     case "extension": initialState = .extensionDecision
     case "extended": initialState = .extended
-    case "ended", "reported": initialState = .ended
+    case "ended", "reported", "feedback", "feedback-ready", "feedback-submitted", "feedback-skipped", "feedback-error":
+      initialState = .ended
     default: initialState = .live
     }
 
@@ -93,6 +97,7 @@ struct LiveConversationPreviewView: SwiftUI.View {
     _showsRecoverableError = State(initialValue: step == "send-error")
     _showsSafetySheet = State(initialValue: step == "safety")
     _selectedSafetyReason = State(initialValue: step == "safety" ? Self.safetyReasons[0] : nil)
+    _showsFeedback = State(initialValue: step.hasPrefix("feedback"))
     if step == "reported" {
       _terminalTitle = State(initialValue: "신고 접수 미리보기")
       _terminalBody = State(initialValue: "접수는 검토 완료를 뜻하지 않아요. 실제 신고는 실행되지 않았습니다.")
@@ -101,7 +106,11 @@ struct LiveConversationPreviewView: SwiftUI.View {
 
   var body: some SwiftUI.View {
     Group {
-      if returnedToEvent {
+      if showsFeedback {
+        ConversationFeedbackPreviewView(step: feedbackInitialStep) {
+          showsFeedback = false
+        }
+      } else if returnedToEvent {
         EventDiscoveryPreviewView(step: "joined")
       } else if showsEntryError {
         entryErrorView
@@ -403,10 +412,22 @@ struct LiveConversationPreviewView: SwiftUI.View {
   private var entryErrorView: some SwiftUI.View {
     ScrollView(showsIndicators: false) {
       VStack(alignment: .leading, spacing: 0) {
-        Text("FALLING")
-          .font(.caption.bold())
-          .foregroundStyle(accent)
-          .frame(minHeight: 48)
+        HStack {
+          Text("FALLING")
+            .font(.caption.bold())
+            .foregroundStyle(accent)
+          Spacer()
+          Button {
+            showsSafetySheet = true
+          } label: {
+            Image(systemName: "shield.lefthalf.filled")
+              .font(.headline)
+              .foregroundStyle(accent)
+              .frame(width: 48, height: 48)
+          }
+          .accessibilityLabel("안전 메뉴")
+        }
+        .frame(minHeight: 48)
 
         DSKitAsset.Bx.transferError.swiftUIImage
           .resizable()
@@ -479,13 +500,22 @@ struct LiveConversationPreviewView: SwiftUI.View {
       .padding(.bottom, 120)
     }
     .safeAreaInset(edge: .bottom) {
-      Button("이벤트로 돌아가기") {
-        returnedToEvent = true
-      }
+      VStack(spacing: 8) {
+        Button("비공개 피드백 남기기") {
+          showsFeedback = true
+        }
         .buttonStyle(ConversationPrimaryButtonStyle(accent: accent, foreground: background))
-        .padding(.horizontal, 20)
-        .padding(.vertical, 12)
-        .background(background)
+
+        Button("이벤트로 돌아가기") {
+          returnedToEvent = true
+        }
+        .font(.headline)
+        .foregroundStyle(primaryText)
+        .frame(maxWidth: .infinity, minHeight: 48)
+      }
+      .padding(.horizontal, 20)
+      .padding(.vertical, 12)
+      .background(background)
     }
   }
 
