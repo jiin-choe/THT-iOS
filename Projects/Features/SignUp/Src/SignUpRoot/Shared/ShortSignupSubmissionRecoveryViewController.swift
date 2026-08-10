@@ -23,6 +23,13 @@ enum ShortSignupPhotoRecoveryPolicy {
   }
 }
 
+enum ShortSignupReauthenticationPolicy {
+  static let title = "휴대폰 번호를 다시 확인해주세요"
+  static let message = "인증 시간이 지났어요. 입력한 프로필은 이 기기에 최대 7일 보관되며, 다시 인증한 뒤 이어서 사용할 수 있어요."
+  static let reauthenticateTitle = "휴대폰 다시 인증"
+  static let reviewTitle = "입력 내용 확인"
+}
+
 final class ShortSignupSubmissionRecoveryViewController: TFBaseViewController {
   var onRetry: (() -> Void)?
   var onReview: (() -> Void)?
@@ -193,6 +200,22 @@ public enum ShortSignupSubmissionRecoveryPreviewFactory {
       message: ShortSignupPhotoRecoveryPolicy.message,
       retryTitle: ShortSignupPhotoRecoveryPolicy.retryTitle,
       reviewTitle: ShortSignupPhotoRecoveryPolicy.reviewTitle
+    )
+    viewController.onRetry = { [weak viewController] in
+      viewController?.dismiss(animated: true)
+    }
+    viewController.onReview = { [weak viewController] in
+      viewController?.dismiss(animated: true)
+    }
+    return viewController
+  }
+
+  public static func shortSignupReauthentication() -> UIViewController {
+    let viewController = ShortSignupSubmissionRecoveryViewController(
+      title: ShortSignupReauthenticationPolicy.title,
+      message: ShortSignupReauthenticationPolicy.message,
+      retryTitle: ShortSignupReauthenticationPolicy.reauthenticateTitle,
+      reviewTitle: ShortSignupReauthenticationPolicy.reviewTitle
     )
     viewController.onRetry = { [weak viewController] in
       viewController?.dismiss(animated: true)

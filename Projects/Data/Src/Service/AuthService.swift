@@ -58,6 +58,7 @@ public final class TokenService: TokenServiceType {
 
   public func signUpShort(_ request: ShortSignUpReq) -> Single<ShortSignUpResponse> {
     tokenProvider.signUpShort(request)
+      .catch { .error(SignupRemoteErrorMapper.map($0)) }
       .do(onSuccess: { [weak self] response in
         UserDefaultRepository.shared.remove(key: .pendingUser)
         UserDefaultRepository.shared.save(request.phoneNumber, key: .phoneNumber)

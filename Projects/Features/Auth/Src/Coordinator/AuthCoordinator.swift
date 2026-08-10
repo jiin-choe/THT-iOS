@@ -131,6 +131,10 @@ extension AuthCoordinator {
         self?.detachChild(coordinator)
       case .back:
         self?.detachChild(coordinator)
+      case let .reauthenticatePhone(phoneNumber):
+        self?.detachChild(coordinator)
+        self?.viewControllable.popToRootViewController(animated: false)
+        self?.phoneNumberAuthFlow(phoneNumber: phoneNumber)
       }
     }
     attachChild(coordinator)

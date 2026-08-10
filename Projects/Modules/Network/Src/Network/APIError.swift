@@ -33,6 +33,7 @@ extension APIError {
     public let timestamp: String
     public let status: Int
     public let error: String
+    public let code: String?
     public let path: String
     public let message: String?
 
@@ -41,10 +42,10 @@ extension APIError {
 timestamp: \(timestamp)
 status Code: \(status)
 error: \(error)
+code: \(code ?? "")
 path: \(path)
 message: \(message ?? "")
 """
     }
   }
 }
-

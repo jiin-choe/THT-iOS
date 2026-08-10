@@ -35,6 +35,7 @@ extension SignUpRepository: SignUpRepositoryInterface {
       type: SignupPhotoUploadSession.self,
       target: .requestSignupPhotoUpload(requestModel)
     )
+    .catch { .error(SignupRemoteErrorMapper.map($0)) }
   }
 
   public func completeSignupPhotoUpload(
@@ -45,5 +46,6 @@ extension SignUpRepository: SignUpRepositoryInterface {
       type: SignupPhotoBootstrapAsset.self,
       target: .completeSignupPhotoUpload(uploadId: uploadId, request: requestModel)
     )
+    .catch { .error(SignupRemoteErrorMapper.map($0)) }
   }
 }

@@ -83,6 +83,14 @@ successfully submitted. Phone verification proofs and bootstrap claim IDs are
 never persisted, so an expired proof must route through server-owned
 reauthentication while preserving only the approved profile draft fields.
 
+The iOS client recognizes the stable remote code
+`PHONE_VERIFICATION_REQUIRED` on short signup and photo-bootstrap calls. It
+discards memory-only proof claims, preserves the protected profile draft, and
+routes the same phone through server verification before resuming. It never
+parses localized error messages. The current Spring server does not yet emit
+this code, so production reauthentication remains disconnected until the
+server contract and deployed end-to-end tests are complete.
+
 Recommended backend-compatible paths:
 
 1. Add a lightweight signup request where only the first-signup fields are required.

@@ -38,7 +38,8 @@ let project = Project(
           feature: .SignUp,
           dependencies: [
             .feature(implementation: .SignUp),
-            .feature(implementation: .Auth)
+            .feature(implementation: .Auth),
+            .module(implementation: .Network, pathName: .Modules(.Network))
           ]
         )
 		],

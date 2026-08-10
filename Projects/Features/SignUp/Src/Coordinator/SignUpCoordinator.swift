@@ -596,11 +596,15 @@ private extension SignUpCoordinator {
         owner.syntheticCoarseRegionFlow(user: user) { [weak owner] updatedUser in
           owner?.submitShortSignup(user: updatedUser)
         }
-      } onFailure: { owner, _ in
+      } onFailure: { owner, error in
         owner.isShortSignupPhotoPreparationInFlight = false
         owner.hideShortSignupLoading()
-        owner.analytics.track(.signupStepError(step: "photo", reason: "photo_bootstrap_failed"))
-        owner.showShortSignupPhotoRecovery(user: user)
+        owner.handleShortSignupFailure(
+          error,
+          user: user,
+          fallbackStep: "photo",
+          fallbackReason: "photo_bootstrap_failed"
+        )
       }
       .disposed(by: disposeBag)
   }
@@ -650,11 +654,15 @@ private extension SignUpCoordinator {
       owner.syntheticBootstrapPhotoIDs = []
       owner.useCase.removePendingUser()
       owner.signUpCompleteFlow(user: user)
-    } onFailure: { owner, _ in
+    } onFailure: { owner, error in
       owner.isShortSignupSubmissionInFlight = false
       owner.hideShortSignupLoading()
-      owner.analytics.track(.signupStepError(step: "complete", reason: "short_signup_failed"))
-      owner.showShortSignupSubmissionRecovery(user: user)
+      owner.handleShortSignupFailure(
+        error,
+        user: user,
+        fallbackStep: "complete",
+        fallbackReason: "short_signup_failed"
+      )
     }
     .disposed(by: disposeBag)
   }
@@ -666,6 +674,52 @@ private extension SignUpCoordinator {
     viewController.onRetry = { [weak self, weak viewController] in
       viewController?.dismiss(animated: true) {
         self?.submitShortSignup(user: user)
+      }
+    }
+    viewController.onReview = { [weak viewController] in
+      viewController?.dismiss(animated: true)
+    }
+    shortSignupRecoveryViewController = viewController
+    activeViewController.present(viewController, animated: true)
+  }
+
+  func handleShortSignupFailure(
+    _ error: Error,
+    user: PendingUser,
+    fallbackStep: String,
+    fallbackReason: String
+  ) {
+    if case SignUpError.phoneVerificationRequired = error {
+      analytics.track(.signupStepError(
+        step: fallbackStep,
+        reason: "phone_verification_required"
+      ))
+      syntheticBootstrapPhotoIDs = []
+      useCase.savePendingUser(user)
+      showShortSignupReauthentication(user: user)
+      return
+    }
+
+    analytics.track(.signupStepError(step: fallbackStep, reason: fallbackReason))
+    if fallbackStep == "photo" {
+      showShortSignupPhotoRecovery(user: user)
+    } else {
+      showShortSignupSubmissionRecovery(user: user)
+    }
+  }
+
+  func showShortSignupReauthentication(user: PendingUser) {
+    guard shortSignupRecoveryViewController?.presentingViewController == nil else { return }
+
+    let viewController = ShortSignupSubmissionRecoveryViewController(
+      title: ShortSignupReauthenticationPolicy.title,
+      message: ShortSignupReauthenticationPolicy.message,
+      retryTitle: ShortSignupReauthenticationPolicy.reauthenticateTitle,
+      reviewTitle: ShortSignupReauthenticationPolicy.reviewTitle
+    )
+    viewController.onRetry = { [weak self, weak viewController] in
+      viewController?.dismiss(animated: true) {
+        self?.finishFlow?(.reauthenticatePhone(phoneNumber: user.phoneNumber))
       }
     }
     viewController.onReview = { [weak viewController] in

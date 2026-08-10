@@ -22,6 +22,7 @@ public enum SignUpOption {
 public enum FinishSignUpOption {
   case back
   case complete
+  case reauthenticatePhone(phoneNumber: String)
 }
 
 public protocol SignUpCoordinatorDelegate: AnyObject {
