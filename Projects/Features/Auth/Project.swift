@@ -34,6 +34,8 @@ let project = Project(
         .data
       ]
     )
-	]
+	],
+  schemes: [
+    .makeTargetScheme(target: .debug, name: "AuthDemo")
+  ]
 )
-

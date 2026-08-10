@@ -10,5 +10,6 @@ import Foundation
 // AuthRootNavigation
 public enum AuthNavigation {
   case signUp(PendingUser)
+  case verifiedPhoneSignUp(PendingUser, verificationToken: String)
   case main
 }

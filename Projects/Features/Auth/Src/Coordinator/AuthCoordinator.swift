@@ -16,7 +16,7 @@ import DSKit
 public final class AuthCoordinator: BaseCoordinator, AuthCoordinating {
 
   // MARK: Signal
-  public var phoneNumberVerified: ((String) -> Void)?
+  public var phoneNumberVerified: ((VerifiedPhoneNumber) -> Void)?
 
   public var finishFlow: (() -> Void)?
 
@@ -36,6 +36,11 @@ public final class AuthCoordinator: BaseCoordinator, AuthCoordinating {
   public override func start() {
     replaceWindowRootViewController(rootViewController: self.viewControllable)
     rootFlow()
+#if DEBUG
+    if ProcessInfo.processInfo.arguments.contains("--qa-phone-auth") {
+      phoneNumberAuthFlow(phoneNumber: "01000000000")
+    }
+#endif
   }
 
   // MARK: 인증 토큰 재발급 또는 가입 시
@@ -46,9 +51,9 @@ public final class AuthCoordinator: BaseCoordinator, AuthCoordinating {
       self?.phoneNumberInputFlow()
     }
 
-    vm.onSignUpFlow = { [weak self] user in
+    vm.onSignUpFlow = { [weak self] user, verificationToken in
       self?.viewControllable.popViewController(animated: false)
-      self?.runSignUPFlow(user)
+      self?.runSignUPFlow(user, verificationToken: verificationToken)
     }
 
     vm.onMainFlow = { [weak self] in
@@ -59,8 +64,8 @@ public final class AuthCoordinator: BaseCoordinator, AuthCoordinating {
       self?.inquiryFlow()
     }
 
-    self.phoneNumberVerified = { [weak vm] number in
-      vm?.onPhoneNumberVerified(number)
+    self.phoneNumberVerified = { [weak vm] verifiedPhone in
+      vm?.onPhoneNumberVerified(verifiedPhone)
     }
 
     vm.onError = { [weak self] in
@@ -91,8 +96,8 @@ extension AuthCoordinator {
   func phoneNumberAuthFlow(phoneNumber: String) {
     var (vc, vm) = factory.makePhoneAuthScene(phoneNumber: phoneNumber)
 
-    vm.onSuccess = { [weak self] phoneNumber in
-      self?.phoneNumberVerified?(phoneNumber)
+    vm.onSuccess = { [weak self] verifiedPhone in
+      self?.phoneNumberVerified?(verifiedPhone)
     }
 
     self.viewControllable.pushViewController(vc, animated: true)
@@ -112,7 +117,7 @@ extension AuthCoordinator {
 // MARK: SignUp
 
 extension AuthCoordinator {
-  func runSignUPFlow(_ user: PendingUser) {
+  func runSignUPFlow(_ user: PendingUser, verificationToken: String?) {
     let coordinator = signUpBuilder.build(rootViewControllable: self.viewControllable)
     coordinator.finishFlow = { [weak self, weak coordinator] option in
       switch option {
@@ -124,7 +129,7 @@ extension AuthCoordinator {
       }
     }
     attachChild(coordinator)
-    coordinator.start(user)
+    coordinator.start(user, phoneVerificationToken: verificationToken)
   }
 
   func detach() {

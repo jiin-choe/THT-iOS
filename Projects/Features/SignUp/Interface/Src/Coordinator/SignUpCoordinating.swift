@@ -34,6 +34,7 @@ public protocol SignUpCoordinating: Coordinator, SignUpAlertCoordinating {
   var finishFlow: ((FinishSignUpOption) -> Void)? { get set }
 
   func start(_ user: PendingUser)
+  func start(_ user: PendingUser, phoneVerificationToken: String?)
 
   func nicknameFlow(user: PendingUser)
   func emailFlow(user: PendingUser)

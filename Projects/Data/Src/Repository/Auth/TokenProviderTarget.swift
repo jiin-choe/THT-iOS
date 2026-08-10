@@ -13,7 +13,7 @@ import Moya
 import Domain
 
 public enum TokenProviderTarget {
-  case login(phoneNumber: String, deviceKey: String)
+  case login(VerifiedPhoneNumber, deviceKey: String)
   case loginSNS(request: SNSUserInfo.LoginRequest)
   case refresh(Token)
   case signUp(SignUpReq)
@@ -49,8 +49,12 @@ extension TokenProviderTarget: BaseTargetType {
   // Request의 파라미터를 결정한다.
   public var task: Task {
     switch self {
-    case let .login(phoneNumber, deviceKey):
-      let request = LoginReq(phoneNumber: phoneNumber, deviceKey: deviceKey)
+    case let .login(verifiedPhone, deviceKey):
+      let request = LoginReq(
+        phoneVerificationToken: verifiedPhone.verificationToken,
+        phoneNumber: verifiedPhone.phoneNumber,
+        deviceKey: deviceKey
+      )
       return .requestParameters(parameters: request.toDictionary(), encoding: JSONEncoding.default)
     case let .loginSNS(snsDTO):
       return .requestParameters(parameters: snsDTO.toDictionary(), encoding: JSONEncoding.default)

@@ -34,8 +34,15 @@ public final class AuthUseCase {
 }
 
 extension AuthUseCase: AuthUseCaseInterface {
-  public func certificate(phoneNumber: String) -> RxSwift.Single<Int> {
-    authRepository.certificate(phoneNumber: phoneNumber)
+  public func createPhoneChallenge(phoneNumber: String) -> Single<PhoneAuthChallenge> {
+    authRepository.createPhoneChallenge(phoneNumber: phoneNumber.filter(\.isNumber))
+  }
+
+  public func verifyPhoneChallenge(
+    challengeId: String,
+    code: String
+  ) -> Single<PhoneAuthVerificationResult> {
+    authRepository.verifyPhoneChallenge(challengeId: challengeId, code: code)
   }
 
   public func checkUserExists(phoneNumber: String) -> Single<UserSignUpInfoRes> {
@@ -71,6 +78,8 @@ extension AuthUseCase {
         }
     case .phoneNumber(let number):
       return authenticate(number: number)
+    case .verifiedPhone(let verifiedPhone):
+      return authenticate(verifiedPhone: verifiedPhone)
     }
   }
 
@@ -92,6 +101,19 @@ extension AuthUseCase {
         return result.isSignUp
         ? tokenService.login().map { .main }
         : .just(.signUp(PendingUser(phoneNumber: number)))
+      }
+  }
+
+  private func authenticate(verifiedPhone: VerifiedPhoneNumber) -> Single<AuthNavigation> {
+    authRepository.checkAccountStatus(verifiedPhone)
+      .flatMap { [weak self] result -> Single<AuthNavigation> in
+        guard let self else { return .error(AuthError.internalError) }
+        return result.isSignUp
+          ? tokenService.login(verifiedPhone).map { .main }
+          : .just(.verifiedPhoneSignUp(
+            PendingUser(phoneNumber: verifiedPhone.phoneNumber),
+            verificationToken: verifiedPhone.verificationToken
+          ))
       }
   }
 

@@ -13,6 +13,7 @@ public enum SignUpError: Error {
   case invalidNickname
   case invalidRequest
   case imageUploadFailed
+  case invalidPhotoBootstrap
   case fetchContactsFailed(Error)
 }
 
@@ -29,6 +30,8 @@ extension SignUpError: LocalizedError {
       return "잘못된 가입 요청입니다."
     case .imageUploadFailed:
       return "이미지 업로드에 실패하였습니다.\n다시 시도해주세요."
+    case .invalidPhotoBootstrap:
+      return "사진 등록 권한을 확인하지 못했어요. 다시 시도해주세요."
     case .fetchContactsFailed:
       return "친구 목록을 가져오는데 실패하였습니다."
     }

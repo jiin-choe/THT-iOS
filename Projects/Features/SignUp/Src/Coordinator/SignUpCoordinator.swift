@@ -22,7 +22,14 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
   @Injected var locationUseCase: LocationUseCaseInterface
   @Injected var analytics: ProductAnalytics
 
+  private var phoneVerificationToken: String?
+
   public func start(_ user: PendingUser) {
+    start(user, phoneVerificationToken: nil)
+  }
+
+  public func start(_ user: PendingUser, phoneVerificationToken: String?) {
+    self.phoneVerificationToken = phoneVerificationToken
     let resumeResult = resumableUser(from: user)
     let resumedUser = resumeResult.user
     let step = nextIncompleteStep(for: resumedUser)

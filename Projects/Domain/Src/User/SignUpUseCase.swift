@@ -153,6 +153,60 @@ extension SignUpUseCase {
     imageService.bind(result, imageSize: .profile)
   }
 
+  public func prepareSyntheticSignupPhotoBootstrap(
+    phoneNumber: String,
+    phoneVerificationToken: String,
+    images: [Data]
+  ) -> Single<[String]> {
+    let phoneNumber = phoneNumber.filter(\.isNumber)
+    let token = phoneVerificationToken.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard
+      (1...3).contains(images.count),
+      phoneNumber.isEmpty == false,
+      token.isEmpty == false,
+      images.allSatisfy({ $0.isEmpty == false })
+    else { return .error(SignUpError.invalidPhotoBootstrap) }
+
+    return Observable.from(Array(images.enumerated()))
+      .concatMap { [repository] item -> Single<String> in
+        let (index, image) = item
+        let requestMutationId = UUID().uuidString
+        let request = SignupPhotoUploadRequest(
+          phoneVerificationToken: token,
+          phoneNumber: phoneNumber,
+          clientMutationId: requestMutationId,
+          slot: index + 1,
+          contentType: .jpeg,
+          byteSize: Int64(image.count)
+        )
+        return repository.requestSignupPhotoUpload(request)
+          .flatMap { session -> Single<String> in
+            guard SignupPhotoBootstrapContract.accepts(session, request: request) else {
+              return .error(SignUpError.invalidPhotoBootstrap)
+            }
+            let completeRequest = CompleteSignupPhotoUploadRequest(
+              phoneVerificationToken: token,
+              phoneNumber: phoneNumber,
+              clientMutationId: UUID().uuidString
+            )
+            return repository.completeSignupPhotoUpload(
+              uploadId: session.uploadId,
+              request: completeRequest
+            )
+            .flatMap { asset in
+              guard let id = SignupPhotoBootstrapContract.bootstrapId(
+                from: asset,
+                uploadId: session.uploadId
+              ) else {
+                return .error(SignUpError.invalidPhotoBootstrap)
+              }
+              return .just(id)
+            }
+          }
+      }
+      .toArray()
+  }
+
   public func fetchUserPhotos(key: String, fileNames: [String]) -> Single<[Data]> {
     .create { [weak self] observer in
       guard

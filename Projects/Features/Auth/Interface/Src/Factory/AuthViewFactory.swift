@@ -7,6 +7,7 @@
 
 import Foundation
 import Core
+import Domain
 
 // MARK: PhoneNumber
 public protocol PhoneNumberViewModelType: ViewModelType {
@@ -17,7 +18,7 @@ public typealias PhoneNumberPresentable = (ViewControllable, any PhoneNumberView
 
 // MARK: PhoneAuth
 public protocol PhoneNumberAuthViewModelType: ViewModelType {
-  var onSuccess: ((String) -> Void)? { get set }
+  var onSuccess: ((VerifiedPhoneNumber) -> Void)? { get set }
 }
 
 public typealias PhoneAuthPresentable = (ViewControllable, any PhoneNumberAuthViewModelType)

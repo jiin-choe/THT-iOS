@@ -17,19 +17,19 @@ import Domain
 public protocol AuthRootOutput: AnyObject {
 
   var onPhoneNumberAuthFlow: (() -> Void)? { get set }
-  var onSignUpFlow: ((PendingUser) -> Void)? { get set }
+  var onSignUpFlow: ((PendingUser, String?) -> Void)? { get set }
   var onMainFlow: (() -> Void)? { get set }
   var onInquiryFlow: (() -> Void)? { get set }
   var onError: (() -> Void)? { get set }
 
-  func onPhoneNumberVerified(_ number: String)
+  func onPhoneNumberVerified(_ verifiedPhone: VerifiedPhoneNumber)
 }
 
 final class AuthRootViewModel: ViewModelType, AuthRootOutput {
   private let useCase: AuthUseCaseInterface
 
   public var onPhoneNumberAuthFlow: (() -> Void)?
-  public var onSignUpFlow: ((PendingUser) -> Void)?
+  public var onSignUpFlow: ((PendingUser, String?) -> Void)?
   public var onMainFlow: (() -> Void)?
   public var onInquiryFlow: (() -> Void)?
   public var onError: (() -> Void)?
@@ -50,7 +50,7 @@ final class AuthRootViewModel: ViewModelType, AuthRootOutput {
     self.useCase = useCase
   }
 
-  let phoneNumberSubject = PublishSubject<String>()
+  let phoneNumberSubject = PublishSubject<VerifiedPhoneNumber>()
 
   func transform(input: Input) -> Output {
     let toastPublisher = PublishRelay<String>()
@@ -93,7 +93,7 @@ final class AuthRootViewModel: ViewModelType, AuthRootOutput {
       .disposed(by: disposeBag)
 
     phoneNumberSubject
-      .map { AuthType.phoneNumber(number: $0) }
+      .map(AuthType.verifiedPhone)
       .withLatestFrom(isAuthenticating.asObservable()) { (type: $0, isAuthenticating: $1) }
       .filter { $0.isAuthenticating == false }
       .map(\.type)
@@ -123,7 +123,9 @@ final class AuthRootViewModel: ViewModelType, AuthRootOutput {
         case .main:
           owner.onMainFlow?()
         case let .signUp(userInfo):
-          owner.onSignUpFlow?(userInfo)
+          owner.onSignUpFlow?(userInfo, nil)
+        case let .verifiedPhoneSignUp(userInfo, verificationToken):
+          owner.onSignUpFlow?(userInfo, verificationToken)
         }
       }
       .disposed(by: disposeBag)
@@ -146,7 +148,7 @@ final class AuthRootViewModel: ViewModelType, AuthRootOutput {
     )
   }
 
-  func onPhoneNumberVerified(_ number: String) {
-    phoneNumberSubject.onNext(number)
+  func onPhoneNumberVerified(_ verifiedPhone: VerifiedPhoneNumber) {
+    phoneNumberSubject.onNext(verifiedPhone)
   }
 }

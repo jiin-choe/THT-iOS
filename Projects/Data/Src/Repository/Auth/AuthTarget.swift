@@ -8,11 +8,14 @@
 import Foundation
 
 import Networks
+import Domain
 
 import Moya
 
 public enum AuthTarget {
-  case certificate(phoneNumber: String)
+  case createPhoneChallenge(phoneNumber: String)
+  case verifyPhoneChallenge(challengeId: String, code: String)
+  case accountStatus(VerifiedPhoneNumber)
   case checkExistence(phoneNumber: String)
 }
 
@@ -20,8 +23,12 @@ extension AuthTarget: BaseTargetType {
 
   public var path: String {
     switch self {
-    case .certificate(let phoneNumber):
-      return "users/join/certification/phone-number/\(phoneNumber)"
+    case .createPhoneChallenge:
+      return "users/join/phone-challenges"
+    case let .verifyPhoneChallenge(challengeId, _):
+      return "users/join/phone-challenges/\(challengeId)/verify"
+    case .accountStatus:
+      return "users/join/account-status"
     case .checkExistence(let phoneNumber):
       return "users/join/exist/user-info/\(phoneNumber)"
     }
@@ -29,7 +36,8 @@ extension AuthTarget: BaseTargetType {
 
   public var method: Moya.Method {
     switch self {
-    case .certificate, .checkExistence: return .get
+    case .createPhoneChallenge, .verifyPhoneChallenge, .accountStatus: return .post
+    case .checkExistence: return .get
     }
   }
 
@@ -40,16 +48,38 @@ extension AuthTarget: BaseTargetType {
   // Request의 파라미터를 결정한다.
   public var task: Task {
     switch self {
-
-    default:
+    case let .createPhoneChallenge(phoneNumber):
+      return .requestJSONEncodable(["phoneNumber": phoneNumber.filter(\.isNumber)])
+    case let .verifyPhoneChallenge(_, code):
+      return .requestJSONEncodable(["code": code])
+    case let .accountStatus(verifiedPhone):
+      return .requestJSONEncodable([
+        "phoneNumber": verifiedPhone.phoneNumber,
+        "phoneVerificationToken": verifiedPhone.verificationToken
+      ])
+    case .checkExistence:
       return .requestPlain
     }
   }
 
   public var sampleData: Data {
     switch self {
-    case .certificate:
-      return Data()
+    case .createPhoneChallenge:
+      return Data("""
+      {"challengeId":"synthetic-ios-challenge","expiresInSeconds":180,"resendAfterSeconds":30}
+      """.utf8)
+    case let .verifyPhoneChallenge(_, code):
+      return code == "123456"
+        ? Data("""
+        {"verified":true,"verificationToken":"synthetic-ios-phone-proof"}
+        """.utf8)
+        : Data("""
+        {"verified":false,"verificationToken":null}
+        """.utf8)
+    case .accountStatus:
+      return Data("""
+      {"isSignUp":false}
+      """.utf8)
     case .checkExistence:
       return Data("""
 {"isSignUp":true,"typeList":["NORMAL","KAKAO", "APPLE"]}

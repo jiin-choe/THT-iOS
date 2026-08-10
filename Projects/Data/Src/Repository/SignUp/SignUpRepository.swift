@@ -27,4 +27,23 @@ extension SignUpRepository: SignUpRepositoryInterface {
   public func fetchAgreements() -> Single<Agreement> {
     request(type: Agreement.self, target: .agreement)
   }
+
+  public func requestSignupPhotoUpload(
+    _ requestModel: SignupPhotoUploadRequest
+  ) -> Single<SignupPhotoUploadSession> {
+    request(
+      type: SignupPhotoUploadSession.self,
+      target: .requestSignupPhotoUpload(requestModel)
+    )
+  }
+
+  public func completeSignupPhotoUpload(
+    uploadId: String,
+    request requestModel: CompleteSignupPhotoUploadRequest
+  ) -> Single<SignupPhotoBootstrapAsset> {
+    request(
+      type: SignupPhotoBootstrapAsset.self,
+      target: .completeSignupPhotoUpload(uploadId: uploadId, request: requestModel)
+    )
+  }
 }

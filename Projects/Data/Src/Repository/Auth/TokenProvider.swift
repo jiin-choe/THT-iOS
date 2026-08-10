@@ -48,8 +48,8 @@ extension DefaultTokenProvider: TokenProvider {
     request(type: ShortSignUpResponse.self, target: .signUpShort(signUpRequest))
   }
 
-  public func login(phoneNumber: String, deviceKey: String) -> Single<Token> {
-    request(type: Token.self, target: .login(phoneNumber: phoneNumber, deviceKey: deviceKey))
+  public func login(_ verifiedPhone: VerifiedPhoneNumber, deviceKey: String) -> Single<Token> {
+    request(type: Token.self, target: .login(verifiedPhone, deviceKey: deviceKey))
   }
 
   public func loginSNS(_ signUpRequest: SNSUserInfo.LoginRequest) -> Single<Token> {

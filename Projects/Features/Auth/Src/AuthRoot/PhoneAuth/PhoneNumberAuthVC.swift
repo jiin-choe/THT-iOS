@@ -206,6 +206,14 @@ public final class PhoneNumberAuthVC: TFBaseViewController {
       .bind(to: TFToast.shared.rx.makeToast)
       .disposed(by: disposeBag)
 
+    output.resendEnabled
+      .asDriver(onErrorJustReturn: false)
+      .drive(with: self) { owner, isEnabled in
+        owner.resendButton.isEnabled = isEnabled
+        owner.resendButton.alpha = isEnabled ? 1 : 0.45
+      }
+      .disposed(by: disposeBag)
+
     output.isCertificated
       .asDriver(onErrorJustReturn: false)
       .drive(with: self) { owner, isCertificated in
@@ -221,6 +229,13 @@ public final class PhoneNumberAuthVC: TFBaseViewController {
         }
       }
       .disposed(by: disposeBag)
+
+#if DEBUG
+    if ProcessInfo.processInfo.arguments.contains("--qa-phone-auth-success") {
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+        publishSubject.onNext("123456")
+      }
+    }
+#endif
   }
 }
-

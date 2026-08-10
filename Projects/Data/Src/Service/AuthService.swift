@@ -76,16 +76,20 @@ public final class TokenService: TokenServiceType {
   }
 
   public func login() -> Single<Void> {
-    guard
-      let phoneNumber = UserDefaultRepository.shared.fetch(for: .phoneNumber, type: String.self)
-    else {
-      return .error(AuthError.tokenNotFound)
-    }
-    return tokenProvider.login(phoneNumber: phoneNumber, deviceKey: "-1")
-      .flatMap { [weak self] token in
+    guard let token = tokenStore.getToken() else { return .error(AuthError.tokenNotFound) }
+    let nowInMilliseconds = Date().timeIntervalSince1970 * 1_000
+    return token.accessTokenExpiresIn > nowInMilliseconds
+      ? .just(())
+      : .error(AuthError.invalidToken)
+  }
+
+  public func login(_ verifiedPhone: VerifiedPhoneNumber) -> Single<Void> {
+    tokenProvider.login(verifiedPhone, deviceKey: "-1")
+      .do(onSuccess: { [weak self] token in
+        UserDefaultRepository.shared.save(verifiedPhone.phoneNumber, key: .phoneNumber)
         self?.tokenStore.saveToken(token: token)
-        return .just(())
-      }
+      })
+      .map { _ in () }
   }
 
   public func loginSNS(_ user: SNSUserInfo) -> Single<Void> {

@@ -37,5 +37,11 @@ public protocol SignUpUseCaseInterface {
 
   func processImage(_ result: PhotoItem) -> Single<Data>
 
+  func prepareSyntheticSignupPhotoBootstrap(
+    phoneNumber: String,
+    phoneVerificationToken: String,
+    images: [Data]
+  ) -> Single<[String]>
+
   func fetchEmoji(initial: [Int], type domain: DomainType) -> Single<[InputTagItemViewModel]>
 }

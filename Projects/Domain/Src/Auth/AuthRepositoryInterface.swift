@@ -10,7 +10,9 @@ import Foundation
 import RxSwift
 
 public protocol AuthRepositoryInterface {
-  func certificate(phoneNumber: String) -> Single<Int>
+  func createPhoneChallenge(phoneNumber: String) -> Single<PhoneAuthChallenge>
+  func verifyPhoneChallenge(challengeId: String, code: String) -> Single<PhoneAuthVerificationResult>
+  func checkAccountStatus(_ verifiedPhone: VerifiedPhoneNumber) -> Single<UserAccountStatus>
   func checkUserExist(phoneNumber: String) -> Single<UserSignUpInfoRes>
 }
 

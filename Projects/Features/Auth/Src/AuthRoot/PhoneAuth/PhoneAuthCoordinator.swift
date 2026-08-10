@@ -9,6 +9,7 @@ import Foundation
 
 import Core
 import AuthInterface
+import Domain
 
 public protocol PhoneAuthCoordinating {
   func phoneNumberInputFlow()
@@ -24,7 +25,7 @@ public final class PhoneAuthCoordinator: BaseCoordinator {
   }
 
   public var finishFlow: (() -> Void)?
-  public var onAuthenticateSuccess: ((String) -> Void)?
+  public var onAuthenticateSuccess: ((VerifiedPhoneNumber) -> Void)?
 
   public override func start() {
     //    replaceWindowRootViewController(rootViewController: self.viewControllable)

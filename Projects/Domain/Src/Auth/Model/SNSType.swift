@@ -17,6 +17,7 @@ public enum SNSType: String, Codable {
 
 public enum AuthType {
   case phoneNumber(number: String)
+  case verifiedPhone(VerifiedPhoneNumber)
   case kakao
   case naver
   case google
@@ -24,7 +25,7 @@ public enum AuthType {
 
   public var snsType: SNSType {
     switch self {
-    case .phoneNumber: return .normal
+    case .phoneNumber, .verifiedPhone: return .normal
     case .kakao: return .kakao
     case .naver: return .naver
     case .apple: return .apple
@@ -96,4 +97,3 @@ extension SNSUserInfo {
     }
   }
 }
-

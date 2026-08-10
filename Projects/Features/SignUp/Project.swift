@@ -37,7 +37,8 @@ let project = Project(
         .unitTest(
           feature: .SignUp,
           dependencies: [
-            .feature(implementation: .SignUp)
+            .feature(implementation: .SignUp),
+            .feature(implementation: .Auth)
           ]
         )
 		],

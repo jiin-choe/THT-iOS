@@ -8,6 +8,7 @@
 import Foundation
 
 struct LoginReq: Codable {
+  let phoneVerificationToken: String
   let phoneNumber: String
   let deviceKey: String
 }

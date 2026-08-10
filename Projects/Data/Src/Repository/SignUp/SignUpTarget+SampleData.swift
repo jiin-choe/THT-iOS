@@ -14,6 +14,37 @@ import Moya
 extension SignUpTarget {
   public var sampleData: Data {
     switch self {
+    case .requestSignupPhotoUpload:
+      return Data(
+        """
+        {
+          "version":"2026-08-05",
+          "uploadId":"synthetic-ios-upload",
+          "status":"READY",
+          "uploadMethod":"SYNTHETIC",
+          "expiresAt":"2026-08-10T12:00:00Z",
+          "maxBytes":5242880,
+          "acceptedContentTypes":["IMAGE_JPEG","IMAGE_PNG","IMAGE_WEBP"],
+          "bytesTransferred":false
+        }
+        """.utf8
+      )
+    case let .completeSignupPhotoUpload(uploadId, _):
+      return Data(
+        """
+        {
+          "version":"2026-08-05",
+          "uploadId":"\(uploadId)",
+          "status":"APPROVED",
+          "moderationStatus":"SYNTHETIC_APPROVED",
+          "bootstrapAssetId":"synthetic-ios-bootstrap-asset",
+          "servingUrl":"http://127.0.0.1:8123/profiles/synthetic-ios-bootstrap-asset",
+          "canClaimAtSignup":true,
+          "expiresAt":"2026-08-10T12:00:00Z",
+          "bytesTransferred":false
+        }
+        """.utf8
+      )
     case .checkNickname:
       return Data(
         """

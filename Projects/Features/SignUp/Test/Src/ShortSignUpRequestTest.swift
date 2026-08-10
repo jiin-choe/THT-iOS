@@ -3,6 +3,82 @@ import XCTest
 import Domain
 
 final class ShortSignUpRequestTest: XCTestCase {
+  func testPhotoUploadRequestContainsMetadataButNeverImageBytes() throws {
+    let request = SignupPhotoUploadRequest(
+      phoneVerificationToken: "synthetic-phone-proof",
+      phoneNumber: "01000000000",
+      clientMutationId: "mutation-1",
+      slot: 1,
+      contentType: .jpeg,
+      byteSize: 4
+    )
+    let encoded = try JSONEncoder().encode(request)
+    let json = try XCTUnwrap(
+      JSONSerialization.jsonObject(with: encoded) as? [String: Any]
+    )
+
+    XCTAssertEqual(json["byteSize"] as? Int, 4)
+    XCTAssertEqual(json["contentType"] as? String, "IMAGE_JPEG")
+    XCTAssertNil(json["data"])
+    XCTAssertNil(json["image"])
+    XCTAssertNil(json["bytes"])
+  }
+
+  func testPhotoUploadSessionMustBeSyntheticAndWithinServerLimits() {
+    let request = SignupPhotoUploadRequest(
+      phoneVerificationToken: "synthetic-phone-proof",
+      phoneNumber: "01000000000",
+      clientMutationId: "mutation-1",
+      slot: 1,
+      contentType: .jpeg,
+      byteSize: 1_024
+    )
+    let valid = SignupPhotoUploadSession(
+      version: "2026-08-05",
+      uploadId: "upload-1",
+      status: "READY",
+      uploadMethod: "SYNTHETIC",
+      expiresAt: "2026-08-10T12:00:00Z",
+      maxBytes: 5_242_880,
+      acceptedContentTypes: [.jpeg],
+      bytesTransferred: false
+    )
+
+    XCTAssertTrue(SignupPhotoBootstrapContract.accepts(valid, request: request))
+    XCTAssertFalse(SignupPhotoBootstrapContract.accepts(
+      replacing(valid, uploadMethod: "PRESIGNED_PUT"),
+      request: request
+    ))
+    XCTAssertFalse(SignupPhotoBootstrapContract.accepts(
+      replacing(valid, bytesTransferred: true),
+      request: request
+    ))
+  }
+
+  func testPhotoBootstrapAssetMustMatchUploadAndRemainSynthetic() {
+    let valid = SignupPhotoBootstrapAsset(
+      version: "2026-08-05",
+      uploadId: "upload-1",
+      status: "APPROVED",
+      moderationStatus: "SYNTHETIC_APPROVED",
+      bootstrapAssetId: "bootstrap-1",
+      servingUrl: "http://127.0.0.1:8123/profiles/bootstrap-1",
+      canClaimAtSignup: true,
+      expiresAt: "2026-08-10T12:00:00Z",
+      bytesTransferred: false
+    )
+
+    XCTAssertEqual(
+      SignupPhotoBootstrapContract.bootstrapId(from: valid, uploadId: "upload-1"),
+      "bootstrap-1"
+    )
+    XCTAssertNil(SignupPhotoBootstrapContract.bootstrapId(from: valid, uploadId: "upload-2"))
+    XCTAssertNil(SignupPhotoBootstrapContract.bootstrapId(
+      from: replacing(valid, bytesTransferred: true),
+      uploadId: "upload-1"
+    ))
+  }
+
   func testRequestContainsOnlyRequiredSignupDataAndCoarseRegion() throws {
     var user = makePendingUser()
     user.introduction = "요청에 포함되면 안 되는 선택 자기소개"
@@ -107,6 +183,40 @@ final class ShortSignUpRequestTest: XCTestCase {
         "marketingAgree": false
       ],
       agreementEvidence: SignUpAgreementEvidence.make(from: makeAgreementRows())
+    )
+  }
+
+  private func replacing(
+    _ session: SignupPhotoUploadSession,
+    uploadMethod: String? = nil,
+    bytesTransferred: Bool? = nil
+  ) -> SignupPhotoUploadSession {
+    SignupPhotoUploadSession(
+      version: session.version,
+      uploadId: session.uploadId,
+      status: session.status,
+      uploadMethod: uploadMethod ?? session.uploadMethod,
+      expiresAt: session.expiresAt,
+      maxBytes: session.maxBytes,
+      acceptedContentTypes: session.acceptedContentTypes,
+      bytesTransferred: bytesTransferred ?? session.bytesTransferred
+    )
+  }
+
+  private func replacing(
+    _ asset: SignupPhotoBootstrapAsset,
+    bytesTransferred: Bool
+  ) -> SignupPhotoBootstrapAsset {
+    SignupPhotoBootstrapAsset(
+      version: asset.version,
+      uploadId: asset.uploadId,
+      status: asset.status,
+      moderationStatus: asset.moderationStatus,
+      bootstrapAssetId: asset.bootstrapAssetId,
+      servingUrl: asset.servingUrl,
+      canClaimAtSignup: asset.canClaimAtSignup,
+      expiresAt: asset.expiresAt,
+      bytesTransferred: bytesTransferred
     )
   }
 
