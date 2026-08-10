@@ -54,7 +54,7 @@ extension ChatTarget {
   "isChatAble": true,
   "participants": [
     {
-      "userUuid": "397d42f24a-b7a0-4bc3-8bc7-da8d18f56376",
+      "userUuid": "00000000-0000-4000-8000-000000000004",
       "userName": "1번 참가자 이름",
       "profileUrl": "https://talkimg.imbc.com/TVianUpload/tvian/TViews/image/2023/07/14/bdb0ca50-5057-41e2-a024-8243c6f06279.jpg"
     },

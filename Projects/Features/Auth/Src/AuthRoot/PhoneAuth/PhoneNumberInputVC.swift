@@ -19,7 +19,7 @@ public final class PhoneNumberInputVC: TFBaseViewController {
     $0.textColor = DSKitAsset.Color.neutral50.color
   }
 
-  private lazy var phoneNumField = TFTextField(description: "핸드폰 번호 입력 시, 인증 코드를 문자 메세지로 발송합니다.\n핸드폰 번호는 다른 사람들에게 공유되거나 프로필에 표시하지 않습니다.", placeholder: "01012345678").then {
+  private lazy var phoneNumField = TFTextField(description: "핸드폰 번호 입력 시, 인증 코드를 문자 메세지로 발송합니다.\n핸드폰 번호는 다른 사람들에게 공유되거나 프로필에 표시하지 않습니다.", placeholder: "010 0000 0000").then {
     $0.textField.textField.keyboardType = .numberPad
     $0.textField.tintColor = .clear
   }
@@ -105,4 +105,3 @@ public final class PhoneNumberInputVC: TFBaseViewController {
       .disposed(by: disposeBag)
   }
 }
-

@@ -66,7 +66,7 @@ extension TokenProviderTarget {
 
     Data("""
 {
-"accessToken":"eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhdXRob3JpemF0aW9uIiwidXVpZCI6IjM5N2Q0MmYyNGEtYjdhMC00YmMzLThiYzctZGE4ZDE4ZjU2Mzc2Iiwicm9sZSI6Ik5PUk1BTCIsImlhdCI6MTczOTYxNTY3MywiZXhwIjoxNzQwMjIwNDczfQ.95D9xMr9CJ3xJiL_fpjWoYbGkEpRlMAvyQd9g0hUJyc","accessTokenExpiresIn":1740220473958,"userUuid":"397d42f24a-b7a0-4bc3-8bc7-da8d18f56376"
+"accessToken":"preview.invalid.token","accessTokenExpiresIn":4102444800000,"userUuid":"00000000-0000-4000-8000-000000000003"
 }
 """.utf8)
   }

@@ -309,7 +309,7 @@ final class SignUpFlowPreviewViewController: TFBaseViewController {
     let phoneField = makeField(
       title: "휴대폰 번호",
       value: draft.phone,
-      placeholder: "01012345678",
+      placeholder: "010 0000 0000",
       tag: .phone,
       keyboardType: .numberPad,
       textContentType: .telephoneNumber

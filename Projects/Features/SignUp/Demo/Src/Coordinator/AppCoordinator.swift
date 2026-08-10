@@ -34,7 +34,7 @@ final class AppCoordinator: LaunchCoordinator {
     signUpCoordinator.delegate = self
     signUpCoordinator.finishFlow = { _ in }
 
-    let user = PendingUser(phoneNumber: "01089192466")
+    let user = PendingUser(phoneNumber: "01000000000")
 
     // 개발용: 실행 인자 -signupScreen <이름> 으로 특정 단계를 바로 띄운다 (화면별 투어용)
     let screen = UserDefaults.standard.string(forKey: "signupScreen")

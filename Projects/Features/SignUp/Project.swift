@@ -40,5 +40,8 @@ let project = Project(
             .feature(implementation: .SignUp)
           ]
         )
+		],
+		schemes: [
+			.makeTargetScheme(target: .debug, name: "SignUpDemo")
 		]
 )

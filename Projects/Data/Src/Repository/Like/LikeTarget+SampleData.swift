@@ -198,13 +198,13 @@ extension LikeTarget {
       return Data(
         """
         {
-          "username": "유저이름",
-          "userUuid": "makeUuid-2mnk-41",
-          "age": 345,
-          "introduction": "내 나이는 서른마흔다섯",
-          "address": "서울시 성동구 저쩌구 동작구",
-          "phoneNumber": "01010041004",
-          "email": "beenZino@naver.com",
+          "username": "FallingPreview",
+          "userUuid": "00000000-0000-4000-8000-000000000002",
+          "age": 24,
+          "introduction": "합성 미리보기 프로필입니다.",
+          "address": "서울특별시 마포구",
+          "phoneNumber": "01000000000",
+          "email": "preview-like@falling.invalid",
           "idealTypeList": [
             {
               "idx": 1,
