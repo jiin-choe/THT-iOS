@@ -29,4 +29,15 @@ final class ShortSignupSubmissionRecoveryPolicyTest: XCTestCase {
     XCTAssertFalse(copy.localizedCaseInsensitiveContains("exception"))
     XCTAssertFalse(copy.contains("http"))
   }
+
+  func testPhotoPreparationCanStartOnlyWhenNoRequestIsInFlight() {
+    XCTAssertTrue(ShortSignupPhotoRecoveryPolicy.canStartPreparation(isInFlight: false))
+    XCTAssertFalse(ShortSignupPhotoRecoveryPolicy.canStartPreparation(isInFlight: true))
+  }
+
+  func testPhotoRecoveryPreservesSelectionAndOffersExplicitActions() {
+    XCTAssertTrue(ShortSignupPhotoRecoveryPolicy.message.contains("선택한 사진은 그대로 유지"))
+    XCTAssertEqual(ShortSignupPhotoRecoveryPolicy.retryTitle, "다시 시도")
+    XCTAssertEqual(ShortSignupPhotoRecoveryPolicy.reviewTitle, "다른 사진 선택")
+  }
 }

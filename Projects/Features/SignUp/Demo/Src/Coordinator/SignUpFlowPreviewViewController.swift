@@ -454,7 +454,7 @@ final class SignUpFlowPreviewViewController: TFBaseViewController {
     addTitle(
       kicker: "TRUST BASELINE",
       title: "대표 사진 한 장을 추가해주세요.",
-      body: "본인 확인과 안전한 추천을 위한 최소 사진입니다. 가입 후 최대 3장까지 관리할 수 있어요."
+      body: "상대가 회원님을 알아보는 데 필요한 대표 사진입니다. 가입 후 최대 3장까지 관리할 수 있어요."
     )
 
     let wrapper = UIView()

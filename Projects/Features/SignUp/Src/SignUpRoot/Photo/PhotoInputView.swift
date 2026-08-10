@@ -54,7 +54,7 @@ final class PhotoInputView: TFBaseView {
   lazy var descriptionView = TFMultiLineDescriptionView(description: photoDescription)
 
   lazy var photoGuideLabel = UILabel().then {
-    $0.text = "얼굴이 잘 보이는 사진일수록 첫 추천과 대화 수락률이 높아져요."
+    $0.text = PhotoRequirementPolicy.guideCopy
     $0.font = .thtCaption1R
     $0.textColor = DSKitAsset.Color.neutral400.color
     $0.numberOfLines = 0

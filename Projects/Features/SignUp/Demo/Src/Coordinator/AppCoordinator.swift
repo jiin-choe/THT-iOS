@@ -57,6 +57,17 @@ final class AppCoordinator: LaunchCoordinator {
           animated: false
         )
       }
+    case "shortPhotoRecovery":
+      signUpCoordinator.start(
+        syntheticShortPreviewUser,
+        phoneVerificationToken: "synthetic-phone-proof"
+      )
+      DispatchQueue.main.async {
+        self.viewControllable.uiController.present(
+          ShortSignupSubmissionRecoveryPreviewFactory.shortSignupPhotoRecovery(),
+          animated: false
+        )
+      }
     case "shortFlow":     signUpCoordinator.start(user, phoneVerificationToken: "synthetic-phone-proof")
     case "shortPhoto":    signUpCoordinator.start(
       syntheticShortPreviewUser,

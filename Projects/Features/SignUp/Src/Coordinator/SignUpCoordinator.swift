@@ -27,6 +27,7 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
   private let disposeBag = DisposeBag()
   private var flowMode: SignUpFlowMode = .legacy
   private var syntheticBootstrapPhotoIDs: [String] = []
+  private var isShortSignupPhotoPreparationInFlight = false
   private var isShortSignupSubmissionInFlight = false
   private weak var shortSignupLoadingView: SyntheticShortSignupLoadingView?
   private weak var shortSignupRecoveryViewController: UIViewController?
@@ -552,7 +553,11 @@ private extension SignUpCoordinator {
       showShortSignupToast("전화번호 확인 정보가 없어 다시 인증이 필요해요.")
       return
     }
+    guard ShortSignupPhotoRecoveryPolicy.canStartPreparation(
+      isInFlight: isShortSignupPhotoPreparationInFlight
+    ) else { return }
 
+    isShortSignupPhotoPreparationInFlight = true
     showShortSignupLoading(message: "사진을 안전하게 준비하고 있어요.")
     useCase.fetchUserPhotos(key: user.phoneNumber, fileNames: user.photos)
       .flatMap { [useCase = useCase] images in
@@ -564,6 +569,7 @@ private extension SignUpCoordinator {
       }
       .observe(on: MainScheduler.instance)
       .subscribe(with: self) { owner, bootstrapIDs in
+        owner.isShortSignupPhotoPreparationInFlight = false
         owner.hideShortSignupLoading()
         owner.syntheticBootstrapPhotoIDs = bootstrapIDs
         owner.trackStepCompleted(.photo)
@@ -571,11 +577,33 @@ private extension SignUpCoordinator {
           owner?.submitShortSignup(user: updatedUser)
         }
       } onFailure: { owner, _ in
+        owner.isShortSignupPhotoPreparationInFlight = false
         owner.hideShortSignupLoading()
         owner.analytics.track(.signupStepError(step: "photo", reason: "photo_bootstrap_failed"))
-        owner.showShortSignupToast("사진 준비에 실패했어요. 잠시 후 다시 시도해주세요.")
+        owner.showShortSignupPhotoRecovery(user: user)
       }
       .disposed(by: disposeBag)
+  }
+
+  func showShortSignupPhotoRecovery(user: PendingUser) {
+    guard shortSignupRecoveryViewController?.presentingViewController == nil else { return }
+
+    let viewController = ShortSignupSubmissionRecoveryViewController(
+      title: ShortSignupPhotoRecoveryPolicy.title,
+      message: ShortSignupPhotoRecoveryPolicy.message,
+      retryTitle: ShortSignupPhotoRecoveryPolicy.retryTitle,
+      reviewTitle: ShortSignupPhotoRecoveryPolicy.reviewTitle
+    )
+    viewController.onRetry = { [weak self, weak viewController] in
+      viewController?.dismiss(animated: true) {
+        self?.prepareShortSignupPhotos(user: user)
+      }
+    }
+    viewController.onReview = { [weak viewController] in
+      viewController?.dismiss(animated: true)
+    }
+    shortSignupRecoveryViewController = viewController
+    activeViewController.present(viewController, animated: true)
   }
 
   func submitShortSignup(user: PendingUser) {

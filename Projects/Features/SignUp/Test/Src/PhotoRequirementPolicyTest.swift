@@ -27,4 +27,10 @@ final class PhotoRequirementPolicyTest: XCTestCase {
       requiredCount: 1
     ))
   }
+
+  func testPhotoGuideCopyAvoidsUnsupportedOutcomeClaims() {
+    XCTAssertTrue(PhotoRequirementPolicy.guideCopy.contains("알아볼 수 있도록"))
+    XCTAssertFalse(PhotoRequirementPolicy.guideCopy.contains("수락률"))
+    XCTAssertFalse(PhotoRequirementPolicy.guideCopy.contains("높아져"))
+  }
 }

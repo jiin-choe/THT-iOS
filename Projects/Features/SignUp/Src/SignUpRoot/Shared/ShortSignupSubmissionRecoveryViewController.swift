@@ -12,6 +12,17 @@ enum ShortSignupSubmissionRecoveryPolicy {
   }
 }
 
+enum ShortSignupPhotoRecoveryPolicy {
+  static let title = "사진을 준비하지 못했어요"
+  static let message = "선택한 사진은 그대로 유지돼요. 연결 상태를 확인한 후 다시 시도해주세요."
+  static let retryTitle = "다시 시도"
+  static let reviewTitle = "다른 사진 선택"
+
+  static func canStartPreparation(isInFlight: Bool) -> Bool {
+    isInFlight == false
+  }
+}
+
 final class ShortSignupSubmissionRecoveryViewController: TFBaseViewController {
   var onRetry: (() -> Void)?
   var onReview: (() -> Void)?
@@ -22,8 +33,21 @@ final class ShortSignupSubmissionRecoveryViewController: TFBaseViewController {
   private let messageLabel = UILabel()
   private let retryButton = UIButton(type: .system)
   private let reviewButton = UIButton(type: .system)
+  private let recoveryTitle: String
+  private let recoveryMessage: String
+  private let retryTitle: String
+  private let reviewTitle: String
 
-  override init() {
+  init(
+    title: String = ShortSignupSubmissionRecoveryPolicy.title,
+    message: String = ShortSignupSubmissionRecoveryPolicy.message,
+    retryTitle: String = ShortSignupSubmissionRecoveryPolicy.retryTitle,
+    reviewTitle: String = ShortSignupSubmissionRecoveryPolicy.reviewTitle
+  ) {
+    recoveryTitle = title
+    recoveryMessage = message
+    self.retryTitle = retryTitle
+    self.reviewTitle = reviewTitle
     super.init(nibName: nil, bundle: nil)
     modalPresentationStyle = .overFullScreen
     modalTransitionStyle = .crossDissolve
@@ -46,21 +70,21 @@ final class ShortSignupSubmissionRecoveryViewController: TFBaseViewController {
     cardView.clipsToBounds = true
     cardView.accessibilityViewIsModal = true
 
-    titleLabel.text = ShortSignupSubmissionRecoveryPolicy.title
+    titleLabel.text = recoveryTitle
     titleLabel.font = UIFontMetrics(forTextStyle: .title2).scaledFont(for: .thtH5Sb)
     titleLabel.textColor = DSKitAsset.Color.neutral50.color
     titleLabel.numberOfLines = 0
     titleLabel.adjustsFontForContentSizeCategory = true
     titleLabel.accessibilityTraits = .header
 
-    messageLabel.text = ShortSignupSubmissionRecoveryPolicy.message
+    messageLabel.text = recoveryMessage
     messageLabel.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: .thtP1R)
     messageLabel.textColor = DSKitAsset.Color.neutral300.color
     messageLabel.numberOfLines = 0
     messageLabel.adjustsFontForContentSizeCategory = true
 
     var retryConfiguration = UIButton.Configuration.filled()
-    retryConfiguration.title = ShortSignupSubmissionRecoveryPolicy.retryTitle
+    retryConfiguration.title = retryTitle
     retryConfiguration.baseBackgroundColor = DSKitAsset.Color.primary500.color
     retryConfiguration.baseForegroundColor = DSKitAsset.Color.neutral700.color
     retryConfiguration.cornerStyle = .small
@@ -76,7 +100,7 @@ final class ShortSignupSubmissionRecoveryViewController: TFBaseViewController {
     retryButton.addTarget(self, action: #selector(retryTapped), for: .touchUpInside)
 
     var reviewConfiguration = UIButton.Configuration.plain()
-    reviewConfiguration.title = ShortSignupSubmissionRecoveryPolicy.reviewTitle
+    reviewConfiguration.title = reviewTitle
     reviewConfiguration.baseForegroundColor = DSKitAsset.Color.neutral50.color
     reviewConfiguration.contentInsets = NSDirectionalEdgeInsets(
       top: 14,
@@ -154,6 +178,22 @@ final class ShortSignupSubmissionRecoveryViewController: TFBaseViewController {
 public enum ShortSignupSubmissionRecoveryPreviewFactory {
   public static func shortSignupSubmissionRecovery() -> UIViewController {
     let viewController = ShortSignupSubmissionRecoveryViewController()
+    viewController.onRetry = { [weak viewController] in
+      viewController?.dismiss(animated: true)
+    }
+    viewController.onReview = { [weak viewController] in
+      viewController?.dismiss(animated: true)
+    }
+    return viewController
+  }
+
+  public static func shortSignupPhotoRecovery() -> UIViewController {
+    let viewController = ShortSignupSubmissionRecoveryViewController(
+      title: ShortSignupPhotoRecoveryPolicy.title,
+      message: ShortSignupPhotoRecoveryPolicy.message,
+      retryTitle: ShortSignupPhotoRecoveryPolicy.retryTitle,
+      reviewTitle: ShortSignupPhotoRecoveryPolicy.reviewTitle
+    )
     viewController.onRetry = { [weak viewController] in
       viewController?.dismiss(animated: true)
     }
