@@ -26,6 +26,12 @@ final class SignUpCompleteViewController: TFBaseViewController {
   override func loadView() {
     self.view = mainView
   }
+
+  override func viewDidLoad() {
+    super.viewDidLoad()
+    navigationItem.hidesBackButton = true
+    navigationController?.interactivePopGestureRecognizer?.isEnabled = false
+  }
   
   override func viewDidAppear(_ animated: Bool) {
     super.viewDidAppear(animated)
@@ -40,15 +46,11 @@ final class SignUpCompleteViewController: TFBaseViewController {
 
     let output = viewModel.transform(input: input)
 
-    output.toast
-      .asObservable()
-      .bind(to: TFToast.shared.rx.makeToast)
-      .disposed(by: disposeBag)
-
     output.profileImage
       .compactMap { $0 }
       .drive(with: self, onNext: { owner, data in
-        owner.mainView.imageView.image = UIImage(data: data)
+        guard let image = UIImage(data: data) else { return }
+        owner.mainView.setProfileImage(image)
       })
       .disposed(by: disposeBag)
   }

@@ -9,131 +9,208 @@ import UIKit
 
 import DSKit
 
+enum SignUpCompleteCopy {
+  static let title = "가입이 완료됐어요\n첫 추천을 받을 준비가 됐어요"
+  static let description = "필수 가입은 끝났어요. 선택 프로필은 나중에 설정에서 천천히 추가할 수 있어요."
+  static let optionalTitle = "더 알려주면 도움이 될 수 있어요"
+  static let optionalDescription = "관심사와 자기소개를 추가하면 공통점을 찾고 대화를 시작하는 데 도움이 될 수 있어요."
+  static let optionalDisclosure = "선택 사항 · 지금 건너뛰어도 추천을 시작할 수 있어요."
+  static let primaryAction = "추천 시작하기"
+}
+
 final class SignUpCompleteView: TFBaseView {
+  private let scrollView = UIScrollView()
+  private let contentView = UIView()
+
   lazy var containerView = UIView().then {
     $0.backgroundColor = DSKitAsset.Color.neutral700.color
   }
 
-  lazy var titleLabel: UILabel = UILabel().then {
-    $0.text = "환영해요! 💫\n첫 추천을 받을 준비가 끝났어요"
+  lazy var titleLabel = UILabel().then {
+    $0.text = SignUpCompleteCopy.title
     $0.textColor = DSKitAsset.Color.neutral50.color
-    $0.font = .thtH3B
+    $0.font = UIFontMetrics(forTextStyle: .title1).scaledFont(for: .thtH3B)
+    $0.adjustsFontForContentSizeCategory = true
     $0.numberOfLines = 0
     $0.textAlignment = .center
   }
-  
+
   lazy var descLabel = UILabel().then {
-    $0.text = "오늘의 주제를 고르면 지금 대화하기 좋은 프로필부터 보여드릴게요."
-    $0.font = .thtH5R
-    $0.textColor = DSKitAsset.Color.neutral400.color
+    $0.text = SignUpCompleteCopy.description
+    $0.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: .thtH5R)
+    $0.adjustsFontForContentSizeCategory = true
+    $0.textColor = DSKitAsset.Color.neutral300.color
     $0.textAlignment = .center
     $0.numberOfLines = 0
   }
 
   private lazy var valueStack = UIStackView().then {
     $0.axis = .vertical
-    $0.spacing = 8
+    $0.spacing = 12
     $0.alignment = .fill
     $0.distribution = .fill
   }
 
-  private lazy var topicValueLabel = makeValueLabel("오늘의 주제로 자연스럽게 시작")
-  private lazy var safetyValueLabel = makeValueLabel("사진과 기본 정보가 있는 프로필 추천")
-  private lazy var chatValueLabel = makeValueLabel("서로 마음이 맞으면 바로 대화")
+  private lazy var topicValueRow = makeValueRow("오늘의 주제로 자연스럽게 대화를 시작해요")
+  private lazy var safetyValueRow = makeValueRow("사진과 기본 정보가 있는 프로필부터 추천해요")
+  private lazy var chatValueRow = makeValueRow("서로 마음이 맞으면 대화를 이어갈 수 있어요")
+
+  private lazy var optionalStack = UIStackView().then {
+    $0.axis = .vertical
+    $0.spacing = 8
+    $0.alignment = .fill
+    $0.isLayoutMarginsRelativeArrangement = true
+    $0.layoutMargins = UIEdgeInsets(top: 18, left: 18, bottom: 18, right: 18)
+    $0.backgroundColor = DSKitAsset.Color.neutral600.color
+    $0.layer.cornerRadius = 8
+  }
+
+  private lazy var optionalTitleLabel = UILabel().then {
+    $0.text = SignUpCompleteCopy.optionalTitle
+    $0.font = UIFontMetrics(forTextStyle: .headline).scaledFont(for: .thtH5B)
+    $0.adjustsFontForContentSizeCategory = true
+    $0.textColor = DSKitAsset.Color.primary500.color
+    $0.numberOfLines = 0
+  }
+
+  private lazy var optionalDescriptionLabel = UILabel().then {
+    $0.text = SignUpCompleteCopy.optionalDescription
+    $0.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: .thtP1R)
+    $0.adjustsFontForContentSizeCategory = true
+    $0.textColor = DSKitAsset.Color.neutral50.color
+    $0.numberOfLines = 0
+  }
+
+  private lazy var optionalDisclosureLabel = UILabel().then {
+    $0.text = SignUpCompleteCopy.optionalDisclosure
+    $0.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(for: .thtCaption1M)
+    $0.adjustsFontForContentSizeCategory = true
+    $0.textColor = DSKitAsset.Color.neutral400.color
+    $0.numberOfLines = 0
+  }
 
   private lazy var gradientView = TFShimmerGradientView()
 
   lazy var imageView = UIImageView().then {
-    $0.contentMode = .scaleAspectFill
+    $0.image = UIImage(systemName: "person.crop.circle.fill")
+    $0.tintColor = DSKitAsset.Color.neutral400.color
+    $0.backgroundColor = DSKitAsset.Color.neutral600.color
+    $0.contentMode = .scaleAspectFit
     $0.clipsToBounds = true
-    $0.layer.cornerRadius = 20 * Metric.wRatio
+    $0.layer.cornerRadius = 20
+    $0.isAccessibilityElement = true
+    $0.accessibilityLabel = "대표 프로필 사진 자리표시자"
   }
 
-  lazy var nextBtn = CTAButton(btnTitle: "첫 추천 받기", initialStatus: true)
-  
-  private enum Metric {
-    static let wRatio: CGFloat = UIScreen.main.bounds.width / 390.0
-    static let hRatio: CGFloat = UIScreen.main.bounds.height / 844
-  }
+  lazy var nextBtn = CTAButton(btnTitle: SignUpCompleteCopy.primaryAction, initialStatus: true)
 
   override func makeUI() {
     addSubview(containerView)
-    containerView.addSubviews(
-      titleLabel,
-      descLabel,
-      gradientView,
-      imageView,
-      valueStack,
-      nextBtn
-    )
+    containerView.addSubviews(scrollView, nextBtn)
+    scrollView.addSubview(contentView)
+    contentView.addSubviews(titleLabel, descLabel, gradientView, imageView, valueStack, optionalStack)
 
-    [
-      topicValueLabel,
-      safetyValueLabel,
-      chatValueLabel
-    ].forEach { valueStack.addArrangedSubview($0) }
-
-    containerView.snp.makeConstraints {
-      $0.edges.equalToSuperview()
+    [topicValueRow, safetyValueRow, chatValueRow].forEach {
+      valueStack.addArrangedSubview($0)
+    }
+    [optionalTitleLabel, optionalDescriptionLabel, optionalDisclosureLabel].forEach {
+      optionalStack.addArrangedSubview($0)
     }
 
-    titleLabel.snp.makeConstraints {
-      $0.top.equalToSuperview().offset(140.adjustedH)
-      $0.leading.trailing.equalToSuperview().inset(38)
-    }
+    nextBtn.titleLabel?.font = UIFontMetrics(forTextStyle: .headline).scaledFont(for: .thtH5B)
+    nextBtn.titleLabel?.adjustsFontForContentSizeCategory = true
 
-    descLabel.snp.makeConstraints {
-      $0.top.equalTo(titleLabel.snp.bottom).offset(20)
-      $0.leading.trailing.equalToSuperview().inset(38)
-    }
-    gradientView.snp.makeConstraints {
-      $0.center.equalToSuperview()
-      $0.size.equalTo(184).multipliedBy(Metric.wRatio)
-    }
-
-    imageView.snp.makeConstraints {
-      $0.center.equalToSuperview()
-      $0.size.equalTo(160).multipliedBy(Metric.wRatio)
-    }
-
-    valueStack.snp.makeConstraints {
-      $0.top.equalTo(imageView.snp.bottom).offset(40.adjustedH)
-      $0.leading.trailing.equalToSuperview().inset(38.adjusted)
-    }
+    containerView.snp.makeConstraints { $0.edges.equalToSuperview() }
 
     nextBtn.snp.makeConstraints {
       $0.leading.trailing.equalToSuperview().inset(20)
-      $0.bottom.equalToSuperview().offset(-60)
-      $0.height.equalTo(54)
+      $0.bottom.equalTo(safeAreaLayoutGuide).inset(12)
+      $0.height.greaterThanOrEqualTo(54)
     }
 
+    scrollView.snp.makeConstraints {
+      $0.top.leading.trailing.equalToSuperview()
+      $0.bottom.equalTo(nextBtn.snp.top).offset(-12)
+    }
+
+    contentView.snp.makeConstraints {
+      $0.edges.equalTo(scrollView.contentLayoutGuide)
+      $0.width.equalTo(scrollView.frameLayoutGuide)
+    }
+
+    titleLabel.snp.makeConstraints {
+      $0.top.equalToSuperview().offset(32)
+      $0.leading.trailing.equalToSuperview().inset(28)
+    }
+
+    descLabel.snp.makeConstraints {
+      $0.top.equalTo(titleLabel.snp.bottom).offset(16)
+      $0.leading.trailing.equalToSuperview().inset(28)
+    }
+
+    gradientView.snp.makeConstraints {
+      $0.top.equalTo(descLabel.snp.bottom).offset(24)
+      $0.centerX.equalToSuperview()
+      $0.size.equalTo(176)
+    }
+
+    imageView.snp.makeConstraints {
+      $0.center.equalTo(gradientView)
+      $0.size.equalTo(152)
+    }
+
+    valueStack.snp.makeConstraints {
+      $0.top.equalTo(gradientView.snp.bottom).offset(24)
+      $0.leading.trailing.equalToSuperview().inset(28)
+    }
+
+    optionalStack.snp.makeConstraints {
+      $0.top.equalTo(valueStack.snp.bottom).offset(24)
+      $0.leading.trailing.equalToSuperview().inset(22)
+      $0.bottom.equalToSuperview().inset(24)
+    }
   }
-  
+
   func startAnimation() {
     gradientView.animate(frame: gradientView.bounds)
   }
 
-  private func makeValueLabel(_ text: String) -> UILabel {
-    UILabel().then {
+  func setProfileImage(_ image: UIImage) {
+    imageView.image = image
+    imageView.contentMode = .scaleAspectFill
+    imageView.accessibilityLabel = "선택한 대표 프로필 사진"
+  }
+
+  private func makeValueRow(_ text: String) -> UIView {
+    let icon = UIImageView(image: UIImage(systemName: "checkmark.circle.fill"))
+    icon.tintColor = DSKitAsset.Color.primary500.color
+    icon.contentMode = .scaleAspectFit
+    icon.isAccessibilityElement = false
+    icon.snp.makeConstraints { $0.size.equalTo(20) }
+
+    let label = UILabel().then {
       $0.text = text
-      $0.font = .thtCaption1M
-      $0.textColor = DSKitAsset.Color.neutral300.color
-      $0.textAlignment = .center
-      $0.numberOfLines = 1
+      $0.font = UIFontMetrics(forTextStyle: .subheadline).scaledFont(for: .thtP1R)
+      $0.adjustsFontForContentSizeCategory = true
+      $0.textColor = DSKitAsset.Color.neutral50.color
+      $0.numberOfLines = 0
+    }
+
+    return UIStackView(arrangedSubviews: [icon, label]).then {
+      $0.axis = .horizontal
+      $0.spacing = 10
+      $0.alignment = .top
     }
   }
 }
+
 #if canImport(SwiftUI) && DEBUG
 import SwiftUI
 
 struct SignUpCompleteViewPreview: PreviewProvider {
-
   static var previews: some SwiftUI.View {
     UIViewPreview {
-      let component = SignUpCompleteView()
-      component.imageView.image =  DSKitAsset.Image.DummyUser.userCard1.image
-
-      return component
+      SignUpCompleteView()
     }
     .previewLayout(.sizeThatFits)
   }

@@ -25,12 +25,10 @@ final class SignUpCompleteViewModel: BasePenddingViewModel, ViewModelType {
   }
 
   struct Output {
-    let toast: Signal<String>
     let profileImage: Driver<Data?>
   }
 
   func transform(input: Input) -> Output {
-    let toast = PublishRelay<String>()
     let profileImage = BehaviorRelay<Data?>(value: nil)
 
 
@@ -38,7 +36,7 @@ final class SignUpCompleteViewModel: BasePenddingViewModel, ViewModelType {
       .subscribe { data in
         profileImage.accept(data.first)
       } onFailure: { _ in
-        toast.accept("프로필 사진을 불러오지 못했어요. 잠시 후 다시 시도해주세요.")
+        profileImage.accept(nil)
       }
       .disposed(by: disposeBag)
 
@@ -49,9 +47,6 @@ final class SignUpCompleteViewModel: BasePenddingViewModel, ViewModelType {
       }
       .disposed(by: disposeBag)
 
-    return Output(
-      toast: toast.asSignal(),
-      profileImage: profileImage.asDriver()
-    )
+    return Output(profileImage: profileImage.asDriver())
   }
 }
