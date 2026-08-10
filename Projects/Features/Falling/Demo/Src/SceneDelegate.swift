@@ -23,6 +23,16 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     let window = UIWindow(windowScene: windowScene)
 
+    if UserDefaults.standard.bool(forKey: "dateSafetyPreview") {
+      let step = UserDefaults.standard.string(forKey: "dateSafetyStep") ?? "empty"
+      window.rootViewController = UIHostingController(
+        rootView: DateSafetyPreviewView(step: step)
+      )
+      window.makeKeyAndVisible()
+      self.window = window
+      return
+    }
+
     if UserDefaults.standard.bool(forKey: "liveConversationPreview") {
       let step = UserDefaults.standard.string(forKey: "liveConversationStep") ?? "live"
       window.rootViewController = UIHostingController(
