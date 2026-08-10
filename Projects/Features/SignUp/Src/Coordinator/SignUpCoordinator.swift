@@ -115,7 +115,8 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
       progress: signupProgress(
         short: .nickname,
         legacy: SignUpProgressStep.nickname
-      )
+      ),
+      requiredProgressStep: shortProgressStep(.nickname)
     )
     self.viewControllable.pushViewController(viewController, animated: true)
   }
@@ -127,10 +128,7 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
 
     let viewController = PolicyAgreementViewController(
       viewModel: viewModel,
-      progress: signupProgress(
-        short: .policy,
-        legacy: SignUpProgressStep.policy
-      )
+      progress: flowMode.isSyntheticShort ? nil : SignUpProgressStep.policy
     )
 
     self.viewControllable.pushViewController(viewController, animated: true)
@@ -145,7 +143,8 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
       progress: signupProgress(
         short: .identity,
         legacy: SignUpProgressStep.gender
-      )
+      ),
+      requiredProgressStep: shortProgressStep(.identity)
     )
 
     self.viewControllable.pushViewController(vc, animated: true)
@@ -160,7 +159,8 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
       progress: signupProgress(
         short: .preference,
         legacy: SignUpProgressStep.preferGender
-      )
+      ),
+      requiredProgressStep: shortProgressStep(.preference)
     )
 
     self.viewControllable.pushViewController(vc, animated: true)
@@ -175,7 +175,8 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
     )
     presentPhotoFlow(
       viewModel: vm,
-      progress: SignUpProgressStep.photo
+      progress: SignUpProgressStep.photo,
+      requiredProgressStep: nil
     ) { [weak self] user in
       self?.heightFlow(user: user)
     }
@@ -190,7 +191,8 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
     )
     presentPhotoFlow(
       viewModel: vm,
-      progress: ShortSignUpProgressStep.photo.progress
+      progress: ShortSignUpProgressStep.photo.progress,
+      requiredProgressStep: .photo
     ) { [weak self] user in
       self?.prepareShortSignupPhotos(user: user)
     }
@@ -199,6 +201,7 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
   private func presentPhotoFlow(
     viewModel vm: PhotoInputViewModel,
     progress: CGFloat,
+    requiredProgressStep: ShortSignUpProgressStep?,
     onNext: @escaping (PendingUser) -> Void
   ) {
     let picker = PHPickerControllable()
@@ -212,7 +215,11 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
       self?.viewControllable.present(alert, animated: true)
     }
     vm.onNext = onNext
-    let vc = PhotoInputViewController(viewModel: vm, progress: progress)
+    let vc = PhotoInputViewController(
+      viewModel: vm,
+      progress: progress,
+      requiredProgressStep: requiredProgressStep
+    )
     self.viewControllable.pushViewController(vc, animated: true)
   }
 
@@ -416,6 +423,10 @@ private extension SignUpCoordinator {
     legacy: CGFloat
   ) -> CGFloat {
     flowMode.isSyntheticShort ? step.progress : legacy
+  }
+
+  func shortProgressStep(_ step: ShortSignUpProgressStep) -> ShortSignUpProgressStep? {
+    flowMode.isSyntheticShort ? step : nil
   }
 
   func trackStepViewed(_ step: SignUpStep) {

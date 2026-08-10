@@ -9,7 +9,7 @@ final class CoarseRegionPickerViewController: TFBaseViewController {
   private var visibleOptions: [CoarseRegionOption]
   private var selected: CoarseRegionOption?
 
-  private let progressBar: SignUpProgressBar
+  private let progressHeader: SignUpProgressHeader
   private let titleLabel = UILabel()
   private let descriptionLabel = UILabel()
   private let searchField = UISearchTextField()
@@ -23,7 +23,8 @@ final class CoarseRegionPickerViewController: TFBaseViewController {
   ) {
     self.options = options
     self.visibleOptions = options
-    self.progressBar = SignUpProgressBar(progress: progress)
+    self.progressHeader = SignUpProgressHeader(progress: progress)
+    self.progressHeader.setRequiredStep(.region)
     super.init()
   }
 
@@ -80,7 +81,7 @@ final class CoarseRegionPickerViewController: TFBaseViewController {
     nextButton.accessibilityLabel = "선택한 생활권으로 계속"
     nextButton.addTarget(self, action: #selector(nextTapped), for: .touchUpInside)
 
-    [progressBar, titleLabel, descriptionLabel, searchField, tableView, privacyLabel, nextButton]
+    [progressHeader, titleLabel, descriptionLabel, searchField, tableView, privacyLabel, nextButton]
       .forEach {
         $0.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview($0)
@@ -93,14 +94,13 @@ final class CoarseRegionPickerViewController: TFBaseViewController {
     keyboardConstraint.priority = .defaultHigh
 
     NSLayoutConstraint.activate([
-      progressBar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 12),
-      progressBar.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 20),
-      progressBar.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -20),
-      progressBar.heightAnchor.constraint(equalToConstant: 4),
+      progressHeader.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 12),
+      progressHeader.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 20),
+      progressHeader.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -20),
 
-      titleLabel.topAnchor.constraint(equalTo: progressBar.bottomAnchor, constant: 36),
-      titleLabel.leadingAnchor.constraint(equalTo: progressBar.leadingAnchor),
-      titleLabel.trailingAnchor.constraint(equalTo: progressBar.trailingAnchor),
+      titleLabel.topAnchor.constraint(equalTo: progressHeader.bottomAnchor, constant: 36),
+      titleLabel.leadingAnchor.constraint(equalTo: progressHeader.leadingAnchor),
+      titleLabel.trailingAnchor.constraint(equalTo: progressHeader.trailingAnchor),
 
       descriptionLabel.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 14),
       descriptionLabel.leadingAnchor.constraint(equalTo: titleLabel.leadingAnchor),

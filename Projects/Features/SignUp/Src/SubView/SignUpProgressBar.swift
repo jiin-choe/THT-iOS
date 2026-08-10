@@ -36,8 +36,7 @@ enum SignUpProgressStep {
 }
 
 enum ShortSignUpProgressStep: Int, CaseIterable {
-  case policy = 1
-  case nickname
+  case nickname = 1
   case identity
   case preference
   case photo
@@ -45,6 +44,59 @@ enum ShortSignUpProgressStep: Int, CaseIterable {
 
   var progress: CGFloat {
     CGFloat(rawValue) / CGFloat(Self.allCases.count)
+  }
+
+  var label: String {
+    "필수 가입 \(rawValue) / \(Self.allCases.count)"
+  }
+}
+
+final class SignUpProgressHeader: UIView {
+  private let label = UILabel().then {
+    $0.font = .thtCaption1B
+    $0.textColor = DSKitAsset.Color.primary500.color
+    $0.adjustsFontForContentSizeCategory = true
+    $0.numberOfLines = 1
+    $0.isHidden = true
+  }
+
+  private let progressBar: SignUpProgressBar
+  private lazy var stack = UIStackView(arrangedSubviews: [label, progressBar]).then {
+    $0.axis = .vertical
+    $0.spacing = 8
+    $0.alignment = .fill
+  }
+
+  var progress: CGFloat {
+    get { progressBar.progress }
+    set { progressBar.progress = newValue }
+  }
+
+  init(progress: CGFloat) {
+    self.progressBar = SignUpProgressBar(progress: progress)
+    super.init(frame: .zero)
+
+    progressBar.isAccessibilityElement = false
+    directionalLayoutMargins = .zero
+    addSubview(stack)
+    stack.snp.makeConstraints { $0.edges.equalTo(layoutMarginsGuide) }
+    progressBar.snp.makeConstraints { $0.height.equalTo(4) }
+  }
+
+  @MainActor required init?(coder: NSCoder) {
+    nil
+  }
+
+  func setRequiredStep(_ step: ShortSignUpProgressStep?) {
+    directionalLayoutMargins = NSDirectionalEdgeInsets(
+      top: 0,
+      leading: step == nil ? 0 : 32,
+      bottom: 0,
+      trailing: 0
+    )
+    label.text = step?.label
+    label.accessibilityLabel = step?.label
+    label.isHidden = step == nil
   }
 }
 

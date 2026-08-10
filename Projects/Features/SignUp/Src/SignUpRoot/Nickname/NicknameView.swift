@@ -16,10 +16,11 @@ enum SignupNicknameDisclosureCopy {
 final class NicknameView: TFBaseView {
 
   // 리디자인: 상단 진행바 (현재 가입 경로의 진행 정도 표시)
-  private lazy var progressBar = SignUpProgressBar(progress: SignUpProgressStep.nickname)
+  private lazy var progressHeader = SignUpProgressHeader(progress: SignUpProgressStep.nickname)
 
-  func setProgress(_ progress: CGFloat) {
-    progressBar.progress = progress
+  func setProgress(_ progress: CGFloat, requiredStep: ShortSignUpProgressStep?) {
+    progressHeader.progress = progress
+    progressHeader.setRequiredStep(requiredStep)
   }
 
   lazy var titleLabel = UILabel.setTargetBold(text: "닉네임을 알려주세요.", target: "닉네임", font: .thtH1B, targetFont: .thtH1B)
@@ -41,21 +42,20 @@ final class NicknameView: TFBaseView {
     self.backgroundColor = DSKitAsset.Color.neutral700.color
 
     addSubviews(
-      progressBar,
+      progressHeader,
       titleLabel,
       nicknameInputField,
       disclosureView,
       nextBtn
     )
 
-    progressBar.snp.makeConstraints {
+    progressHeader.snp.makeConstraints {
       $0.top.equalTo(safeAreaLayoutGuide).offset(12.adjustedH)
       $0.leading.trailing.equalToSuperview().inset(20.adjusted)
-      $0.height.equalTo(4)
     }
 
     titleLabel.snp.makeConstraints {
-      $0.top.equalTo(progressBar.snp.bottom).offset(40.adjustedH)
+      $0.top.equalTo(progressHeader.snp.bottom).offset(40.adjustedH)
       $0.leading.trailing.equalToSuperview().inset(20.adjusted)
     }
 

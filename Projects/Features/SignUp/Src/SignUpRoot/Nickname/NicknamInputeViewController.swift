@@ -13,17 +13,20 @@ final class  NicknameInputViewController: BaseSignUpVC<NicknameInputViewModel>, 
   fileprivate let mainView = NicknameView()
   var stage: Float = 3
   private let progress: CGFloat
+  private let requiredProgressStep: ShortSignUpProgressStep?
 
   init(
     viewModel: NicknameInputViewModel,
-    progress: CGFloat = SignUpProgressStep.nickname
+    progress: CGFloat = SignUpProgressStep.nickname,
+    requiredProgressStep: ShortSignUpProgressStep? = nil
   ) {
     self.progress = progress
+    self.requiredProgressStep = requiredProgressStep
     super.init(viewModel: viewModel)
   }
 
   override func loadView() {
-    mainView.setProgress(progress)
+    mainView.setProgress(progress, requiredStep: requiredProgressStep)
     self.view = mainView
   }
 

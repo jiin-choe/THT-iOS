@@ -18,17 +18,20 @@ import Domain
 final class GenderPickerViewController: BaseSignUpVC<GenderPickerViewModel>, StageProgressable {
   private let mainView = GenderPickerView()
   private let progress: CGFloat
+  private let requiredProgressStep: ShortSignUpProgressStep?
 
   init(
     viewModel: GenderPickerViewModel,
-    progress: CGFloat = SignUpProgressStep.gender
+    progress: CGFloat = SignUpProgressStep.gender,
+    requiredProgressStep: ShortSignUpProgressStep? = nil
   ) {
     self.progress = progress
+    self.requiredProgressStep = requiredProgressStep
     super.init(viewModel: viewModel)
   }
 
   override func loadView() {
-    mainView.setProgress(progress)
+    mainView.setProgress(progress, requiredStep: requiredProgressStep)
     self.view = mainView
   }
 

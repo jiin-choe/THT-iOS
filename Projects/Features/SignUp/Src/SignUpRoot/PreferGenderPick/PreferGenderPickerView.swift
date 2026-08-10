@@ -27,10 +27,11 @@ final class PreferGenderPickerView: TFBaseView {
   )
 
   // 리디자인: 상단 진행바 + 하단 풀폭 CTA
-  private lazy var progressBar = SignUpProgressBar(progress: SignUpProgressStep.preferGender)
+  private lazy var progressHeader = SignUpProgressHeader(progress: SignUpProgressStep.preferGender)
 
-  func setProgress(_ progress: CGFloat) {
-    progressBar.progress = progress
+  func setProgress(_ progress: CGFloat, requiredStep: ShortSignUpProgressStep?) {
+    progressHeader.progress = progress
+    progressHeader.setRequiredStep(requiredStep)
   }
 
   lazy var nextBtn = TFButton(btnTitle: "다음", initialStatus: false)
@@ -39,20 +40,19 @@ final class PreferGenderPickerView: TFBaseView {
     self.backgroundColor = DSKitAsset.Color.neutral700.color
 
     addSubviews(
-      progressBar,
+      progressHeader,
       genderPickerView,
       descriptionView,
       nextBtn
     )
 
-    progressBar.snp.makeConstraints {
+    progressHeader.snp.makeConstraints {
       $0.top.equalTo(safeAreaLayoutGuide).offset(12.adjustedH)
       $0.leading.trailing.equalToSuperview().inset(20.adjusted)
-      $0.height.equalTo(4)
     }
 
     genderPickerView.snp.makeConstraints {
-      $0.top.equalTo(progressBar.snp.bottom).offset(40.adjustedH)
+      $0.top.equalTo(progressHeader.snp.bottom).offset(40.adjustedH)
       $0.leading.trailing.equalToSuperview().inset(20.adjusted)
     }
 

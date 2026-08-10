@@ -68,10 +68,11 @@ final class PhotoInputView: TFBaseView {
   }
 
   // 리디자인: 상단 진행바 + 하단 풀폭 CTA
-  private lazy var progressBar = SignUpProgressBar(progress: SignUpProgressStep.photo)
+  private lazy var progressHeader = SignUpProgressHeader(progress: SignUpProgressStep.photo)
 
-  func setProgress(_ progress: CGFloat) {
-    progressBar.progress = progress
+  func setProgress(_ progress: CGFloat, requiredStep: ShortSignUpProgressStep?) {
+    progressHeader.progress = progress
+    progressHeader.setRequiredStep(requiredStep)
   }
 
   lazy var nextBtn = TFButton(btnTitle: "다음", initialStatus: false)
@@ -93,7 +94,7 @@ final class PhotoInputView: TFBaseView {
     photoCollectionView.backgroundColor = .clear
 
     addSubviews(
-      progressBar,
+      progressHeader,
       titleLabel,
       photoCollectionView,
       descriptionView,
@@ -103,14 +104,13 @@ final class PhotoInputView: TFBaseView {
 
     addSubviews(blurView)
 
-    progressBar.snp.makeConstraints {
+    progressHeader.snp.makeConstraints {
       $0.top.equalTo(safeAreaLayoutGuide).offset(12.adjustedH)
       $0.leading.trailing.equalToSuperview().inset(20.adjusted)
-      $0.height.equalTo(4)
     }
 
     titleLabel.snp.makeConstraints {
-      $0.top.equalTo(progressBar.snp.bottom).offset(40.adjustedH)
+      $0.top.equalTo(progressHeader.snp.bottom).offset(40.adjustedH)
       $0.leading.trailing.equalToSuperview().inset(20.adjusted)
     }
 
