@@ -6,6 +6,7 @@
 //
 
 import UIKit
+import SwiftUI
 
 import Falling
 import FallingInterface
@@ -21,6 +22,18 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     guard let windowScene = (scene as? UIWindowScene) else { return }
 
     let window = UIWindow(windowScene: windowScene)
+
+    if UserDefaults.standard.bool(forKey: "discoveryPreview") {
+      let step = UserDefaults.standard.string(forKey: "discoveryStep") ?? "topic"
+      let preview = DiscoveryFlowPreviewView(
+        startReady: step == "ready",
+        preselected: step == "selected" || step == "ready"
+      )
+      window.rootViewController = UIHostingController(rootView: preview)
+      window.makeKeyAndVisible()
+      self.window = window
+      return
+    }
 
     let appCoordinator = AppRootBuilder().build()
 
