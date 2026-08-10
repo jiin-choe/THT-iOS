@@ -17,9 +17,10 @@ import LikeInterface
 public final class LikeHomeViewController: TFBaseViewController {
   private lazy var mainView = HeartListView()
   private var dataSource: DataSource!
+  private var pendingLikeIndices = Set<Int>()
   private let cellUpdateTrigger = PublishRelay<Like>()
-  private let cellCaptureRelay = PublishRelay<Int>()
   private let cellButtonSubject = PublishSubject<LikeCellButtonAction>()
+  private var didPositionRenewalPreview = false
 
   private let viewModel: LikeHomeViewModel
 
@@ -40,7 +41,10 @@ public final class LikeHomeViewController: TFBaseViewController {
     navigationItem.rightBarButtonItem = noti
   }
 
-  private let deleteAnimationCompleteRelay = PublishRelay<Like>()
+  public override func viewDidAppear(_ animated: Bool) {
+    super.viewDidAppear(animated)
+    positionRenewalPreviewIfNeeded()
+  }
 
   public override func bindViewModel() {
     self.mainView.collectionView.delegate = self
@@ -61,12 +65,12 @@ public final class LikeHomeViewController: TFBaseViewController {
       }
 
     let input = LikeHomeViewModel.Input(
-      trigger: Driver.merge(initialTrigger, refreshControl),
+      initialTrigger: initialTrigger,
+      refreshTrigger: refreshControl,
+      retryTrigger: mainView.retryButton.rx.tap.asDriver(),
       cellButtonAction: cellButtonSubject.asDriverOnErrorJustEmpty(),
       pagingTrigger: pagingTrigger,
-      cellUpdateTrigger: cellUpdateTrigger.asSignal(),
-      deleteAnimationComplete: deleteAnimationCompleteRelay.asDriverOnErrorJustEmpty(),
-      captureReadItem: cellCaptureRelay.asDriverOnErrorJustEmpty()
+      cellUpdateTrigger: cellUpdateTrigger.asSignal()
     )
 
     let output = viewModel.transform(input: input)
@@ -82,19 +86,42 @@ public final class LikeHomeViewController: TFBaseViewController {
     // 레드닷: 1. 액션 존재할때 2. 페이지에서 나갈때
     output.likeList
       .do(onNext: { [weak self] list in
-        self?.mainView.emptyView.isHidden = !list.isEmpty
-        if self?.mainView.refreshControl.isRefreshing == true {
-          self?.mainView.refreshControl.endRefreshing()
-        }
+        self?.mainView.setHasContent(list.isEmpty == false)
       })
       .drive(onNext: { [weak self] list in
         self?.applyItemsToDataSource(list)
       })
       .disposed(by: disposeBag)
 
-    output.reject
-      .drive(with: self) { owner, item in
-        owner.deleteItems(item)
+    output.loadState
+      .drive(with: self) { owner, state in
+        owner.mainView.render(state)
+      }
+      .disposed(by: disposeBag)
+
+    output.isRefreshing
+      .drive(with: self) { owner, isRefreshing in
+        if isRefreshing == false && owner.mainView.refreshControl.isRefreshing {
+          owner.mainView.refreshControl.endRefreshing()
+        }
+      }
+      .disposed(by: disposeBag)
+
+    output.pendingLikeIndices
+      .drive(with: self) { owner, pending in
+        owner.pendingLikeIndices = pending
+        let isDecisionLocked = pending.isEmpty == false
+        let snapshot = owner.dataSource.snapshot()
+        snapshot.itemIdentifiers.forEach { item in
+          guard
+            let indexPath = owner.dataSource.indexPath(for: item),
+            let cell = owner.mainView.collectionView.cellForItem(at: indexPath) as? LikeCVCell
+          else { return }
+          cell.setPending(
+            isDecisionLocked,
+            showsProgress: pending.contains(item.likeIdx)
+          )
+        }
       }
       .disposed(by: disposeBag)
 
@@ -116,8 +143,13 @@ extension LikeHomeViewController {
 
   private func setupDataSource<O: ObserverType>(observer: O, output: LikeHomeViewModel.Output) where O.Element == LikeCellButtonAction {
 
-    let likeCellRegistration = UICollectionView.CellRegistration<LikeCVCell, Like> { cell, indexPath, item in
+    let likeCellRegistration = UICollectionView.CellRegistration<LikeCVCell, Like> { [weak self] cell, indexPath, item in
       cell.bind(observer, like: item)
+      let pending = self?.pendingLikeIndices ?? []
+      cell.setPending(
+        pending.isEmpty == false,
+        showsProgress: pending.contains(item.likeIdx)
+      )
     }
 
     let noticeHeaderRegistration = UICollectionView.SupplementaryRegistration<LikeNoticeHeader>(elementKind: UICollectionView.elementKindSectionHeader) { [weak self] supplementaryView, elementKind, indexPath in
@@ -160,22 +192,6 @@ extension LikeHomeViewController {
     }
   }
 
-  private func deleteItems(_ item: Like) {
-    guard
-      let indexPath = self.dataSource.indexPath(for: item),
-      let cell = self.mainView.collectionView.cellForItem(at: indexPath) as? LikeCVCell
-    else {
-      return
-    }
-    UIView.animate(withDuration: 0.3, delay: 0, options: .curveEaseOut) { [self] in
-      cell.frame = CGRect(
-        origin: .init(x: cell.frame.minX - self.mainView.collectionView.frame.width, y: cell.frame.minY),
-        size: cell.frame.size)
-    } completion: { [weak self] _ in
-      self?.deleteAnimationCompleteRelay.accept(item)
-    }
-  }
-
   private func applyItemsToDataSource(_ items: [LikeTopicSection]) {
     var snapshot = Snapshot()
 
@@ -188,7 +204,27 @@ extension LikeHomeViewController {
       }
     }
 
-    dataSource.apply(snapshot, animatingDifferences: true)
+    dataSource.apply(snapshot, animatingDifferences: true) { [weak self] in
+      self?.positionRenewalPreviewIfNeeded()
+    }
+  }
+
+  private func positionRenewalPreviewIfNeeded() {
+#if DEBUG
+    guard UserDefaults.standard.bool(forKey: "renewalPreview") else { return }
+    guard didPositionRenewalPreview == false else { return }
+    guard dataSource?.snapshot().numberOfItems ?? 0 > 0 else { return }
+
+    didPositionRenewalPreview = true
+    DispatchQueue.main.async { [weak self] in
+      guard let self else { return }
+      self.mainView.collectionView.layoutIfNeeded()
+      self.mainView.collectionView.setContentOffset(
+        CGPoint(x: 0, y: -self.mainView.collectionView.adjustedContentInset.top),
+        animated: false
+      )
+    }
+#endif
   }
 }
 
@@ -200,18 +236,17 @@ extension LikeHomeViewController: UICollectionViewDelegateFlowLayout {
 
   public func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
     guard let item = dataSource.itemIdentifier(for: indexPath) else { return }
+    guard pendingLikeIndices.isEmpty else { return }
     cellButtonSubject.onNext(.profile(item))
   }
 
   public func collectionView(_ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout, referenceSizeForHeaderInSection section: Int) -> CGSize {
     section == 0
-    ? CGSize(width: collectionView.frame.width, height: 132)
+    ? CGSize(
+      width: collectionView.frame.width,
+      height: UIApplication.shared.preferredContentSizeCategory.isAccessibilityCategory ? 260 : 176
+    )
     : CGSize(width: collectionView.frame.width, height: 44)
   }
 
-//  public func collectionView(_ collectionView: UICollectionView, did cell: UICollectionViewCell, forItemAt indexPath: IndexPath) {
-//
-//    guard let item = self.dataSource.itemIdentifier(for: indexPath) else { return }
-//    cellCaptureRelay.accept(item.likeIdx)
-//  }
 }

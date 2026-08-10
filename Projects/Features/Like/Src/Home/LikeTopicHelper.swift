@@ -21,6 +21,9 @@ public struct LikeHelper {
       if sections[item.key] == nil {
         keys.append(item.key)
       }
+      guard sections[item.key, default: []].contains(where: { $0.likeIdx == item.likeIdx }) == false else {
+        return
+      }
       sections[item.key, default: []].append(item)
     }
 

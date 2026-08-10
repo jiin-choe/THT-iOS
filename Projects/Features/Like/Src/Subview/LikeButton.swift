@@ -16,12 +16,15 @@ extension UIButton {
     config.cornerStyle = .capsule
 
     var titleAttribute = AttributedString(type.appearance.title)
-    titleAttribute.font = UIFont.thtSubTitle2M
+    titleAttribute.font = UIFontMetrics(forTextStyle: .headline).scaledFont(
+      for: UIFont.thtSubTitle2M
+    )
     titleAttribute.foregroundColor = type.appearance.titleColor
     config.baseBackgroundColor = type.appearance.backgroundColor
     config.attributedTitle = titleAttribute
 
     button.configuration = config
+    button.titleLabel?.adjustsFontForContentSizeCategory = true
 
     return button
   }

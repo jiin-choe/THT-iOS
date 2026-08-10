@@ -15,7 +15,8 @@ final class LikeTitleHeader: TFCollectionReusableView {
   override func makeUI() {
     self.addSubview(titleLabel)
 
-    titleLabel.font = .thtP1M
+    titleLabel.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: .thtP1M)
+    titleLabel.adjustsFontForContentSizeCategory = true
     titleLabel.textColor = DSKitAsset.Color.neutral300.color
 
     titleLabel.snp.makeConstraints {

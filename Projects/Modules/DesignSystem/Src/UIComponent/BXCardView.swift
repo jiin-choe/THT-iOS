@@ -37,7 +37,7 @@ public class BXCardView: TFBaseView {
 
   private lazy var titleLabel: UILabel = {
     let label = UILabel()
-    label.numberOfLines = 1
+    label.numberOfLines = 0
     label.font = UIFont.thtH4Sb
     label.textAlignment = .center
     label.text = title
@@ -47,7 +47,7 @@ public class BXCardView: TFBaseView {
 
   private lazy var subTitleLabel: UILabel = {
     let label = UILabel()
-    label.numberOfLines = 1
+    label.numberOfLines = 0
     label.textAlignment = .center
     label.font = UIFont.thtP1R
     label.text = subTitle
@@ -77,4 +77,3 @@ public class BXCardView: TFBaseView {
     }
   }
 }
-

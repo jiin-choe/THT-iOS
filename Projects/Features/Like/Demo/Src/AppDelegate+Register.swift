@@ -29,7 +29,12 @@ extension AppDelegate {
     container.register(
       interface: LikeUseCaseInterface.self,
       implement: {
-        LikeUseCase(
+        if UserDefaults.standard.bool(forKey: "renewalPreview") {
+          return LikeRenewalPreviewUseCase(
+            step: UserDefaults.standard.string(forKey: "renewalStep") ?? "list"
+          )
+        }
+        return LikeUseCase(
           repository: LikeRepository(provider.environment)
         )
       }

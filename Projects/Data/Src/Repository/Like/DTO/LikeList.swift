@@ -19,8 +19,8 @@ extension LikeListinfo {
       LikeListinfo(
         likeList: self.likeList.map { $0.toDomain() },
         size: self.size,
-        lastFallingTopicIdx: self.lastFallingTopicIdx ?? 0,
-        lastLikeIdx: self.lastLikeIdx ?? 0
+        lastFallingTopicIdx: self.lastFallingTopicIdx,
+        lastLikeIdx: self.lastLikeIdx
       )
     }
   }

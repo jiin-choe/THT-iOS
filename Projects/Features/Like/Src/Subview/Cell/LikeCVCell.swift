@@ -18,19 +18,27 @@ final class LikeCVCell: TFBaseCollectionViewCell {
     let imageView = UIImageView()
     imageView.layer.cornerRadius = 10
     imageView.clipsToBounds = true
-    imageView.contentMode = .scaleAspectFill
-    imageView.backgroundColor = DSKitAsset.Color.primary300.color
+    imageView.contentMode = .scaleAspectFit
+    imageView.backgroundColor = DSKitAsset.Color.neutral500.color
+    imageView.tintColor = DSKitAsset.Color.neutral300.color
+    imageView.image = UIImage(systemName: "person.crop.square.fill")
     return imageView
   }()
 
+  private lazy var photoGuard = PrivateViewPhotoGuard(
+    imageView: profileImageView,
+    style: .compact
+  )
+
   private let nickNameLabel: UILabel = {
     let label = UILabel()
-    label.font = UIFont.thtSubTitle2M
+    label.font = UIFontMetrics(forTextStyle: .headline).scaledFont(for: UIFont.thtSubTitle2M)
+    label.adjustsFontForContentSizeCategory = true
     label.numberOfLines = 1
     label.textColor = DSKitAsset.Color.neutral50.color
     return label
   }()
-	
+
   private lazy var locationIconImageView: UIImageView = {
     let imageView = UIImageView()
     imageView.image = DSKitAsset.Image.Icons.pinSmall.image.withTintColor(DSKitAsset.Color.neutral400.color, renderingMode: .alwaysOriginal)
@@ -40,7 +48,8 @@ final class LikeCVCell: TFBaseCollectionViewCell {
 
   private let locationLabel: UILabel = {
     let label = UILabel()
-    label.font = UIFont.thtP2R
+    label.font = UIFontMetrics(forTextStyle: .subheadline).scaledFont(for: UIFont.thtP2R)
+    label.adjustsFontForContentSizeCategory = true
     label.numberOfLines = 1
     label.textColor = DSKitAsset.Color.neutral400.color
 
@@ -49,7 +58,8 @@ final class LikeCVCell: TFBaseCollectionViewCell {
 
   private let topicLabel: UILabel = {
     let label = UILabel()
-    label.font = UIFont.thtCaption1R
+    label.font = UIFontMetrics(forTextStyle: .caption1).scaledFont(for: UIFont.thtCaption1R)
+    label.adjustsFontForContentSizeCategory = true
     label.numberOfLines = 1
     label.textColor = DSKitAsset.Color.neutral300.color
     return label
@@ -67,6 +77,10 @@ final class LikeCVCell: TFBaseCollectionViewCell {
     return stackView
   }()
 
+  private var usesAccessibilityLayout: Bool {
+    traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+  }
+
   private let newArriavalView: UIView = {
     let view = UIView()
     view.backgroundColor = DSKitAsset.Color.error.color
@@ -75,47 +89,49 @@ final class LikeCVCell: TFBaseCollectionViewCell {
     return view
   }()
 
+  private let activityIndicator: UIActivityIndicatorView = {
+    let indicator = UIActivityIndicatorView(style: .medium)
+    indicator.color = DSKitAsset.Color.primary500.color
+    indicator.hidesWhenStopped = true
+    return indicator
+  }()
+
 
   override func makeUI() {
+		_ = photoGuard
 		self.backgroundView = UIView().then {
 			$0.backgroundColor = DSKitAsset.Color.neutral700.color
 		}
-		
+
     self.contentView.backgroundColor = DSKitAsset.Color.neutral600.color
     self.contentView.layer.cornerRadius = 12
 
 		contentView.addSubviews(
-			profileImageView, 
+			profileImageView,
 			nickNameLabel,
 			locationIconImageView,
 			locationLabel,
       topicLabel,
 			newArriavalView,
-			stackView
+			stackView,
+      activityIndicator
 		)
 
     stackView.addArrangedSubview(nextTimeButton)
     stackView.addArrangedSubview(chatButton)
 
-    profileImageView.snp.makeConstraints {
-      $0.width.equalTo((UIScreen.main.bounds.width - 14 * 2) * 84 / 358)
-      $0.top.bottom.equalToSuperview().inset(12)
-      $0.leading.equalToSuperview().offset(12)
+    [nextTimeButton, chatButton].forEach {
+      $0.titleLabel?.numberOfLines = 2
+      $0.titleLabel?.textAlignment = .center
+      $0.titleLabel?.lineBreakMode = .byWordWrapping
     }
 
-    nickNameLabel.snp.makeConstraints {
-      $0.top.equalTo(profileImageView)
-      $0.leading.equalTo(profileImageView.snp.trailing).offset(14)
-    }
-		
-    locationIconImageView.snp.makeConstraints {
-      $0.leading.equalTo(nickNameLabel)
-      $0.top.equalTo(nickNameLabel.snp.bottom).offset(3)
-    }
-		
+    updateResponsiveLayout()
+
     locationLabel.snp.makeConstraints {
       $0.centerY.equalTo(locationIconImageView)
       $0.leading.equalTo(locationIconImageView.snp.trailing)
+      $0.trailing.lessThanOrEqualToSuperview().inset(12)
     }
 
     topicLabel.snp.makeConstraints {
@@ -124,33 +140,73 @@ final class LikeCVCell: TFBaseCollectionViewCell {
       $0.trailing.equalToSuperview().inset(12)
     }
 
-    stackView.snp.makeConstraints {
+    newArriavalView.snp.makeConstraints {
+      $0.top.equalTo(profileImageView)
+      $0.trailing.equalToSuperview().inset(12)
+      $0.size.equalTo(6)
+    }
+
+    activityIndicator.snp.makeConstraints {
+      $0.center.equalTo(stackView)
+    }
+
+    registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) {
+      (cell: Self, _: UITraitCollection) in
+      cell.updateResponsiveLayout()
+    }
+  }
+
+  private func updateResponsiveLayout() {
+    stackView.axis = usesAccessibilityLayout ? .vertical : .horizontal
+    stackView.spacing = usesAccessibilityLayout ? 8 : 16
+
+    profileImageView.snp.remakeConstraints {
+      $0.width.equalTo((UIScreen.main.bounds.width - 14 * 2) * 84 / 358)
+      $0.top.leading.equalToSuperview().inset(12)
+      if usesAccessibilityLayout {
+        $0.height.equalTo(132)
+      } else {
+        $0.bottom.equalToSuperview().inset(12)
+      }
+    }
+
+    nickNameLabel.snp.remakeConstraints {
+      $0.top.equalTo(profileImageView)
+      $0.leading.equalTo(profileImageView.snp.trailing).offset(14)
+      $0.trailing.lessThanOrEqualToSuperview().inset(24)
+    }
+
+    locationIconImageView.snp.remakeConstraints {
+      $0.leading.equalTo(nickNameLabel)
+      $0.top.equalTo(nickNameLabel.snp.bottom).offset(3)
+    }
+
+    stackView.snp.remakeConstraints {
       $0.top.equalTo(topicLabel.snp.bottom).offset(10)
       $0.leading.equalTo(nickNameLabel)
       $0.trailing.equalToSuperview().offset(-12)
-      $0.height.equalTo((UIScreen.main.bounds.width - 14 * 2) * 33 / 358)
+      let height = usesAccessibilityLayout
+        ? CGFloat(132)
+        : (UIScreen.main.bounds.width - 14 * 2) * 33 / 358
+      $0.height.equalTo(height)
       $0.bottom.equalToSuperview().offset(-12)
-    }
-
-    newArriavalView.snp.makeConstraints {
-      $0.top.equalTo(profileImageView)
-      $0.leading.equalTo(nickNameLabel.snp.trailing)
-      $0.trailing.equalToSuperview().inset(12)
-      $0.size.equalTo(6)
     }
   }
 
   override func prepareForReuse() {
-    profileImageView.image = nil
+    profileImageView.image = UIImage(systemName: "person.crop.square.fill")
     nickNameLabel.text = nil
     locationLabel.text = nil
     topicLabel.text = nil
     profileImageView.accessibilityLabel = nil
+    photoGuard.reset()
+    setPending(false, showsProgress: false)
     super.prepareForReuse()
   }
 
   func bind<O>(_ observer: O, like: Like) where O: ObserverType, O.Element == ( LikeCellButtonAction) {
 //    profileImageView.kf.setImage(with: URL(string: like.profileURL)!)
+    photoGuard.reset()
     nickNameLabel.text = like.username
     locationLabel.text = like.address
     topicLabel.text = like.topic.isEmpty ? "받은 좋아요" : "주제: \(like.topic)"
@@ -178,5 +234,20 @@ final class LikeCVCell: TFBaseCollectionViewCell {
       .bind(to: observer)
       .disposed(by: disposeBag)
 
+  }
+
+  func setPending(_ isLocked: Bool, showsProgress: Bool) {
+    chatButton.isEnabled = !isLocked
+    nextTimeButton.isEnabled = !isLocked
+    profileImageView.isUserInteractionEnabled = !isLocked
+    stackView.alpha = isLocked ? 0.28 : 1
+    accessibilityValue = showsProgress
+      ? "처리 중"
+      : (isLocked ? "다른 요청 처리 중" : nil)
+    if showsProgress {
+      activityIndicator.startAnimating()
+    } else {
+      activityIndicator.stopAnimating()
+    }
   }
 }

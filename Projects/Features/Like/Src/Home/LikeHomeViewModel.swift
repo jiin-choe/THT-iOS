@@ -41,67 +41,155 @@ public enum LikeCellButtonAction {
   case profile(Like)
 }
 
-extension LikeHomeViewModel {
-  typealias CursorInfo = (topicIndex: Int?, likeIndex: Int?)
+public enum LikeListLoadState: Equatable {
+  case idle
+  case loading
+  case loaded
+  case error(String)
+}
 
+extension LikeHomeViewModel {
   public struct Input {
-    let trigger: Driver<Void>
+    let initialTrigger: Driver<Void>
+    let refreshTrigger: Driver<Void>
+    let retryTrigger: Driver<Void>
     let cellButtonAction: Driver<LikeCellButtonAction>
     let pagingTrigger: Driver<Void>
     let cellUpdateTrigger: Signal<Like>
-    let deleteAnimationComplete: Driver<Like>
-    let captureReadItem: Driver<Int>
   }
 
   public struct Output {
     let likeList: Driver<[LikeTopicSection]>
-    let reject: Driver<Like>
     let headerLabel: Driver<(String, String)>
     let isBlurHidden: Signal<Bool>
     let toast: Signal<String>
+    let loadState: Driver<LikeListLoadState>
+    let isRefreshing: Driver<Bool>
+    let pendingLikeIndices: Driver<Set<Int>>
   }
 
   public func transform(input: Input) -> Output {
-    let currentCursor = BehaviorRelay<CursorInfo>(value: CursorInfo(nil, nil))
+    let currentCursor = BehaviorRelay<LikeListCursor?>(value: nil)
+    let hasNextPage = BehaviorRelay<Bool>(value: true)
     let snapshot = BehaviorRelay<[LikeTopicSection]>(value: [])
     let userAction = PublishSubject<LikeHomeAction>()
     let isBlurHidden = PublishRelay<Bool>()
-    let rejectTrigger = PublishRelay<Like>()
     let toastTrigger = PublishRelay<String>()
-    let chatTrigger = PublishRelay<Like>()
-
-    let deleteItem = PublishSubject<Like>()
+    let loadState = BehaviorRelay<LikeListLoadState>(value: .idle)
+    let isRefreshing = BehaviorRelay<Bool>(value: false)
+    let pendingLikeIndices = BehaviorRelay<Set<Int>>(value: [])
     let changeItem = PublishSubject<Like>()
+    let pageSize = 30
+    var isListRequestInFlight = false
 
-    input.trigger
-      .asObservable()
-      .withLatestFrom(currentCursor)
-      .withUnretained(self)
-      .flatMapLatest { owner, cursor in
-        owner.likeUseCase.fetchList(size: 100, lastTopicIndex: cursor.topicIndex, lastLikeIndex: cursor.likeIndex)
-          .asObservable()
+    func finishPending(_ like: Like) {
+      var pending = pendingLikeIndices.value
+      pending.remove(like.likeIdx)
+      pendingLikeIndices.accept(pending)
+    }
+
+    func beginPending(_ like: Like) -> Bool {
+      var pending = pendingLikeIndices.value
+      guard pending.isEmpty else { return false }
+      pending.insert(like.likeIdx)
+      pendingLikeIndices.accept(pending)
+      return true
+    }
+
+    func removeFromSnapshot(_ like: Like) {
+      let updated = snapshot.value.compactMap { section -> LikeTopicSection? in
+        let items = section.1.filter { $0.likeIdx != like.likeIdx }
+        return items.isEmpty ? nil : (section.key, items)
       }
-      .subscribe(with: self) { owner, info in
+      snapshot.accept(updated)
+      loadState.accept(.loaded)
+    }
+
+    func loadFirstPage(isUserRefresh: Bool) {
+      guard isListRequestInFlight == false else {
+        if isUserRefresh { isRefreshing.accept(false) }
+        return
+      }
+
+      isListRequestInFlight = true
+      if isUserRefresh {
+        isRefreshing.accept(true)
+      } else if snapshot.value.isEmpty {
+        loadState.accept(.loading)
+      }
+
+      likeUseCase.fetchList(
+        size: pageSize,
+        lastTopicIndex: nil,
+        lastLikeIndex: nil
+      )
+      .observe(on: MainScheduler.instance)
+      .subscribe { [weak self] info in
+        isListRequestInFlight = false
+        isRefreshing.accept(false)
         let topics = LikeHelper.preprocess(info.likeList)
         snapshot.accept(topics)
-        currentCursor.accept(CursorInfo(info.lastFallingTopicIdx, info.lastLikeIdx))
-        owner.trackIncomingLikeListLoaded(topics)
+        currentCursor.accept(info.nextCursor)
+        hasNextPage.accept(info.nextCursor != nil && info.likeList.isEmpty == false)
+        loadState.accept(.loaded)
+        self?.trackIncomingLikeListLoaded(topics)
+      } onFailure: { _ in
+        isListRequestInFlight = false
+        isRefreshing.accept(false)
+        let message = "좋아요 목록을 불러오지 못했어요."
+        if snapshot.value.isEmpty {
+          loadState.accept(.error(message))
+        } else {
+          toastTrigger.accept("새로고침하지 못했어요. 기존 목록을 유지합니다.")
+        }
       }
+      .disposed(by: disposeBag)
+    }
+
+    input.initialTrigger
+      .drive(onNext: { loadFirstPage(isUserRefresh: false) })
+      .disposed(by: disposeBag)
+
+    input.refreshTrigger
+      .drive(onNext: { loadFirstPage(isUserRefresh: true) })
+      .disposed(by: disposeBag)
+
+    input.retryTrigger
+      .drive(onNext: { loadFirstPage(isUserRefresh: false) })
       .disposed(by: disposeBag)
 
     input.pagingTrigger
-      .asObservable()
-      .withLatestFrom(currentCursor)
-      .withUnretained(self)
-      .flatMapLatest { owner, cursor in
-        owner.likeUseCase.fetchList(size: 30, lastTopicIndex: cursor.topicIndex, lastLikeIndex: cursor.likeIndex)
-          .asObservable()
-      }
-      .subscribe(with: self, onNext: { owner, info in
-        currentCursor.accept(CursorInfo(info.lastFallingTopicIdx, info.lastLikeIdx))
-        let topics = LikeHelper.preprocess(initial: snapshot.value, info.likeList)
-        snapshot.accept(topics)
-        owner.trackIncomingLikeListLoaded(topics)
+      .drive(onNext: { [weak self] in
+        guard
+          let self,
+          isListRequestInFlight == false,
+          hasNextPage.value,
+          let cursor = currentCursor.value
+        else { return }
+
+        isListRequestInFlight = true
+        self.likeUseCase.fetchList(
+          size: pageSize,
+          lastTopicIndex: cursor.fallingTopicIndex,
+          lastLikeIndex: cursor.likeIndex
+        )
+        .observe(on: MainScheduler.instance)
+        .subscribe { [weak self] info in
+          isListRequestInFlight = false
+          let previousCount = snapshot.value.reduce(0) { $0 + $1.1.count }
+          let topics = LikeHelper.preprocess(initial: snapshot.value, info.likeList)
+          let nextCount = topics.reduce(0) { $0 + $1.1.count }
+          let nextCursor = info.nextCursor
+          let madeProgress = nextCount > previousCount && nextCursor != cursor
+          snapshot.accept(topics)
+          currentCursor.accept(nextCursor)
+          hasNextPage.accept(nextCursor != nil && madeProgress)
+          self?.trackIncomingLikeListLoaded(topics)
+        } onFailure: { _ in
+          isListRequestInFlight = false
+          toastTrigger.accept("더 불러오지 못했어요. 아래로 내려 다시 시도해주세요.")
+        }
+        .disposed(by: self.disposeBag)
       })
       .disposed(by: disposeBag)
 
@@ -132,8 +220,8 @@ extension LikeHomeViewModel {
             isBlurHidden.accept(true)
             switch profileAction {
             case .cancel: break
-            case let .chat(id):
-              userAction.onNext(.chat(id))
+            case let .chat(like):
+              userAction.onNext(.chat(like))
             case let .remove(like):
               userAction.onNext(.remove(like))
             case let .toast(message):
@@ -141,87 +229,59 @@ extension LikeHomeViewModel {
             }
           }
         case let .chat(like):
-          owner.analytics.track(
-            .incomingLikeAccepted(
-              userID: like.userUUID,
-              topicID: String(like.dailyFallingIdx),
-              source: "like_tab"
-            )
-          )
-          deleteItem.onNext(like)
-          chatTrigger.accept(like)
+          guard beginPending(like) else { return }
+          owner.likeUseCase.like(id: like.userUUID, topicID: "\(like.dailyFallingIdx)")
+            .observe(on: MainScheduler.instance)
+            .subscribe { [weak owner] matching in
+              guard
+                matching.isMatching,
+                let chatRoomIndex = matching.chatRoomIdx,
+                chatRoomIndex > 0
+              else {
+                finishPending(like)
+                toastTrigger.accept("매칭 정보를 확인하지 못했어요. 목록을 유지합니다.")
+                return
+              }
+              removeFromSnapshot(like)
+              finishPending(like)
+              owner?.analytics.track(
+                .incomingLikeAccepted(
+                  userID: like.userUUID,
+                  topicID: String(like.dailyFallingIdx),
+                  source: "like_tab"
+                )
+              )
+              owner?.onChatRoom?(String(chatRoomIndex))
+            } onFailure: { _ in
+              finishPending(like)
+              toastTrigger.accept("좋아요를 수락하지 못했어요. 목록을 유지합니다.")
+            }
+            .disposed(by: owner.disposeBag)
         case let .remove(like):
-          rejectTrigger.accept(like)
+          guard beginPending(like) else { return }
+          owner.likeUseCase.reject(index: like.likeIdx)
+            .observe(on: MainScheduler.instance)
+            .subscribe { [weak owner] in
+              removeFromSnapshot(like)
+              finishPending(like)
+              owner?.analytics.track(
+                .incomingLikeRejected(
+                  userID: like.userUUID,
+                  topicID: String(like.dailyFallingIdx),
+                  source: "like_tab"
+                )
+              )
+            } onFailure: { _ in
+              finishPending(like)
+              toastTrigger.accept("관심 없음을 저장하지 못했어요. 목록을 유지합니다.")
+            }
+            .disposed(by: owner.disposeBag)
         case let .toast(message):
           toastTrigger.accept(message)
         }
       })
       .disposed(by: disposeBag)
 
-    chatTrigger
-      .withUnretained(self)
-      .flatMapLatest { owner, like in
-        owner.likeUseCase.like(id: like.userUUID, topicID: "\(like.dailyFallingIdx)")
-          .asObservable()
-          .map {
-            guard $0.isMatching, let chatIdx = $0.chatRoomIdx else {
-              throw LikeError.invalid
-            }
-            return String(chatIdx)
-          }
-          .catch { _ in
-            toastTrigger.accept("채팅방을 열지 못했어요. 잠시 후 다시 시도해주세요.")
-            return .empty()
-          }
-      }.subscribe(with: self) { owner, chatIdx in
-        owner.onChatRoom?(chatIdx)
-      }.disposed(by: disposeBag)
-
-    input.deleteAnimationComplete
-      .flatMap({ [weak self] like -> Driver<Like> in
-        guard let self else { return .empty() }
-        return self.likeUseCase.reject(index: like.likeIdx)
-          .map { _ in like }
-          .do(onSuccess: { [weak self] like in
-            self?.analytics.track(
-              .incomingLikeRejected(
-                userID: like.userUUID,
-                topicID: String(like.dailyFallingIdx),
-                source: "like_tab"
-              )
-            )
-          })
-          .asDriver { error in
-            return .empty()
-          }
-      })
-      .drive(deleteItem)
-      .disposed(by: disposeBag)
-
-    deleteItem
-      .withLatestFrom(snapshot) { item, snapshot in
-        let section: LikeTopicSection? = snapshot.first(where: { (key, _) in
-          key == item.key
-        }) ?? nil
-        guard var (_, items) = section else { return snapshot }
-        items.removeAll { $0.identifier == item.identifier }
-
-        let index = snapshot.firstIndex { (key, _) in
-          key == item.key
-        }
-        guard let index else { return snapshot }
-
-        var mutable = snapshot
-        mutable[index] = (item.key, items)
-
-        return mutable
-      }
-      .asDriverOnErrorJustEmpty()
-      .drive(snapshot)
-      .disposed(by: disposeBag)
-
-    // TODO: willAppear 때 Local에 있던 index가져와서 업데이트
-    // TODO: local에 index 저장
     changeItem.map(\.likeIdx)
       .bind(with: self) { owner, id in
         owner.likeUseCase.save(id: id)
@@ -237,10 +297,12 @@ extension LikeHomeViewModel {
 
     return Output(
       likeList: snapshot.asDriver(),
-      reject: rejectTrigger.asDriverOnErrorJustEmpty(),
       headerLabel: headerLabel,
       isBlurHidden: isBlurHidden.asSignal(),
-      toast: toastTrigger.asSignal()
+      toast: toastTrigger.asSignal(),
+      loadState: loadState.asDriver(),
+      isRefreshing: isRefreshing.asDriver(),
+      pendingLikeIndices: pendingLikeIndices.asDriver()
     )
   }
 }
@@ -257,8 +319,8 @@ private extension LikeHomeViewModel {
 
 public enum LikeHomeAction {
   case toast(String)
-  case remove(Like) // API
-  case chat(Like) // API
+  case remove(Like)
+  case chat(Like)
   case profile(Like)
 }
 

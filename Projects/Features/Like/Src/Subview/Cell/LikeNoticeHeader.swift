@@ -14,11 +14,14 @@ final class LikeNoticeHeader: TFBaseCollectionReusableView {
   
   let headerLabel: UILabel = {
     let label = UILabel()
-    label.font = .thtSubTitle1Sb
+    label.font = UIFontMetrics(forTextStyle: .headline).scaledFont(for: .thtSubTitle1Sb)
+    label.adjustsFontForContentSizeCategory = true
     label.backgroundColor = DSKitAsset.Color.neutral900.color
     label.textAlignment = .center
     label.textColor = DSKitAsset.Color.neutral50.color
     label.text = "무디 100명이 나를 좋아해요 :)"
+    label.numberOfLines = 0
+    label.lineBreakMode = .byWordWrapping
     label.layer.cornerRadius = 12
     label.clipsToBounds = true
     return label
@@ -27,16 +30,18 @@ final class LikeNoticeHeader: TFBaseCollectionReusableView {
   let titleLabel: UILabel = {
     let label = UILabel()
     label.textColor = DSKitAsset.Color.neutral300.color
-    label.font = UIFont.thtP1M
+    label.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: UIFont.thtP1M)
+    label.adjustsFontForContentSizeCategory = true
     return label
   }()
 
   private let guideLabel: UILabel = {
     let label = UILabel()
-    label.text = "오늘의 주제에서 먼저 관심을 보낸 무디예요. 프로필을 열어보고 대화를 이어가세요."
+    label.text = "먼저 관심을 보낸 무디예요.\n프로필을 확인해보세요."
     label.textColor = DSKitAsset.Color.neutral400.color
-    label.font = UIFont.thtP2R
-    label.numberOfLines = 2
+    label.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(for: UIFont.thtP2R)
+    label.adjustsFontForContentSizeCategory = true
+    label.numberOfLines = 0
     return label
   }()
 
@@ -47,7 +52,7 @@ final class LikeNoticeHeader: TFBaseCollectionReusableView {
     headerLabel.snp.makeConstraints {
       $0.leading.trailing.equalToSuperview().inset(Metric.horizontalPadding)
       $0.top.equalToSuperview().offset(10)
-      $0.height.equalTo(42)
+      $0.height.greaterThanOrEqualTo(42)
     }
 
     titleLabel.snp.makeConstraints {
