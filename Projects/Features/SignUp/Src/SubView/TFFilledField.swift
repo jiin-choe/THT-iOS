@@ -157,9 +157,11 @@ public final class TFFilledField: UIControl {
       $0.bottom.equalToSuperview()
     }
     counterLabel.setContentHuggingPriority(.required, for: .horizontal)
+    counterLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
     counterLabel.snp.makeConstraints {
       $0.centerY.equalTo(descriptionLabel)
       $0.trailing.equalToSuperview()
+      $0.width.greaterThanOrEqualTo(36)
       $0.leading.greaterThanOrEqualTo(descriptionLabel.snp.trailing).offset(8)
     }
   }

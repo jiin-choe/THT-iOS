@@ -9,6 +9,10 @@ import UIKit
 
 import DSKit
 
+enum SignupNicknameDisclosureCopy {
+  static let message = "다른 회원에게 프로필과 대화에서 보이는 이름이에요. 나중에 설정에서 변경할 수 있어요."
+}
+
 final class NicknameView: TFBaseView {
 
   // 리디자인: 상단 진행바 (현재 가입 경로의 진행 정도 표시)
@@ -23,8 +27,11 @@ final class NicknameView: TFBaseView {
   // 리디자인: 밑줄 인풋 → 채워진(filled) 라운드 인풋
   lazy var nicknameInputField = TFFilledField(
     placeholder: "닉네임",
-    description: "폴링에서 활동할 자유로운 호칭을 설정해주세요",
     maxLength: 12
+  )
+
+  private lazy var disclosureView = TFMultiLineDescriptionView(
+    description: SignupNicknameDisclosureCopy.message
   )
 
   // 리디자인: 구석의 작은 화살표 → 하단 고정 풀폭 CTA
@@ -37,6 +44,7 @@ final class NicknameView: TFBaseView {
       progressBar,
       titleLabel,
       nicknameInputField,
+      disclosureView,
       nextBtn
     )
 
@@ -54,6 +62,12 @@ final class NicknameView: TFBaseView {
     nicknameInputField.snp.makeConstraints {
       $0.top.equalTo(titleLabel.snp.bottom).offset(40.adjustedH)
       $0.leading.trailing.equalTo(titleLabel)
+    }
+
+    disclosureView.snp.makeConstraints {
+      $0.top.equalTo(nicknameInputField.snp.bottom).offset(12.adjustedH)
+      $0.leading.trailing.equalTo(titleLabel)
+      $0.bottom.lessThanOrEqualTo(nextBtn.snp.top).offset(-16.adjustedH)
     }
 
     nextBtn.snp.makeConstraints {

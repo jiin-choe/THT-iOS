@@ -86,6 +86,17 @@ final class SignUpFlowModeTest: XCTestCase {
     XCTAssertFalse(message.contains("마케팅"))
   }
 
+  func testNicknameDisclosureExplainsPublicScopeAndLaterEditing() {
+    let message = SignupNicknameDisclosureCopy.message
+
+    XCTAssertTrue(message.contains("다른 회원"))
+    XCTAssertTrue(message.contains("프로필"))
+    XCTAssertTrue(message.contains("대화"))
+    XCTAssertTrue(message.contains("나중에 설정에서 변경"))
+    XCTAssertFalse(message.contains("매칭률"))
+    XCTAssertFalse(message.contains("소울메이트"))
+  }
+
   private func makeEvidence(
     marketingDecision: SignUpAgreementEvidence.Decision
   ) -> [SignUpAgreementEvidence] {
