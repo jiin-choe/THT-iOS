@@ -2,6 +2,8 @@ import DSKit
 import SwiftUI
 
 struct DiscoveryFlowPreviewView: SwiftUI.View {
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
   private struct Topic: Identifiable, Equatable {
     let id: String
     let title: String
@@ -18,6 +20,9 @@ struct DiscoveryFlowPreviewView: SwiftUI.View {
 
   @State private var selectedTopic: Topic?
   @State private var isReady: Bool
+  @State private var isShowingMatches: Bool
+  @State private var currentProfileIndex = 0
+  @State private var showsSafetyNotice = false
 
   private let accent = Color(asset: DSKitAsset.Color.primary500)
   private let background = Color(asset: DSKitAsset.Color.neutral700)
@@ -25,14 +30,17 @@ struct DiscoveryFlowPreviewView: SwiftUI.View {
   private let primaryText = Color(asset: DSKitAsset.Color.neutral50)
   private let secondaryText = Color(asset: DSKitAsset.Color.neutral300)
 
-  init(startReady: Bool, preselected: Bool) {
+  init(startReady: Bool, startMatches: Bool, preselected: Bool) {
     _isReady = State(initialValue: startReady)
+    _isShowingMatches = State(initialValue: startMatches)
     _selectedTopic = State(initialValue: preselected ? topics[0] : nil)
   }
 
   var body: some SwiftUI.View {
     Group {
-      if isReady {
+      if isShowingMatches {
+        matchesView
+      } else if isReady {
         readyView
       } else {
         topicView
@@ -163,13 +171,196 @@ struct DiscoveryFlowPreviewView: SwiftUI.View {
     }
     .safeAreaInset(edge: .bottom) {
       Button("첫 추천 보기") {
-        // The preview intentionally stops before creating a real match session.
+        withAnimation(.easeOut(duration: 0.24)) {
+          isShowingMatches = true
+        }
       }
       .buttonStyle(PrimaryPreviewButtonStyle(accent: accent, foreground: background))
       .padding(.horizontal, 20)
       .padding(.vertical, 12)
       .background(background)
       .accessibilityHint("미리보기에서는 실제 추천 요청을 보내지 않습니다")
+    }
+  }
+
+  private var matchesView: some SwiftUI.View {
+    VStack(spacing: 0) {
+      Group {
+        if dynamicTypeSize.isAccessibilitySize {
+          VStack(alignment: .leading, spacing: 8) {
+            matchHeaderText
+            Text("\(currentProfileIndex + 1) / 5")
+              .font(.headline)
+              .foregroundStyle(accent)
+          }
+        } else {
+          HStack {
+            matchHeaderText
+            Spacer()
+            Text("\(currentProfileIndex + 1) / 5")
+              .font(.headline)
+              .foregroundStyle(accent)
+          }
+        }
+      }
+      .padding(.horizontal, 20)
+      .padding(.vertical, 14)
+
+      ScrollView(showsIndicators: false) {
+        VStack(alignment: .leading, spacing: 16) {
+          VStack(spacing: 0) {
+            previewProfileImage
+              .resizable()
+              .scaledToFit()
+              .frame(maxWidth: .infinity)
+              .frame(height: 360)
+              .padding(24)
+              .background(background)
+              .accessibilityLabel("합성 미리보기 캐릭터 이미지")
+
+            VStack(alignment: .leading, spacing: 10) {
+              HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 4) {
+                  Text("합성 미리보기 프로필 \(previewProfileLetter)")
+                    .font(.title3.bold())
+                    .foregroundStyle(primaryText)
+                  Text("서울 서부 · 활동 범위 예시")
+                    .font(.subheadline)
+                    .foregroundStyle(secondaryText)
+                }
+
+                Spacer()
+
+                Button {
+                  showsSafetyNotice = true
+                } label: {
+                  Image(systemName: "ellipsis")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(primaryText)
+                    .frame(width: 48, height: 48)
+                }
+                .accessibilityLabel("안전 메뉴")
+              }
+
+              Label("같은 오늘의 주제 · \(selectedTopic?.title ?? "오늘의 쉼")", systemImage: "sparkles")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(accent)
+
+              Text("실제 회원 정보가 아닌 화면 검증용 프로필입니다. 선택 결과는 저장되거나 전송되지 않아요.")
+                .font(.footnote)
+                .foregroundStyle(secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(16)
+          }
+          .background(surface)
+          .clipShape(RoundedRectangle(cornerRadius: 8))
+
+          Label("오늘 추천은 5명까지만 보여드려요. 더 둘러보기는 별도 선택입니다.", systemImage: "rectangle.stack")
+            .font(.footnote)
+            .foregroundStyle(secondaryText)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, 20)
+        .padding(.bottom, 116)
+      }
+    }
+    .safeAreaInset(edge: .bottom) {
+      Group {
+        if dynamicTypeSize.isAccessibilitySize {
+          VStack(spacing: 10) {
+            nextPreviewButton
+            interestPreviewButton
+          }
+        } else {
+          HStack(spacing: 20) {
+            nextPreviewButton
+            interestPreviewButton
+          }
+        }
+      }
+      .padding(.horizontal, 20)
+      .padding(.top, 12)
+      .padding(.bottom, 20)
+      .background(background)
+    }
+    .alert("안전 메뉴 미리보기", isPresented: $showsSafetyNotice) {
+      Button("확인", role: .cancel) { }
+    } message: {
+      Text("실제 신고나 차단은 실행하지 않습니다. 프로덕션에서는 사유 선택과 확인 단계를 분리합니다.")
+    }
+  }
+
+  private var matchHeaderText: some SwiftUI.View {
+    VStack(alignment: .leading, spacing: 2) {
+          Text("오늘 추천")
+            .font(.title2.bold())
+            .foregroundStyle(primaryText)
+          Text("같은 주제를 고른 합성 프로필")
+            .font(.subheadline)
+            .foregroundStyle(secondaryText)
+    }
+  }
+
+  private var nextPreviewButton: some SwiftUI.View {
+    matchActionButton(
+      symbol: "xmark",
+      label: "다음에",
+      foreground: primaryText,
+      backgroundColor: surface
+    ) {
+      advancePreviewProfile()
+    }
+  }
+
+  private var interestPreviewButton: some SwiftUI.View {
+    matchActionButton(
+      symbol: "heart.fill",
+      label: "관심 보내기",
+      foreground: background,
+      backgroundColor: accent
+    ) {
+      advancePreviewProfile()
+    }
+  }
+
+  private var previewProfileImage: SwiftUI.Image {
+    switch currentProfileIndex % 3 {
+    case 1:
+      return DSKitAsset.Bx.meetAll.swiftUIImage
+    case 2:
+      return DSKitAsset.Bx.noMudy.swiftUIImage
+    default:
+      return DSKitAsset.Bx.firstChoice.swiftUIImage
+    }
+  }
+
+  private var previewProfileLetter: String {
+    ["A", "B", "C"][currentProfileIndex % 3]
+  }
+
+  private func matchActionButton(
+    symbol: String,
+    label: String,
+    foreground: Color,
+    backgroundColor: Color,
+    action: @escaping () -> Void
+  ) -> some SwiftUI.View {
+    Button(action: action) {
+      Label(label, systemImage: symbol)
+        .font(.headline)
+        .foregroundStyle(foreground)
+        .frame(maxWidth: .infinity, minHeight: 56)
+        .background(backgroundColor)
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+    }
+    .buttonStyle(.plain)
+    .accessibilityHint("합성 미리보기 화면만 다음 프로필로 바뀝니다")
+  }
+
+  private func advancePreviewProfile() {
+    withAnimation(.easeOut(duration: 0.2)) {
+      currentProfileIndex = (currentProfileIndex + 1) % 5
     }
   }
 
