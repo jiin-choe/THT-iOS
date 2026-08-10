@@ -23,6 +23,16 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     let window = UIWindow(windowScene: windowScene)
 
+    if UserDefaults.standard.bool(forKey: "matchingSignalsPreview") {
+      let step = UserDefaults.standard.string(forKey: "matchingSignalsStep") ?? "empty"
+      window.rootViewController = UIHostingController(
+        rootView: MatchingSignalsPreviewView(step: step)
+      )
+      window.makeKeyAndVisible()
+      self.window = window
+      return
+    }
+
     if UserDefaults.standard.bool(forKey: "dateSafetyPreview") {
       let step = UserDefaults.standard.string(forKey: "dateSafetyStep") ?? "empty"
       window.rootViewController = UIHostingController(
