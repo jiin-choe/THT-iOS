@@ -13,13 +13,13 @@ import SignUpInterface
 import Domain
 
 enum SignupIdentityDisclosureCopy {
-  static let message = "성인 여부와 추천 기준 확인에 사용해요. 생년월일은 프로필에 공개되지 않아요. 제출 후 앱에서 직접 변경할 수 없으며, 수정이 필요하면 고객센터에 문의해주세요."
+  static let message = "추천 기준과 성인 여부 확인에 사용해요. 선택한 성별과 나이는 프로필에 표시되지만, 생년월일은 공개하지 않아요. 가입 후 직접 변경할 수 없어 수정이 필요하면 고객센터에 문의해주세요."
 }
 
 class GenderPickerView: TFBaseView {
 
   lazy var genderPickerView = ButtonPickerView(
-    title: "성별, 생일을 입력해주세요.", targetString: "성별, 생일",
+    title: "성별과 생년월일을 알려주세요.", targetString: "성별과 생년월일",
     option1: "여자", option2: "남자"
   )
   

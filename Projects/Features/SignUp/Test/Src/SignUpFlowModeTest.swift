@@ -193,8 +193,9 @@ final class SignUpFlowModeTest: XCTestCase {
 
     XCTAssertTrue(message.contains("성인 여부"))
     XCTAssertTrue(message.contains("추천 기준"))
-    XCTAssertTrue(message.contains("생년월일은 프로필에 공개되지 않아요"))
-    XCTAssertTrue(message.contains("앱에서 직접 변경할 수 없"))
+    XCTAssertTrue(message.contains("성별과 나이는 프로필에 표시"))
+    XCTAssertTrue(message.contains("생년월일은 공개하지 않아요"))
+    XCTAssertTrue(message.contains("가입 후 직접 변경할 수 없"))
     XCTAssertTrue(message.contains("고객센터"))
     XCTAssertFalse(message.contains("마이페이지에서 변경"))
   }
