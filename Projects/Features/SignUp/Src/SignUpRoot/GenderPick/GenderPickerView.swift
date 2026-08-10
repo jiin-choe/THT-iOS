@@ -12,6 +12,10 @@ import RxSwift
 import SignUpInterface
 import Domain
 
+enum SignupIdentityDisclosureCopy {
+  static let message = "성인 여부와 추천 기준 확인에 사용해요. 생년월일은 프로필에 공개되지 않아요. 제출 후 앱에서 직접 변경할 수 없으며, 수정이 필요하면 고객센터에 문의해주세요."
+}
+
 class GenderPickerView: TFBaseView {
 
   lazy var genderPickerView = ButtonPickerView(
@@ -25,7 +29,9 @@ class GenderPickerView: TFBaseView {
     $0.textColor = DSKitAsset.Color.neutral400.color
   }
 
-  lazy var descriptionView = TFOneLineDescriptionView(description: "입력하신 나이와 성별은 추후 변경할 수 없습니다.")
+  lazy var descriptionView = TFMultiLineDescriptionView(
+    description: SignupIdentityDisclosureCopy.message
+  )
 
   // 리디자인: 상단 진행바 + 하단 풀폭 CTA
   private lazy var progressBar = SignUpProgressBar(progress: SignUpProgressStep.gender)
@@ -66,6 +72,7 @@ class GenderPickerView: TFBaseView {
     descriptionView.snp.makeConstraints {
       $0.leading.trailing.equalTo(genderPickerView)
       $0.top.equalTo(birthdayLabel.snp.bottom).offset(16.adjustedH)
+      $0.bottom.lessThanOrEqualTo(nextBtn.snp.top).offset(-16.adjustedH)
     }
 
     nextBtn.snp.makeConstraints {
