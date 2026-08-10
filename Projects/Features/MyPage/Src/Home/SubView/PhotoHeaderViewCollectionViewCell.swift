@@ -59,12 +59,18 @@ final class PhotoHeaderViewCollectionViewCell: TFBaseCollectionViewCell {
   }
 
   func bind(_ viewModel: PhotoHeaderCellViewModel) {
-    if let url = viewModel.url {
+    if let image = viewModel.image {
+      self.imageView.image = image
+      self.editButton.isHidden = false
+      self.addButton.isHidden = true
+    } else if let url = viewModel.url {
       self.imageView.setImage(url: url, downsample: self.imageView.frame.height)
       self.editButton.isHidden = false
+      self.addButton.isHidden = true
     } else {
       self.imageView.image = nil
       self.editButton.isHidden = true
+      self.addButton.isHidden = false
     }
 
     contentView.layer.borderWidth = viewModel.cellType == .required
@@ -77,6 +83,7 @@ final class PhotoHeaderViewCollectionViewCell: TFBaseCollectionViewCell {
 
     self.imageView.image = nil
     self.editButton.isHidden = true
+    self.addButton.isHidden = false
     self.addButtonTap = nil
     self.editButtonTap = nil
   }

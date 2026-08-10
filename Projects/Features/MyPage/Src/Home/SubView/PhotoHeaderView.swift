@@ -16,14 +16,16 @@ protocol PhotoHeaderViewDelegate: AnyObject {
   func didTapPhotoEditButton(_ index: Int)
   func didTapPhotoAddButton(_ index: Int)
   func didTapNicknameEditButton(_ nickname: String)
+  func didTapProfileCoachingAction(_ action: ProfileCoachingAction)
 }
 
 struct PhotoHeaderModel {
   var dataSource: [PhotoHeaderCellViewModel]
   var nickname: String
-  var profileScoreText: String = "프로필 완성도 0%"
-  var profileCoachingText: String = "사진과 소개를 채우면 더 좋은 무디를 만날 수 있어요."
-  var nextActionText: String = "다음: 프로필 채우기"
+  var profileScoreText: String = "선택 프로필 0 / 3"
+  var profileCoachingText: String = "선택 정보는 가입 후 천천히 추가할 수 있어요."
+  var nextActionText: String?
+  var nextAction: ProfileCoachingAction?
   var profileProgress: Double = 0
 }
 
@@ -34,7 +36,7 @@ final class PhotoHeaderView: UICollectionReusableView {
 
   var dataSource: [PhotoHeaderCellViewModel] = [
     .init(cellType: .required),
-    .init(cellType: .required),
+    .init(cellType: .optional),
     .init(cellType: .optional)
   ] {
     didSet {
@@ -84,13 +86,16 @@ final class PhotoHeaderView: UICollectionReusableView {
     $0.font = .thtCaption1Sb
   }
 
-  private lazy var nextActionLabel = UILabel().then {
-    $0.text = "다음: 프로필 채우기"
-    $0.textColor = DSKitAsset.Color.primary500.color
-    $0.font = .thtCaption1Sb
-    $0.textAlignment = .right
-    $0.numberOfLines = 1
-    $0.setContentCompressionResistancePriority(.required, for: .horizontal)
+  private lazy var nextActionButton = UIButton(type: .system).then {
+    $0.setTitleColor(DSKitAsset.Color.primary500.color, for: .normal)
+    $0.titleLabel?.font = .thtCaption1Sb
+    $0.titleLabel?.numberOfLines = 2
+    $0.titleLabel?.textAlignment = .right
+    $0.contentHorizontalAlignment = .trailing
+    $0.addAction(UIAction { [weak self] _ in
+      guard let action = self?.model?.nextAction else { return }
+      self?.delegate?.didTapProfileCoachingAction(action)
+    }, for: .touchUpInside)
   }
 
   private lazy var progressTrackView = UIView().then {
@@ -123,7 +128,7 @@ final class PhotoHeaderView: UICollectionReusableView {
     container.addSubviews(
       nicknameLabel, nicknameEditButton,
       photoCollectionView,
-      completionLabel, nextActionLabel,
+      completionLabel, nextActionButton,
       progressTrackView,
       descriptionLabel
     )
@@ -160,10 +165,11 @@ final class PhotoHeaderView: UICollectionReusableView {
       $0.height.greaterThanOrEqualTo(18)
     }
 
-    nextActionLabel.snp.makeConstraints {
+    nextActionButton.snp.makeConstraints {
       $0.centerY.equalTo(completionLabel)
       $0.leading.greaterThanOrEqualTo(completionLabel.snp.trailing).offset(12)
       $0.trailing.equalToSuperview()
+      $0.height.greaterThanOrEqualTo(44)
     }
 
     progressTrackView.snp.makeConstraints {
@@ -182,8 +188,12 @@ final class PhotoHeaderView: UICollectionReusableView {
     self.nicknameLabel.text = model.nickname
     self.completionLabel.text = model.profileScoreText
     self.descriptionLabel.text = model.profileCoachingText
-    self.nextActionLabel.text = model.nextActionText
-    self.accessibilityLabel = "\(model.nickname), \(model.profileScoreText). \(model.profileCoachingText) \(model.nextActionText)"
+    self.model = model
+    self.nextActionButton.setTitle(model.nextActionText, for: .normal)
+    self.nextActionButton.isHidden = model.nextAction == nil
+    self.nextActionButton.accessibilityLabel = model.nextActionText
+    let actionText = model.nextActionText.map { " \($0)" } ?? ""
+    self.accessibilityLabel = "\(model.nickname), \(model.profileScoreText). \(model.profileCoachingText)\(actionText)"
     let progress = max(0.01, min(model.profileProgress, 1))
     progressFillView.snp.remakeConstraints {
       $0.top.leading.bottom.equalToSuperview()
@@ -207,7 +217,7 @@ extension PhotoHeaderView: UICollectionViewDataSource {
 
     viewModel = dataSource.indices.contains(indexPath.item)
       ? dataSource[indexPath.item]
-      : PhotoHeaderCellViewModel(cellType: indexPath.item < 2 ? .required : .optional)
+      : PhotoHeaderCellViewModel(cellType: indexPath.item == 0 ? .required : .optional)
     cell.bind(viewModel)
     cell.addButtonTap = { [weak self] in
       self?.delegate?.didTapPhotoAddButton(indexPath.item)

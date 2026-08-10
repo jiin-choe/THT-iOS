@@ -22,7 +22,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     let legalDocumentStep = UserDefaults.standard.string(forKey: "legalDocumentPreviewStep")
     let marketingStep = UserDefaults.standard.string(forKey: "marketingPreviewStep")
-    let root = legalDocumentStep.map(LegalDocumentPreviewFactory.make)
+    let profileCompletionStep = UserDefaults.standard.string(forKey: "profileCompletionPreviewStep")
+    let root = profileCompletionStep.map(ProfileCompletionPreviewFactory.make)
+      ?? legalDocumentStep.map(LegalDocumentPreviewFactory.make)
       ?? marketingStep.map(MarketingConsentPreviewFactory.make)
       ?? AlarmSettingPreviewFactory.make(step: UserDefaults.standard.string(forKey: "alarmPreviewStep") ?? "default")
     let navigationController = UINavigationController(rootViewController: root)

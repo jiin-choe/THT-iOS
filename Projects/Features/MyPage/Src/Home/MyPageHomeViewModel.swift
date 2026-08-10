@@ -63,6 +63,14 @@ public final class MyPageHomeViewModel: ViewModelType {
 
     let photos = user.map(\.userProfilePhotos)
 
+    input.delegateAction
+      .compactMap { action -> Int? in
+        guard case .profileCoaching(.photo) = action else { return nil }
+        return 0
+      }
+      .drive(onNext: photoEditTrigger.accept)
+      .disposed(by: disposeBag)
+
     input.delegateAction.filter {
       if case .settingTap = $0 {
         return true
@@ -111,6 +119,17 @@ public final class MyPageHomeViewModel: ViewModelType {
         if case let .sectionTap(index) = action {
           guard array.indices.contains(index) else { return nil }
           return array[index]
+        }
+        if case let .profileCoaching(coachingAction) = action {
+          let targetIndex: Int?
+          switch coachingAction {
+          case .introduction: targetIndex = 2
+          case .interests: targetIndex = 8
+          case .idealTypes: targetIndex = 9
+          case .photo: targetIndex = nil
+          }
+          guard let targetIndex, array.indices.contains(targetIndex) else { return nil }
+          return array[targetIndex]
         }
         return nil
       }
@@ -179,13 +198,17 @@ public final class MyPageHomeViewModel: ViewModelType {
 
     let headerModel = user
       .map { user -> PhotoHeaderModel in
-        var array = Array.init(repeating: PhotoHeaderCellViewModel(cellType: .optional), count: 3)
+        var array = [
+          PhotoHeaderCellViewModel(cellType: .required),
+          PhotoHeaderCellViewModel(cellType: .optional),
+          PhotoHeaderCellViewModel(cellType: .optional)
+        ]
 
         user.userProfilePhotos.prefix(3).enumerated()
           .forEach { index, photo in
           array[index] = PhotoHeaderCellViewModel(
             url: URL(string: photo.url),
-            cellType: photo.priority < 3 ? .required : .optional)
+            cellType: photo.priority == 1 ? .required : .optional)
         }
 
       return PhotoHeaderModel(dataSource: array, nickname: user.username)
@@ -203,50 +226,21 @@ public final class MyPageHomeViewModel: ViewModelType {
 
 private extension PhotoHeaderModel {
   func withProfileCoaching(for user: User) -> PhotoHeaderModel {
-    let requiredPhotoCount = user.userProfilePhotos
-      .filter { !$0.url.isEmpty && $0.priority <= 2 }
-      .count
-    let optionalPhotoCount = user.userProfilePhotos
-      .filter { !$0.url.isEmpty && $0.priority > 2 }
-      .count
-    let hasIntroduction = !user.introduction.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    let hasInterests = !user.interestsList.isEmpty
-    let hasIdealTypes = !user.idealTypeList.isEmpty
-
-    var score = 0
-    score += min(requiredPhotoCount, 2) * 15
-    score += optionalPhotoCount > 0 ? 10 : 0
-    score += hasIntroduction ? 20 : 0
-    score += hasInterests ? 20 : 0
-    score += hasIdealTypes ? 20 : 0
-
-    let coachingText: String
-    let nextActionText: String
-    if requiredPhotoCount < 2 {
-      coachingText = "필수 사진을 채우면 상대가 더 안심하고 볼 수 있어요."
-      nextActionText = "다음: 사진 추가"
-    } else if !hasIntroduction {
-      coachingText = "한 줄 소개를 더하면 첫 대화가 훨씬 쉬워져요."
-      nextActionText = "다음: 소개 작성"
-    } else if !hasInterests {
-      coachingText = "관심사를 추가하면 오늘의 주제 매칭이 더 선명해져요."
-      nextActionText = "다음: 관심사 추가"
-    } else if !hasIdealTypes {
-      coachingText = "이상형을 알려주면 더 잘 맞는 무디를 만날 수 있어요."
-      nextActionText = "다음: 이상형 추가"
-    } else if optionalPhotoCount == 0 {
-      coachingText = "사진을 한 장 더 넣으면 프로필 신뢰도가 좋아져요."
-      nextActionText = "다음: 사진 보강"
-    } else {
-      coachingText = "좋아요. 오늘의 주제에서 나를 보여줄 준비가 됐어요."
-      nextActionText = "추천 준비 완료"
-    }
+    let coaching = ProfileCompletionCoachingPolicy.make(
+      from: ProfileCompletionCoachingSnapshot(
+        hasTrustPhoto: user.userProfilePhotos.contains { !$0.url.isEmpty && $0.priority == 1 },
+        hasIntroduction: !user.introduction.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+        hasInterests: !user.interestsList.isEmpty,
+        hasIdealTypes: !user.idealTypeList.isEmpty
+      )
+    )
 
     var model = self
-    model.profileScoreText = "프로필 완성도 \(min(score, 100))%"
-    model.profileCoachingText = coachingText
-    model.nextActionText = nextActionText
-    model.profileProgress = Double(min(score, 100)) / 100
+    model.profileScoreText = coaching.statusText
+    model.profileCoachingText = coaching.coachingText
+    model.nextActionText = coaching.actionText
+    model.nextAction = coaching.action
+    model.profileProgress = coaching.progress
     return model
   }
 }

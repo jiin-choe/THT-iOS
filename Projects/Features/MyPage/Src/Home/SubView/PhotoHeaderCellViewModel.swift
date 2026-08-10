@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import UIKit
 
 struct PhotoHeaderCellViewModel {
   enum CellType {
@@ -13,5 +14,6 @@ struct PhotoHeaderCellViewModel {
     case optional
   }
   var url: URL?
+  var image: UIImage?
   let cellType: CellType
 }

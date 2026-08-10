@@ -17,6 +17,7 @@ protocol MyPageViewDelegate: AnyObject {
   func didTapPhotoEditButton(_ index: Int)
   func didTapPhotoAddButton(_ index: Int)
   func didTapNicknameEditButton(_ nickname: String)
+  func didTapProfileCoachingAction(_ action: ProfileCoachingAction)
 }
 
 final class MyPageView: TFBaseView {
@@ -156,6 +157,10 @@ extension MyPageView: PhotoHeaderViewDelegate {
 
   func didTapNicknameEditButton(_ nickname: String) {
     delegate?.didTapNicknameEditButton(nickname)
+  }
+
+  func didTapProfileCoachingAction(_ action: ProfileCoachingAction) {
+    delegate?.didTapProfileCoachingAction(action)
   }
 }
 

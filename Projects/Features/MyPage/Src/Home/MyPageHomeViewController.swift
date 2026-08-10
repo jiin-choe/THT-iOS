@@ -88,6 +88,7 @@ enum MyPageHome {
     case nicknameEdit(String)
     case settingTap
     case sectionTap(Int)
+    case profileCoaching(ProfileCoachingAction)
   }
 }
 
@@ -102,5 +103,9 @@ extension MyPageHomeViewController: MyPageViewDelegate {
   
   func didTapNicknameEditButton(_ nickname: String) {
     delegateAction.accept(.nicknameEdit(nickname))
+  }
+
+  func didTapProfileCoachingAction(_ action: ProfileCoachingAction) {
+    delegateAction.accept(.profileCoaching(action))
   }
 }
