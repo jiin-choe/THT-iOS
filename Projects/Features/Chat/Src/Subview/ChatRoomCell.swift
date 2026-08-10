@@ -7,6 +7,7 @@
 
 import UIKit
 
+import Core
 import DSKit
 
 import Kingfisher
@@ -20,6 +21,11 @@ final class ChatRoomCell: TFBaseCollectionViewCell {
     imageView.clipsToBounds = true
     return imageView
   }()
+
+  private lazy var photoGuard = PrivateViewPhotoGuard(
+    imageView: profileImageView,
+    style: .compact
+  )
 
   private lazy var nickNameLabel: UILabel = {
     let label = UILabel()
@@ -57,6 +63,7 @@ final class ChatRoomCell: TFBaseCollectionViewCell {
   }()
 
   override func makeUI() {
+    _ = photoGuard
     self.contentView.addSubviews(profileImageView, nickNameLabel, contentLabel, dateLabel, notiLabel)
     self.contentView.backgroundColor = DSKitAsset.Color.neutral700.color
 
@@ -97,12 +104,19 @@ final class ChatRoomCell: TFBaseCollectionViewCell {
   }
 
   func bind(_ item: ChatRoom) {
+    photoGuard.reset()
     self.nickNameLabel.text = item.partnerName
     self.contentLabel.text = item.currentMessage
     self.dateLabel.text = item.messageTime.toTimeString()
     self.notiLabel.text = "100"
     self.profileImageView.setImage(urlString: item.partnerProfileURL, downsample: 50)
     self.notiLabel.setNeedsLayout()
+  }
+
+  override func prepareForReuse() {
+    super.prepareForReuse()
+    profileImageView.image = nil
+    photoGuard.reset()
   }
 }
 
@@ -130,4 +144,3 @@ struct ChatRoomCellViewPreview: PreviewProvider {
   }
 }
 #endif
-

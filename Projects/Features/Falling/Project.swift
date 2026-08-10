@@ -24,6 +24,7 @@ let project = Project(
 				.feature(interface: .Falling),
         .feature(interface: .ChatRoom),
         .module(implementation: .Network, pathName: .Modules(.Network)),
+        .core,
         .dsKit,
 			]
 		),

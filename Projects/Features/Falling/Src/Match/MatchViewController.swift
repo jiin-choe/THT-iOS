@@ -7,6 +7,7 @@
 
 import UIKit
 
+import Core
 import DSKit
 
 final class MatchViewController: TFBaseViewController {
@@ -45,6 +46,11 @@ final class MatchViewController: TFBaseViewController {
     imageView.contentMode = .scaleAspectFill
     return imageView
   }()
+
+  private lazy var photoGuard = PrivateViewPhotoGuard(
+    imageView: imageView,
+    style: .full
+  )
   
   let nicknameLabel = {
     let label = UILabel()
@@ -111,6 +117,7 @@ final class MatchViewController: TFBaseViewController {
   }
   
   override func makeUI() {
+    _ = photoGuard
     self.view.addSubviews(
       imageView,
       containerLabelStackView,

@@ -23,6 +23,7 @@ let project = Project(
 			dependencies: [
         .feature(interface: .ChatRoom),
 				.feature(interface: .Chat),
+        .core,
         .dsKit,
 			]
 		),

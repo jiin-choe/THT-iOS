@@ -7,6 +7,7 @@
 
 import UIKit
 
+import Core
 import DSKit
 import Domain
 import ReactorKit
@@ -20,6 +21,11 @@ final class IncomingBubbleCell: BaseBubbleCell {
     imageView.clipsToBounds = true
     return imageView
   }()
+
+  private lazy var photoGuard = PrivateViewPhotoGuard(
+    imageView: profileImageView,
+    style: .compact
+  )
 
   lazy var nickNameLabel: UILabel = {
     let label = UILabel()
@@ -37,6 +43,7 @@ final class IncomingBubbleCell: BaseBubbleCell {
   }()
 
   override func makeUI() {
+    _ = photoGuard
     self.contentView.backgroundColor = DSKitAsset.Color.neutral700.color
     contentLabel.backgroundColor = DSKitAsset.Color.neutral600.color
     contentLabel.textColor = DSKitAsset.Color.neutral50.color
@@ -82,6 +89,7 @@ final class IncomingBubbleCell: BaseBubbleCell {
   }
 
   override func bind(reactor: BubbleReactor) {
+    photoGuard.reset()
     profileImageView.rx.tapGesture()
       .when(.recognized)
       .map { _ in Reactor.Action.profileTap }
@@ -146,5 +154,6 @@ final class IncomingBubbleCell: BaseBubbleCell {
     dateLabel.text = nil
     profileImageView.image = nil
     nickNameLabel.text = nil
+    photoGuard.reset()
   }
 }

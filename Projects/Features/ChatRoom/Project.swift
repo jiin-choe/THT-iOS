@@ -22,6 +22,7 @@ let project = Project(
       implementation: .ChatRoom,
       dependencies: [
         .feature(interface: .ChatRoom),
+        .core,
         .dsKit,
       ]
     ),
@@ -43,5 +44,4 @@ let project = Project(
     )
   ]
 )
-
 
