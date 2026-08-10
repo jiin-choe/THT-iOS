@@ -23,6 +23,7 @@ struct UserReportPreviewView: SwiftUI.View {
 
   @State private var phase: Phase
   @State private var selectedReason: Reason?
+  @State private var showsBlockFlow = false
   @State private var returnedToConversation = false
 
   private let partnerName: String
@@ -50,7 +51,11 @@ struct UserReportPreviewView: SwiftUI.View {
 
   var body: some SwiftUI.View {
     Group {
-      if returnedToConversation {
+      if showsBlockFlow {
+        UserBlockPreviewView(step: "confirm", partnerName: partnerName) {
+          showsBlockFlow = false
+        }
+      } else if returnedToConversation {
         FirstConversationPreviewView(step: "history", partnerName: partnerName)
       } else {
         VStack(spacing: 0) {
@@ -304,6 +309,13 @@ struct UserReportPreviewView: SwiftUI.View {
         primaryButton("대화로 돌아가기", enabled: true) {
           close()
         }
+
+        Button("이 상대 별도로 차단하기") {
+          showsBlockFlow = true
+        }
+        .font(.subheadline.weight(.semibold))
+        .foregroundStyle(primaryText)
+        .frame(maxWidth: .infinity, minHeight: 44)
       }
       .padding(.horizontal, 24)
       .padding(.top, 32)

@@ -46,6 +46,7 @@ struct FirstConversationPreviewView: SwiftUI.View {
   @State private var showsSafetyMenu: Bool
   @State private var safetyResult: String?
   @State private var showsReportFlow = false
+  @State private var showsBlockFlow = false
   @State private var returnedToList = false
   @FocusState private var inputFocused: Bool
 
@@ -95,7 +96,11 @@ struct FirstConversationPreviewView: SwiftUI.View {
 
   var body: some SwiftUI.View {
     Group {
-      if showsReportFlow {
+      if showsBlockFlow {
+        UserBlockPreviewView(step: "confirm", partnerName: partnerName) {
+          showsBlockFlow = false
+        }
+      } else if showsReportFlow {
         UserReportPreviewView(step: "selection", partnerName: partnerName) {
           showsReportFlow = false
         }
@@ -148,7 +153,7 @@ struct FirstConversationPreviewView: SwiftUI.View {
         showsReportFlow = true
       }
       Button("이 상대 차단", role: .destructive) {
-        safetyResult = "차단 완료 합성 미리보기 · 실제 회원 상태는 바뀌지 않았어요."
+        showsBlockFlow = true
       }
       Button("대화방 나가기", role: .destructive) {
         close()

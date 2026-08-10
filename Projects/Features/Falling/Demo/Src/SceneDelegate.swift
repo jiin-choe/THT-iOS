@@ -23,6 +23,16 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     let window = UIWindow(windowScene: windowScene)
 
+    if UserDefaults.standard.bool(forKey: "blockPreview") {
+      let step = UserDefaults.standard.string(forKey: "blockStep") ?? "confirm"
+      window.rootViewController = UIHostingController(
+        rootView: UserBlockPreviewView(step: step)
+      )
+      window.makeKeyAndVisible()
+      self.window = window
+      return
+    }
+
     if UserDefaults.standard.bool(forKey: "reportPreview") {
       let step = UserDefaults.standard.string(forKey: "reportStep") ?? "selection"
       window.rootViewController = UIHostingController(
