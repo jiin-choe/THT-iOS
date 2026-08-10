@@ -56,7 +56,9 @@ final class PhotoInputView: TFBaseView {
     )
   )
 
-  lazy var descriptionView = TFMultiLineDescriptionView(description: photoDescription)
+  lazy var descriptionView = TFMultiLineDescriptionView(
+    description: PhotoRequirementPolicy.disclosureCopy(requiredCount: requiredPhotoCount)
+  )
 
   lazy var photoGuideLabel = UILabel().then {
     $0.text = PhotoRequirementPolicy.guideCopy
@@ -82,13 +84,6 @@ final class PhotoInputView: TFBaseView {
   override init(frame: CGRect) {
     self.requiredPhotoCount = 2
     super.init(frame: frame)
-  }
-
-  private var photoDescription: String {
-    if requiredPhotoCount == 1 {
-      return "가입에는 대표 사진 1장만 필요해요.\n나머지 사진은 프로필에서 나중에 추가할 수 있어요."
-    }
-    return "먼저 보이는 대표 사진 2장만 확인할게요.\n정확한 심사와 안전한 추천을 위해 사용됩니다."
   }
 
   override func makeUI() {
