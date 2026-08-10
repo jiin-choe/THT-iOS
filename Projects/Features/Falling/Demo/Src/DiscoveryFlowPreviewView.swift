@@ -28,6 +28,7 @@ struct DiscoveryFlowPreviewView: SwiftUI.View {
   @State private var showsExploreEnd: Bool
   @State private var showsExploreComplete: Bool
   @State private var isExplore = false
+  @State private var showsMatchDetail = false
 
   private let accent = Color(asset: DSKitAsset.Color.primary500)
   private let background = Color(asset: DSKitAsset.Color.neutral700)
@@ -57,7 +58,11 @@ struct DiscoveryFlowPreviewView: SwiftUI.View {
 
   var body: some SwiftUI.View {
     Group {
-      if showsError {
+      if showsMatchDetail {
+        MatchDetailPreviewView(step: "full") {
+          showsMatchDetail = false
+        }
+      } else if showsError {
         discoveryStatusView(
           headerTitle: "오늘 추천",
           image: DSKitAsset.Bx.transferError.swiftUIImage,
@@ -307,6 +312,13 @@ struct DiscoveryFlowPreviewView: SwiftUI.View {
                 .font(.footnote)
                 .foregroundStyle(secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
+
+              Button("프로필 자세히 보기", systemImage: "person.text.rectangle") {
+                showsMatchDetail = true
+              }
+              .font(.subheadline.weight(.semibold))
+              .foregroundStyle(accent)
+              .frame(minHeight: 48)
             }
             .padding(16)
           }
