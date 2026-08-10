@@ -25,20 +25,34 @@ public final class PhoneNumberAuthVC: TFBaseViewController {
 
   private lazy var titleLabel = UILabel().then {
     $0.text = "인증 코드 입력"
-    $0.font = .thtH1B
+    $0.font = UIFontMetrics(forTextStyle: .title1).scaledFont(
+      for: .thtH1B,
+      maximumPointSize: 42
+    )
+    $0.adjustsFontForContentSizeCategory = true
+    $0.numberOfLines = 0
     $0.textColor = DSKitAsset.Color.neutral50.color
   }
 
   private lazy var codeInputDescLabel = UILabel().then {
-    $0.numberOfLines = 2
-    $0.font = .thtSubTitle1R
+    $0.numberOfLines = 0
+    $0.font = UIFontMetrics(forTextStyle: .body).scaledFont(
+      for: .thtSubTitle1R,
+      maximumPointSize: 28
+    )
+    $0.adjustsFontForContentSizeCategory = true
     $0.textColor = DSKitAsset.Color.neutral400.color
   }
 
   private lazy var timerLabel = UILabel().then {
     $0.text = "00:00"
-    $0.font = .thtSubTitle1R
+    $0.font = UIFontMetrics(forTextStyle: .body).scaledFont(
+      for: .thtSubTitle1R,
+      maximumPointSize: 24
+    )
+    $0.adjustsFontForContentSizeCategory = true
     $0.textColor = DSKitAsset.Color.error.color
+    $0.accessibilityLabel = "인증 코드 남은 시간"
   }
 
   private lazy var codeInputTextField = TFPinField().then {
@@ -61,12 +75,18 @@ public final class PhoneNumberAuthVC: TFBaseViewController {
     $0.autocorrectionType = .no
     $0.spellCheckingType = .no
     $0.text = ""
+    $0.accessibilityLabel = "인증 코드 6자리"
   }
 
   private lazy var codeInputErrDesc = UILabel().then {
     $0.isHidden = true
-    $0.font = .thtCaption1R
-    $0.text = "인증 코드를 다시 확인 해 주세요."
+    $0.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(
+      for: .thtCaption1R,
+      maximumPointSize: 22
+    )
+    $0.adjustsFontForContentSizeCategory = true
+    $0.numberOfLines = 0
+    $0.text = "인증 코드를 다시 확인해 주세요."
     $0.textColor = DSKitAsset.Color.error.color
   }
 
@@ -84,7 +104,7 @@ public final class PhoneNumberAuthVC: TFBaseViewController {
   }
 
   public override func navigationSetting() {
-//    navigationController?.setNavigationBarHidden(true, animated: false)
+    navigationController?.setNavigationBarHidden(true, animated: false)
     setBackButton()
   }
 
@@ -119,20 +139,18 @@ public final class PhoneNumberAuthVC: TFBaseViewController {
     }
 
     codeInputDescLabel.snp.makeConstraints {
-      $0.leading.equalTo(titleLabel)
+      $0.leading.trailing.equalTo(titleLabel)
       $0.top.equalTo(titleLabel.snp.bottom).offset(18.adjustedH)
-      $0.height.lessThanOrEqualTo(40)
     }
 
     timerLabel.snp.makeConstraints {
-      $0.leading.equalTo(codeInputDescLabel.snp.trailing)
-      $0.trailing.equalTo(titleLabel).priority(.high)
-      $0.bottom.equalTo(codeInputDescLabel)
+      $0.leading.equalTo(titleLabel)
+      $0.top.equalTo(codeInputDescLabel.snp.bottom).offset(8.adjustedH)
     }
 
     codeInputTextField.snp.makeConstraints {
       $0.leading.trailing.equalTo(titleLabel)
-      $0.top.equalTo(codeInputDescLabel.snp.bottom).offset(33.adjustedH)
+      $0.top.equalTo(timerLabel.snp.bottom).offset(24.adjustedH)
       $0.height.greaterThanOrEqualTo(40)
     }
 
@@ -142,7 +160,7 @@ public final class PhoneNumberAuthVC: TFBaseViewController {
     }
 
     resendButton.snp.makeConstraints {
-      $0.top.equalTo(codeInputTextField.snp.bottom).offset(24.adjustedH)
+      $0.top.equalTo(codeInputErrDesc.snp.bottom).offset(10.adjustedH)
       $0.leading.equalTo(titleLabel)
       $0.height.lessThanOrEqualTo(50)
     }
@@ -172,14 +190,18 @@ public final class PhoneNumberAuthVC: TFBaseViewController {
     let publishSubject = PublishSubject<String>()
     let animationFinish = PublishRelay<Void>()
 
-    codeInputTextField.didFinish = {
-      publishSubject.onNext($0)
+    codeInputTextField.didFinish = { [weak self] code in
+      if code.count < 6 {
+        self?.codeInputErrDesc.isHidden = true
+      }
+      publishSubject.onNext(code)
     }
 
     let sendButtonTap = resendButton.rx.tap.asSignal()
       .do(onNext: { [weak self] in
         self?.codeInputTextField.text = ""
         self?.codeInputTextField.setNeedsDisplay()
+        self?.codeInputErrDesc.isHidden = true
       })
 
     let input = ViewModel.Input(
@@ -199,7 +221,10 @@ public final class PhoneNumberAuthVC: TFBaseViewController {
 
     output.timestamp
       .asDriver(onErrorJustReturn: "")
-      .drive(timerLabel.rx.text)
+      .drive(with: self) { owner, timestamp in
+        owner.timerLabel.text = timestamp
+        owner.timerLabel.accessibilityValue = timestamp
+      }
       .disposed(by: disposeBag)
 
     output.toast
@@ -220,18 +245,24 @@ public final class PhoneNumberAuthVC: TFBaseViewController {
         owner.blurView.isHidden = !isCertificated
         owner.successPopup.isHidden = !isCertificated
         if isCertificated {
+          owner.codeInputErrDesc.isHidden = true
           owner.codeInputTextField.resignFirstResponder()
           owner.successPopup.animationPlay {
             animationFinish.accept(())
           }
         } else {
+          owner.codeInputErrDesc.isHidden = false
           owner.codeInputTextField.onError()
         }
       }
       .disposed(by: disposeBag)
 
 #if DEBUG
-    if ProcessInfo.processInfo.arguments.contains("--qa-phone-auth-success") {
+    if ProcessInfo.processInfo.arguments.contains("--qa-phone-auth-error") {
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+        publishSubject.onNext("000000")
+      }
+    } else if ProcessInfo.processInfo.arguments.contains("--qa-phone-auth-success") {
       DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
         publishSubject.onNext("123456")
       }

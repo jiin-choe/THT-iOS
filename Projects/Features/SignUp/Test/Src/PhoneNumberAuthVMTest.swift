@@ -100,6 +100,35 @@ final class PhoneNumberAuthVMTest: XCTestCase {
     XCTAssertFalse(description?.contains("01000000000") == true)
   }
 
+  func testSyntheticPreviewNeverCallsAuthenticationUseCase() {
+    let useCase = AuthUseCaseStub()
+    let viewModel = PhoneNumberAuthVM(
+      phoneNumber: "01000000000",
+      useCase: useCase,
+      previewMode: .synthetic
+    )
+    let trigger = PublishRelay<Void>()
+    let code = PublishRelay<String>()
+    let verified = expectation(description: "synthetic preview verifies locally")
+    let output = viewModel.transform(input: .init(
+      trigger: trigger.asSignal(),
+      codeInput: code.asDriver(onErrorJustReturn: ""),
+      finishAnimationTrigger: Signal.empty()
+    ))
+    output.isCertificated
+      .filter { $0 }
+      .take(1)
+      .subscribe(onNext: { _ in verified.fulfill() })
+      .disposed(by: disposeBag)
+
+    trigger.accept(())
+    code.accept("123456")
+    wait(for: [verified], timeout: 2)
+
+    XCTAssertTrue(useCase.createdPhoneNumbers.isEmpty)
+    XCTAssertTrue(useCase.verifiedChallengeIds.isEmpty)
+  }
+
   func testVerifiedPhoneRoutesNewAccountWithSameProof() throws {
     let repository = AuthRepositoryStub(isSignUp: false)
     let tokenService = TokenServiceStub()
@@ -160,10 +189,12 @@ final class PhoneNumberAuthVMTest: XCTestCase {
 }
 
 private final class AuthUseCaseStub: AuthUseCaseInterface {
+  var createdPhoneNumbers: [String] = []
   var verifiedChallengeIds: [String] = []
 
   func createPhoneChallenge(phoneNumber: String) -> Single<PhoneAuthChallenge> {
-    .just(PhoneAuthChallenge(
+    createdPhoneNumbers.append(phoneNumber)
+    return .just(PhoneAuthChallenge(
       challengeId: "synthetic-challenge",
       expiresInSeconds: 180,
       resendAfterSeconds: 0

@@ -11,11 +11,25 @@ import DSKit
 import AuthInterface
 import Domain
 
+enum PhoneAuthPreviewMode: Equatable {
+  case disabled
+  case synthetic
+
+  static func resolve(arguments: [String]) -> PhoneAuthPreviewMode {
+#if DEBUG
+    return arguments.contains("--qa-phone-auth") ? .synthetic : .disabled
+#else
+    return .disabled
+#endif
+  }
+}
+
 public final class PhoneNumberAuthVM: PhoneNumberAuthViewModelType {
   public var onSuccess: ((VerifiedPhoneNumber) -> Void)?
 
   private let phoneNumber: String
   private let useCase: AuthUseCaseInterface
+  private let previewMode: PhoneAuthPreviewMode
   private var disposeBag = DisposeBag()
 
   public struct Input {
@@ -35,6 +49,17 @@ public final class PhoneNumberAuthVM: PhoneNumberAuthViewModelType {
   public init(phoneNumber: String, useCase: AuthUseCaseInterface) {
     self.phoneNumber = phoneNumber
     self.useCase = useCase
+    self.previewMode = .resolve(arguments: ProcessInfo.processInfo.arguments)
+  }
+
+  init(
+    phoneNumber: String,
+    useCase: AuthUseCaseInterface,
+    previewMode: PhoneAuthPreviewMode
+  ) {
+    self.phoneNumber = phoneNumber
+    self.useCase = useCase
+    self.previewMode = previewMode
   }
 
   deinit {
@@ -55,7 +80,7 @@ public final class PhoneNumberAuthVM: PhoneNumberAuthViewModelType {
       .asObservable()
       .withUnretained(self)
       .flatMapLatest { owner, _ in
-        owner.useCase.createPhoneChallenge(phoneNumber: owner.phoneNumber)
+        owner.createChallenge()
           .asObservable()
           .catch {
             errorTracker.onNext($0)
@@ -89,7 +114,7 @@ public final class PhoneNumberAuthVM: PhoneNumberAuthViewModelType {
         guard state.time.isAvailable else {
           return .just(PhoneAuthVerificationResult(verified: false, verificationToken: nil))
         }
-        return owner.useCase.verifyPhoneChallenge(
+        return owner.verifyChallenge(
           challengeId: state.challenge.challengeId,
           code: state.code
         )
@@ -139,6 +164,35 @@ public final class PhoneNumberAuthVM: PhoneNumberAuthViewModelType {
 }
 
 extension PhoneNumberAuthVM {
+  private func createChallenge() -> Single<PhoneAuthChallenge> {
+    switch previewMode {
+    case .disabled:
+      return useCase.createPhoneChallenge(phoneNumber: phoneNumber)
+    case .synthetic:
+      return .just(PhoneAuthChallenge(
+        challengeId: "synthetic-preview-challenge",
+        expiresInSeconds: 180,
+        resendAfterSeconds: 30
+      ))
+    }
+  }
+
+  private func verifyChallenge(
+    challengeId: String,
+    code: String
+  ) -> Single<PhoneAuthVerificationResult> {
+    switch previewMode {
+    case .disabled:
+      return useCase.verifyPhoneChallenge(challengeId: challengeId, code: code)
+    case .synthetic:
+      let isVerified = challengeId == "synthetic-preview-challenge" && code == "123456"
+      return .just(PhoneAuthVerificationResult(
+        verified: isVerified,
+        verificationToken: isVerified ? "synthetic-preview-proof" : nil
+      ))
+    }
+  }
+
   private var maskedPhoneNumber: String {
     let digits = phoneNumber.filter(\.isNumber)
     guard digits.count == 11 else { return "입력한 번호" }

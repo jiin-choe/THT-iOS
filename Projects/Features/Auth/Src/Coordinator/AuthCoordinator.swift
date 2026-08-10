@@ -99,6 +99,9 @@ extension AuthCoordinator {
     var (vc, vm) = factory.makePhoneAuthScene(phoneNumber: phoneNumber)
 
     vm.onSuccess = { [weak self] verifiedPhone in
+#if DEBUG
+      guard ProcessInfo.processInfo.arguments.contains("--qa-phone-auth") == false else { return }
+#endif
       self?.phoneNumberVerified?(verifiedPhone)
     }
 
