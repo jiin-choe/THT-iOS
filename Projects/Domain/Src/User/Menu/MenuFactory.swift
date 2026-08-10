@@ -15,9 +15,9 @@ public final class MenuFactory {
     ].compactMap { $0 }
 
     let lawItems: [MySetting.MenuItem] = [
-      linkItem(title: "서비스 이용약관", urlString: "https://www.notion.so/janechoi/46bf7dbf13da4ca5a2e8dc44a5fb9236?pvs=4"),
-      linkItem(title: "개인정보 처리방침", urlString: "https://www.notion.so/janechoi/46bf7dbf13da4ca5a2e8dc44a5fb9236?pvs=4"),
-      linkItem(title: "위치정보 이용약관", urlString: "https://www.notion.so/janechoi/46bf7dbf13da4ca5a2e8dc44a5fb9236?pvs=4"),
+      .item(MySetting.Item(title: LegalDocumentKind.serviceTerms.displayTitle)),
+      .item(MySetting.Item(title: LegalDocumentKind.privacyPolicy.displayTitle)),
+      .item(MySetting.Item(title: LegalDocumentKind.locationTerms.displayTitle)),
       linkItem(title: "라이센스", urlString: "https://www.notion.so/janechoi/46bf7dbf13da4ca5a2e8dc44a5fb9236?pvs=4"),
       linkItem(title: "사업자 정보", urlString: "http://www.ftc.go.kr/bizCommPop.do?wrkr_no=6806400545")
     ].compactMap { $0 }

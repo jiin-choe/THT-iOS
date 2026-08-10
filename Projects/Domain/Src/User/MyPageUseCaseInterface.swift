@@ -17,6 +17,7 @@ public protocol MyPageUseCaseInterface {
   func saveAlarmSetting(_ alarmSetting: AlarmSetting) -> Completable
   func fetchMarketingConsentSetting() -> Single<MarketingConsentSetting>
   func saveMarketingConsent(_ update: MarketingConsentUpdate) -> Completable
+  func fetchLegalDocument(_ kind: LegalDocumentKind) -> Single<LegalDocument>
   func updateLocation(_ location: LocationReq) -> Single<Void>
   func logout() -> Single<Void>
   func withdrawal(reason: String, feedback: String) -> Single<Void>

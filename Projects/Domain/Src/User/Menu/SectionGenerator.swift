@@ -17,9 +17,9 @@ public struct SectionGenerator {
     ].compactMap { $0 }
 
     let lawItems: [MySetting.MenuItem] = [
-      linkItem(title: "서비스 이용약관", urlString: "https://janechoi.notion.site/526c51e9cb584f29a7c16251914bb3cb?pvs=4"),
-      linkItem(title: "개인정보 처리방침", urlString: "https://janechoi.notion.site/5923a3c20259459bbacaff41290fc615?pvs=4"),
-      linkItem(title: "위치정보 이용약관", urlString: "https://janechoi.notion.site/b45cf5f24d39494daf0a03b907a2ab7d?pvs=4"),
+      .item(MySetting.Item(title: LegalDocumentKind.serviceTerms.displayTitle)),
+      .item(MySetting.Item(title: LegalDocumentKind.privacyPolicy.displayTitle)),
+      .item(MySetting.Item(title: LegalDocumentKind.locationTerms.displayTitle)),
       linkItem(title: "라이센스", urlString: "https://janechoi.notion.site/c424bc053e7a479daa595d8bd69b0d1f?pvs=4"),
       linkItem(title: "사업자 정보", urlString: "https://janechoi.notion.site/4f20dcc5c4084318910edfee3db5edb3?pvs=4")
     ].compactMap { $0 }

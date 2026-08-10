@@ -77,6 +77,19 @@ public final class MyPageUseCase: MyPageUseCaseInterface {
       .flatMapCompletable { .empty() }
   }
 
+  public func fetchLegalDocument(_ kind: LegalDocumentKind) -> Single<LegalDocument> {
+    repository.fetchAgreementCatalog()
+      .map { agreements in
+        guard
+          let agreement = agreements.first(where: { $0.name == kind.agreementName }),
+          let document = LegalDocument(agreement, kind: kind)
+        else {
+          throw LegalDocumentError.documentUnavailable
+        }
+        return document
+      }
+  }
+
   public func fetchUser() -> Single<User> {
     repository.fetchUser()
   }

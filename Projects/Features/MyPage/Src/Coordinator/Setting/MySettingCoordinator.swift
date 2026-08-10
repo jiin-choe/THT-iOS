@@ -67,8 +67,14 @@ extension MySettingCoordinator: MySettingCoordinating {
       }
       self.webViewFlow(item.title, url)
     case .law:
-      guard let url = item.url else {
-        self.inquiryFlow()
+      if let kind = LegalDocumentKind(displayTitle: item.title) {
+        self.legalDocumentFlow(kind)
+        return
+      }
+      guard let url = item.url, LegalDocumentURLPolicy.validatedURL(from: url.absoluteString) != nil else {
+        Task { @MainActor in
+          TFToast.shared.show(message: "문서 주소를 확인할 수 없어요.")
+        }
         return
       }
       self.webViewFlow(item.title, url)
@@ -129,6 +135,11 @@ extension MySettingCoordinator: MySettingCoordinating {
     vm.onDocument = { [weak self] url in
       self?.webViewFlow("마케팅 정보 수신 동의", url)
     }
+    self.viewControllable.pushViewController(vc, animated: true)
+  }
+
+  public func legalDocumentFlow(_ kind: LegalDocumentKind) {
+    let vc = factory.makeLegalDocument(kind)
     self.viewControllable.pushViewController(vc, animated: true)
   }
 

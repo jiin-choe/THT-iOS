@@ -22,6 +22,7 @@ public protocol MySettingFactoryType {
   func makeAccountSetting() -> (AccountSettingViewModel, ViewControllable)
   func makeAlarmSetting() -> (AlarmSettingViewModel, ViewControllable)
   func makeMarketingConsent() -> (MarketingConsentViewModel, ViewControllable)
+  func makeLegalDocument(_ kind: LegalDocumentKind) -> ViewControllable
   func makePrivateViewSettings() -> ViewControllable
   func makeSafetyCenter(onContactBlockTap: (() -> Void)?, onSupportTap: (() -> Void)?) -> ViewControllable
   func makeWithdrawal() -> (SelectWithdrawalViewModel, ViewControllable)
@@ -88,6 +89,16 @@ extension MyPageFactory: MySettingFactoryType {
     let vm = MarketingConsentViewModel(myPageUseCase: myPageUseCase)
     let vc = MarketingConsentViewController(viewModel: vm)
     return (vm, vc)
+  }
+
+  public func makeLegalDocument(_ kind: LegalDocumentKind) -> ViewControllable {
+    let useCase = myPageUseCase
+    return LegalDocumentViewController(
+      viewModel: LegalDocumentViewModel(
+        kind: kind,
+        fetch: { useCase.fetchLegalDocument(kind) }
+      )
+    )
   }
 
   public func makePrivateViewSettings() -> ViewControllable {

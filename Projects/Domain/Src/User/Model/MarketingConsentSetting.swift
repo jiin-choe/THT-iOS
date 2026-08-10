@@ -65,19 +65,3 @@ public struct MarketingConsentUpdate: Equatable {
 public enum MarketingConsentError: Error, Equatable {
   case documentUnavailable
 }
-
-public enum LegalDocumentURLPolicy {
-  public static func validatedURL(from rawValue: String?) -> URL? {
-    guard
-      let rawValue,
-      let components = URLComponents(string: rawValue),
-      components.scheme?.lowercased() == "https",
-      components.host?.isEmpty == false,
-      components.user == nil,
-      components.password == nil,
-      let url = components.url
-    else { return nil }
-
-    return url
-  }
-}

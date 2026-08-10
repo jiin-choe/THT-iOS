@@ -23,6 +23,7 @@ public protocol MySettingCoordinating: Coordinator {
   func editUserContactsFlow()
   func alarmSettingFlow()
   func marketingConsentFlow()
+  func legalDocumentFlow(_ kind: LegalDocumentKind)
   func accountSettingFlow()
 
   func webViewFlow(_ title: String?, _ url: URL)
