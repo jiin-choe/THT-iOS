@@ -23,6 +23,16 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     let window = UIWindow(windowScene: windowScene)
 
+    if UserDefaults.standard.bool(forKey: "likesPreview") {
+      let step = UserDefaults.standard.string(forKey: "likesStep") ?? "list"
+      window.rootViewController = UIHostingController(
+        rootView: ReceivedLikesPreviewView(step: step)
+      )
+      window.makeKeyAndVisible()
+      self.window = window
+      return
+    }
+
     if UserDefaults.standard.bool(forKey: "blockPreview") {
       let step = UserDefaults.standard.string(forKey: "blockStep") ?? "confirm"
       window.rootViewController = UIHostingController(
