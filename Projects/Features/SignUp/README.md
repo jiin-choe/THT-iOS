@@ -74,6 +74,15 @@ server proof, the owned photo bootstrap flow returns asset IDs, and the approved
 versioned agreement catalog is available. The legacy long-signup route remains
 unchanged while those owners are incomplete.
 
+Signup drafts no longer store `PendingUser` in ordinary app preferences. They
+use a schema-versioned, device-only Keychain envelope with a seven-day expiry.
+Malformed, incompatible, future-dated, and expired values fail closed. Local
+draft photos use complete file protection, are excluded from backup, and are
+removed when a draft is discarded, replaced by another phone identity, or
+successfully submitted. Phone verification proofs and bootstrap claim IDs are
+never persisted, so an expired proof must route through server-owned
+reauthentication while preserving only the approved profile draft fields.
+
 Recommended backend-compatible paths:
 
 1. Add a lightweight signup request where only the first-signup fields are required.

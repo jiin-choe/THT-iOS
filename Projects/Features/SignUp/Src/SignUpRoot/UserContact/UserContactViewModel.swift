@@ -82,6 +82,7 @@ final class UserContactViewModel: BasePenddingViewModel, ViewModelType {
       }
       .asDriverOnErrorJustEmpty()
       .drive(with: self) { owner, _ in
+        owner.useCase.removePendingUser()
         owner.delegate?.invoke(.nextAtHideFriends, owner.pendingUser)
       }
       .disposed(by: disposeBag)

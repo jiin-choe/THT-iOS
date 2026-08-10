@@ -1,10 +1,96 @@
 import XCTest
+import Core
 import Domain
 
 @testable import Auth
 @testable import SignUp
 
 final class SignUpFlowModeTest: XCTestCase {
+  func testSecureDraftStoreExpiresAndDeletesDiscardedValue() {
+    let dataStore = InMemorySecureDataStore()
+    var now = Date(timeIntervalSince1970: 1_800_000_000)
+    let store = SecureExpiringModelStore<SecureDraftFixture>(
+      dataStore: dataStore,
+      key: "signup-draft-test",
+      schemaVersion: 1,
+      retentionInterval: 60,
+      now: { now }
+    )
+    let fixture = SecureDraftFixture(name: "FallingQA")
+
+    XCTAssertTrue(store.save(fixture))
+    XCTAssertEqual(store.fetch(), fixture)
+
+    now = now.addingTimeInterval(61)
+    var discarded: SecureDraftFixture?
+    XCTAssertNil(store.fetch { discarded = $0 })
+    XCTAssertEqual(discarded, fixture)
+    XCTAssertNil(try? dataStore.fetch(key: "signup-draft-test"))
+  }
+
+  func testSecureDraftStoreDeletesCorruptPayloadWithoutReturningIt() throws {
+    let dataStore = InMemorySecureDataStore()
+    try dataStore.save(Data("not-json".utf8), key: "signup-draft-test")
+    let store = SecureExpiringModelStore<SecureDraftFixture>(
+      dataStore: dataStore,
+      key: "signup-draft-test",
+      schemaVersion: 1,
+      retentionInterval: 60
+    )
+
+    var didRequestCorruptCleanup = false
+    XCTAssertNil(store.fetch(onCorrupt: { didRequestCorruptCleanup = true }))
+    XCTAssertTrue(didRequestCorruptCleanup)
+    XCTAssertNil(try dataStore.fetch(key: "signup-draft-test"))
+  }
+
+  func testSecureDraftStoreRejectsSchemaMismatchAndDeletesValue() {
+    let dataStore = InMemorySecureDataStore()
+    let writer = SecureExpiringModelStore<SecureDraftFixture>(
+      dataStore: dataStore,
+      key: "signup-draft-test",
+      schemaVersion: 1,
+      retentionInterval: 60
+    )
+    let reader = SecureExpiringModelStore<SecureDraftFixture>(
+      dataStore: dataStore,
+      key: "signup-draft-test",
+      schemaVersion: 2,
+      retentionInterval: 60
+    )
+    XCTAssertTrue(writer.save(SecureDraftFixture(name: "FallingQA")))
+
+    XCTAssertNil(reader.fetch())
+    XCTAssertNil(try? dataStore.fetch(key: "signup-draft-test"))
+  }
+
+  func testSecureDraftStoreRejectsImplausibleFutureTimestamp() {
+    let dataStore = InMemorySecureDataStore()
+    let baseDate = Date(timeIntervalSince1970: 1_800_000_000)
+    let writer = SecureExpiringModelStore<SecureDraftFixture>(
+      dataStore: dataStore,
+      key: "signup-draft-test",
+      schemaVersion: 1,
+      retentionInterval: 60,
+      now: { baseDate.addingTimeInterval(600) }
+    )
+    let reader = SecureExpiringModelStore<SecureDraftFixture>(
+      dataStore: dataStore,
+      key: "signup-draft-test",
+      schemaVersion: 1,
+      retentionInterval: 60,
+      now: { baseDate }
+    )
+    XCTAssertTrue(writer.save(SecureDraftFixture(name: "FallingQA")))
+
+    XCTAssertNil(reader.fetch())
+    XCTAssertNil(try? dataStore.fetch(key: "signup-draft-test"))
+  }
+
+  func testSignupDraftRetentionIsBoundedToSevenDays() {
+    XCTAssertEqual(SignupDraftPolicy.retentionInterval, 7 * 24 * 60 * 60)
+  }
+
   func testDraftResumeRestoresAgreementSelectionsAndMatchingEvidence() {
     let current = PendingUser(phoneNumber: "01000000000")
     let saved = PendingUser(
@@ -156,5 +242,25 @@ final class SignUpFlowModeTest: XCTestCase {
         decision: name == "marketingAgree" ? marketingDecision : .accepted
       )
     }
+  }
+}
+
+private struct SecureDraftFixture: Codable, Equatable {
+  let name: String
+}
+
+private final class InMemorySecureDataStore: SecureDataStore {
+  private var values: [String: Data] = [:]
+
+  func save(_ data: Data, key: String) throws {
+    values[key] = data
+  }
+
+  func fetch(key: String) throws -> Data? {
+    values[key]
+  }
+
+  func remove(key: String) throws {
+    values.removeValue(forKey: key)
   }
 }

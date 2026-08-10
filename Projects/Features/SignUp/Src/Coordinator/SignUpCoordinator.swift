@@ -648,6 +648,7 @@ private extension SignUpCoordinator {
       owner.isShortSignupSubmissionInFlight = false
       owner.hideShortSignupLoading()
       owner.syntheticBootstrapPhotoIDs = []
+      owner.useCase.removePendingUser()
       owner.signUpCompleteFlow(user: user)
     } onFailure: { owner, _ in
       owner.isShortSignupSubmissionInFlight = false

@@ -33,10 +33,12 @@ final class SignUpCompleteViewModel: BasePenddingViewModel, ViewModelType {
 
 
     useCase.fetchUserPhotos(key: pendingUser.phoneNumber, fileNames: pendingUser.photos)
-      .subscribe { data in
+      .subscribe(with: self) { owner, data in
         profileImage.accept(data.first)
-      } onFailure: { _ in
+        owner.useCase.removePendingUserPhotos(owner.pendingUser)
+      } onFailure: { owner, _ in
         profileImage.accept(nil)
+        owner.useCase.removePendingUserPhotos(owner.pendingUser)
       }
       .disposed(by: disposeBag)
 

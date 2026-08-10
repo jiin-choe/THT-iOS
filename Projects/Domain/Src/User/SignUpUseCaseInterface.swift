@@ -20,6 +20,8 @@ public protocol SignUpUseCaseInterface {
   // MARK: Storage
   func fetchPendingUser() -> PendingUser?
   func savePendingUser(_ userInfo: PendingUser)
+  func removePendingUser()
+  func removePendingUserPhotos(_ userInfo: PendingUser)
 
 
   func block() -> Single<[ContactType]>

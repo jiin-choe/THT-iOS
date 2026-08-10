@@ -19,23 +19,28 @@ public final class FileRepository: FileRepositoryInterface {
     self.userDomain = fileManager.urls(for: .documentDirectory, in: .userDomainMask)[0]
   }
   public func save(fileName: String, data: Data) -> String? {
-    let url = userDomain.appending(component: fileName)
+    guard let url = resolvedURL(for: fileName) else { return nil }
     let directory = url.deletingLastPathComponent()
 
     do {
       if !fileManager.fileExists(atPath: directory.path()) {
         try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
       }
-      try data.write(to: url)
+      try data.write(to: url, options: [.atomic, .completeFileProtection])
+      var resourceValues = URLResourceValues()
+      resourceValues.isExcludedFromBackup = true
+      var protectedURL = url
+      try protectedURL.setResourceValues(resourceValues)
       return url.lastPathComponent
-    }  catch {
-        TFLogger.dataLogger.error("File save failed")
-        return nil
+    } catch {
+      try? fileManager.removeItem(at: url)
+      TFLogger.dataLogger.error("File save failed")
+      return nil
     }
   }
 
   public func fetch(fileName: String) -> Data? {
-    let url = userDomain.appending(path: fileName, directoryHint: .notDirectory)
+    guard let url = resolvedURL(for: fileName) else { return nil }
     do {
       return try Data(contentsOf: url)
     } catch {
@@ -45,10 +50,21 @@ public final class FileRepository: FileRepositoryInterface {
   }
   
   public func delete(path: String) {
-    do{
-      try fileManager.removeItem(atPath: path)
+    guard let url = resolvedURL(for: path) else { return }
+    do {
+      if fileManager.fileExists(atPath: url.path()) {
+        try fileManager.removeItem(at: url)
+      }
     } catch {
       TFLogger.dataLogger.error("File delete failed")
     }
+  }
+
+  private func resolvedURL(for relativePath: String) -> URL? {
+    guard relativePath.isEmpty == false, relativePath.hasPrefix("/") == false else { return nil }
+    let root = userDomain.standardizedFileURL
+    let candidate = root.appending(path: relativePath).standardizedFileURL
+    guard candidate.path().hasPrefix(root.path() + "/") else { return nil }
+    return candidate
   }
 }
