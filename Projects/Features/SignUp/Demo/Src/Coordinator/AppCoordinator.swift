@@ -6,6 +6,7 @@
 //
 
 import UIKit
+import SignUp
 import SignUpInterface
 import Core
 import DSKit
@@ -48,6 +49,14 @@ final class AppCoordinator: LaunchCoordinator {
     case "height":        signUpCoordinator.heightFlow(user: user)
     case "location":      signUpCoordinator.locationFlow(user: user)
     case "coarseRegion":  signUpCoordinator.syntheticCoarseRegionFlow(user: user) { _ in }
+    case "shortRecovery":
+      signUpCoordinator.syntheticCoarseRegionFlow(user: user) { _ in }
+      DispatchQueue.main.async {
+        self.viewControllable.uiController.present(
+          ShortSignupSubmissionRecoveryPreviewFactory.shortSignupSubmissionRecovery(),
+          animated: false
+        )
+      }
     case "shortFlow":     signUpCoordinator.start(user, phoneVerificationToken: "synthetic-phone-proof")
     case "shortPhoto":    signUpCoordinator.start(
       syntheticShortPreviewUser,

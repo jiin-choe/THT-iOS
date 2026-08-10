@@ -27,7 +27,9 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
   private let disposeBag = DisposeBag()
   private var flowMode: SignUpFlowMode = .legacy
   private var syntheticBootstrapPhotoIDs: [String] = []
+  private var isShortSignupSubmissionInFlight = false
   private weak var shortSignupLoadingView: SyntheticShortSignupLoadingView?
+  private weak var shortSignupRecoveryViewController: UIViewController?
 
   public func start(_ user: PendingUser) {
     start(user, phoneVerificationToken: nil)
@@ -582,7 +584,11 @@ private extension SignUpCoordinator {
       showShortSignupToast("가입 준비 정보가 만료되었어요. 사진 단계부터 다시 진행해주세요.")
       return
     }
+    guard ShortSignupSubmissionRecoveryPolicy.canStartSubmission(
+      isInFlight: isShortSignupSubmissionInFlight
+    ) else { return }
 
+    isShortSignupSubmissionInFlight = true
     showShortSignupLoading(message: "필수 정보를 확인하고 있어요.")
     useCase.signUpShort(
       user,
@@ -591,15 +597,33 @@ private extension SignUpCoordinator {
     )
     .observe(on: MainScheduler.instance)
     .subscribe(with: self) { owner, _ in
+      owner.isShortSignupSubmissionInFlight = false
       owner.hideShortSignupLoading()
       owner.syntheticBootstrapPhotoIDs = []
       owner.signUpCompleteFlow(user: user)
     } onFailure: { owner, _ in
+      owner.isShortSignupSubmissionInFlight = false
       owner.hideShortSignupLoading()
       owner.analytics.track(.signupStepError(step: "complete", reason: "short_signup_failed"))
-      owner.showShortSignupToast("가입을 완료하지 못했어요. 선택한 정보를 확인하고 다시 시도해주세요.")
+      owner.showShortSignupSubmissionRecovery(user: user)
     }
     .disposed(by: disposeBag)
+  }
+
+  func showShortSignupSubmissionRecovery(user: PendingUser) {
+    guard shortSignupRecoveryViewController?.presentingViewController == nil else { return }
+
+    let viewController = ShortSignupSubmissionRecoveryViewController()
+    viewController.onRetry = { [weak self, weak viewController] in
+      viewController?.dismiss(animated: true) {
+        self?.submitShortSignup(user: user)
+      }
+    }
+    viewController.onReview = { [weak viewController] in
+      viewController?.dismiss(animated: true)
+    }
+    shortSignupRecoveryViewController = viewController
+    activeViewController.present(viewController, animated: true)
   }
 
   func showShortSignupLoading(message: String) {
