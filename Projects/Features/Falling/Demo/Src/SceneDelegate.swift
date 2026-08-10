@@ -23,6 +23,16 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     let window = UIWindow(windowScene: windowScene)
 
+    if UserDefaults.standard.bool(forKey: "eventPreview") {
+      let step = UserDefaults.standard.string(forKey: "eventStep") ?? "open"
+      window.rootViewController = UIHostingController(
+        rootView: EventDiscoveryPreviewView(step: step)
+      )
+      window.makeKeyAndVisible()
+      self.window = window
+      return
+    }
+
     if UserDefaults.standard.bool(forKey: "discoveryPreview") {
       let step = UserDefaults.standard.string(forKey: "discoveryStep") ?? "topic"
       let preview = DiscoveryFlowPreviewView(
