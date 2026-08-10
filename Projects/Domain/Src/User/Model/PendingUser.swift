@@ -24,10 +24,11 @@ public struct PendingUser: Codable {
   public var interestsList: [Int]
   public var photos: [String]
   public var userAgreements: [String: Bool]
+  public var agreementEvidence: [SignUpAgreementEvidence]?
 
   public var snsUserInfo: SNSUserInfo
 
-  public init(phoneNumber: String, name: String? = nil, birthday: String? = nil, introduction: String? = nil, address: LocationReq? = nil, email: String? = nil, gender: Gender? = nil, preferGender: Gender? = nil, tall: Int? = nil, smoking: Frequency? = nil, drinking: Frequency? = nil, religion: Religion? = nil, idealTypeList: [Int] = [], interestsList: [Int] = [], photos: [String] = [], userAgreements: [String: Bool] = [:]) {
+  public init(phoneNumber: String, name: String? = nil, birthday: String? = nil, introduction: String? = nil, address: LocationReq? = nil, email: String? = nil, gender: Gender? = nil, preferGender: Gender? = nil, tall: Int? = nil, smoking: Frequency? = nil, drinking: Frequency? = nil, religion: Religion? = nil, idealTypeList: [Int] = [], interestsList: [Int] = [], photos: [String] = [], userAgreements: [String: Bool] = [:], agreementEvidence: [SignUpAgreementEvidence]? = nil) {
     self.phoneNumber = phoneNumber
     self.name = name
     self.birthday = birthday
@@ -44,6 +45,7 @@ public struct PendingUser: Codable {
     self.interestsList = interestsList
     self.photos = photos
     self.userAgreements = userAgreements
+    self.agreementEvidence = agreementEvidence
     self.snsUserInfo = SNSUserInfo(snsType: .normal, id: "", email: email ?? "", phoneNumber: phoneNumber)
   }
 
@@ -64,6 +66,7 @@ public struct PendingUser: Codable {
     self.interestsList = []
     self.photos = []
     self.userAgreements = [:]
+    self.agreementEvidence = nil
 
     self.snsUserInfo = snsUser
   }
@@ -72,23 +75,18 @@ public struct PendingUser: Codable {
 extension PendingUser: CustomStringConvertible {
   public var description: String {
     return """
-    phoneNumber: \(phoneNumber)
-    name: \(name ?? "")
-    birthday: \(birthday ?? "")
-    introduction: \(introduction ?? "")
-    address: \(String(describing: address))
-    email: \(email ?? "")
-    preferGender: \(preferGender?.rawValue ?? "")
-    gender: \(gender?.rawValue ?? "")
-    tall: \(tall ?? 0)
-    smoking: \(smoking?.rawValue ?? "")
-    drinking: \(drinking?.rawValue ?? "")
-    religion: \(religion?.rawValue ?? "")
-    idealTypeList: \(idealTypeList)
-    interestsList: \(interestsList)
-    photos: \(photos)
-    userAgreements: \(userAgreements)
-    
-    snsUserInfo: \(String(describing: snsUserInfo))
+    phoneNumber: [redacted]
+    nameProvided: \(name?.isEmpty == false)
+    birthdayProvided: \(birthday?.isEmpty == false)
+    introductionProvided: \(introduction?.isEmpty == false)
+    addressProvided: \(address != nil)
+    emailProvided: \(email?.isEmpty == false)
+    matchBasicsProvided: \(gender != nil && preferGender != nil)
+    optionalLifestyleCount: \([tall != nil, smoking != nil, drinking != nil, religion != nil].filter { $0 }.count)
+    idealTypeCount: \(idealTypeList.count)
+    interestsCount: \(interestsList.count)
+    photoCount: \(photos.count)
+    agreementCount: \(userAgreements.count)
+    agreementEvidenceCount: \(agreementEvidence?.count ?? 0)
     """}
 }

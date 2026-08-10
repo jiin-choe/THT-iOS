@@ -12,6 +12,7 @@ public protocol TokenProvider {
   func login(phoneNumber: String, deviceKey: String) -> Single<Token>
   func loginSNS(_ loginRequest: SNSUserInfo.LoginRequest) -> Single<Token>
   func signUp(_ signUpRequest: SignUpReq) -> Single<Token>
+  func signUpShort(_ signUpRequest: ShortSignUpReq) -> Single<ShortSignUpResponse>
   func signUpSNS(_ signUpRequest: SNSUserInfo.SignUpRequest) -> Single<Token>
   func refresh(_ token: Token) async throws -> Token
 }

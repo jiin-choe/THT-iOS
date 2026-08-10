@@ -44,6 +44,10 @@ extension DefaultTokenProvider: TokenProvider {
     request(type: Token.self, target: .signUp(signUpRequest))
   }
 
+  public func signUpShort(_ signUpRequest: ShortSignUpReq) -> Single<ShortSignUpResponse> {
+    request(type: ShortSignUpResponse.self, target: .signUpShort(signUpRequest))
+  }
+
   public func login(phoneNumber: String, deviceKey: String) -> Single<Token> {
     request(type: Token.self, target: .login(phoneNumber: phoneNumber, deviceKey: deviceKey))
   }

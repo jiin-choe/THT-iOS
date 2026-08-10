@@ -102,15 +102,20 @@ final class ServiceAgreementRowView: UITableViewCell {
 
   func bind(_ viewModel: ServiceAgreementRowViewModel) {
     self.model = viewModel.model
-    self.titleLabel.text = viewModel.model.subject
+    self.titleLabel.text = viewModel.displaySubject
     self.descriptionText.text = viewModel.model.description
     self.checkmark.image = viewModel.image.image
+    self.checkmark.isAccessibilityElement = false
     goWebviewBtn.isHidden = PolicyAgreementSelectionPolicy.trustedDetailURL(for: viewModel) == nil
-    goWebviewBtn.accessibilityLabel = "\(viewModel.model.subject) 문서 보기"
+    goWebviewBtn.accessibilityLabel = "\(viewModel.displaySubject) 문서 보기"
   }
 }
 
 extension ServiceAgreementRowViewModel {
+  var displaySubject: String {
+    "(\(model.isRequired ? "필수" : "선택")) \(model.subject)"
+  }
+
   var image: DSKitImages {
     isSelected
     ? DSKitAsset.Image.Component.checkSelect

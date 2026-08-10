@@ -47,7 +47,7 @@ Optional profile fields:
 | Introduction | `introduction` | Profile update after signup |
 | Hide friends / contacts | `contacts` | Optional safety feature with separate permission rationale |
 
-## Current Implementation Gap
+## Current Implementation Status
 
 As of this redesign, `PendingUser.toRequest(contacts:deviceKey:imageURL:)` still guards the following fields as required:
 
@@ -60,6 +60,19 @@ As of this redesign, `PendingUser.toRequest(contacts:deviceKey:imageURL:)` still
 
 That means the production signup API can still fail if the iOS coordinator skips those screens.
 Do not bypass this by injecting placeholder values. The backend contract should be updated first, or a separate lightweight signup request should be added.
+
+The separate iOS short-signup transport boundary is now implemented but is not
+routed from the production coordinator. `ShortSignUpReq` contains only the
+server-required account, match-basic, coarse-region, agreement-evidence, and
+bootstrap-photo fields. It requires a phone verification proof, all four
+versioned agreement decisions, and one through three unique bootstrap asset IDs.
+It never serializes contacts, precise coordinates, optional profile fields, or
+legacy client-uploaded photo URLs.
+
+Production routing remains blocked until the real phone challenge returns the
+server proof, the owned photo bootstrap flow returns asset IDs, and the approved
+versioned agreement catalog is available. The legacy long-signup route remains
+unchanged while those owners are incomplete.
 
 Recommended backend-compatible paths:
 

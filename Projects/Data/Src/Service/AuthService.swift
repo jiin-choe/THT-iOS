@@ -56,6 +56,15 @@ public final class TokenService: TokenServiceType {
       }
   }
 
+  public func signUpShort(_ request: ShortSignUpReq) -> Single<ShortSignUpResponse> {
+    tokenProvider.signUpShort(request)
+      .do(onSuccess: { [weak self] response in
+        UserDefaultRepository.shared.remove(key: .pendingUser)
+        UserDefaultRepository.shared.save(request.phoneNumber, key: .phoneNumber)
+        self?.tokenStore.saveToken(token: response.token)
+      })
+  }
+
   public func signUpSNS(_ user: SNSUserInfo) -> Single<Void> {
     UserDefaultRepository.shared.remove(key: .pendingUser)
     UserDefaultRepository.shared.save(user.phoneNumber, key: .phoneNumber)

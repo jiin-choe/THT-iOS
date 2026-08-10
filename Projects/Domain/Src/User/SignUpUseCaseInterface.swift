@@ -24,6 +24,11 @@ public protocol SignUpUseCaseInterface {
 
   func block() -> Single<[ContactType]>
   func signUp(_ user: PendingUser, contacts: [ContactType]) -> Single<Void>
+  func signUpShort(
+    _ user: PendingUser,
+    phoneVerificationToken: String,
+    profilePhotoBootstrapIds: [String]
+  ) -> Single<ShortSignUpResponse>
   
   // MARK: Photo
   func fetchUserPhotos(key: String, fileNames: [String]) -> Single<[Data]>

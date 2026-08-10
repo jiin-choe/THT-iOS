@@ -112,9 +112,12 @@ final class PolicyAgreementViewModel: BasePenddingViewModel, ViewModelType {
       .withLatestFrom(nextBtnStatus)
       .filter { $0 }
       .withLatestFrom(agreeStateShare)
-      .map { $0.reduce(into: [String: Bool]()) { $0[$1.model.name] = $1.isSelected }
-      }.drive(with: self, onNext: { owner, agreements in
+      .drive(with: self, onNext: { owner, rows in
+        let agreements = rows.reduce(into: [String: Bool]()) {
+          $0[$1.model.name] = $1.isSelected
+        }
         owner.pendingUser.userAgreements = agreements
+        owner.pendingUser.agreementEvidence = SignUpAgreementEvidence.make(from: rows)
         _ = owner.useCase.savePendingUser(owner.pendingUser)
         let isAgree = owner.pendingUser.userAgreements["marketingAgree", default: false]
         owner.useCase.updateMarketingAgreement(isAgree: isAgree)

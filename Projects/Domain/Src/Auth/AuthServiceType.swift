@@ -16,6 +16,7 @@ public protocol TokenServiceType {
   func loginSNS(_ user: SNSUserInfo) -> Single<Void>
   func signUpSNS(_ user: SNSUserInfo) -> Single<Void>
   func signUp(_ user: PendingUser, contacts: [ContactType], urls: [String]) -> Single<Void>
+  func signUpShort(_ request: ShortSignUpReq) -> Single<ShortSignUpResponse>
   func getToken() -> Token?
 
   @discardableResult

@@ -41,9 +41,8 @@ final class PolicyAgreementView: TFBaseView {
 
   private lazy var discriptionText = UILabel.createMultiLineDescriptionLabel().then {
     $0.text = """
- Falling은 만 18세 이상부터 이용 가능하며, 타인의 계정으로 본 서비스를
- 사용하는 경우 정보통신망 이용 촉진 및 정보보호 등에 관한 법률에 의거
- 처벌을 받을 수 있습니다.
+ Falling은 만 18세 이상만 이용할 수 있어요.
+ 본인 계정과 정확한 정보를 사용해 주세요.
 """
     $0.lineBreakMode = .byWordWrapping
   }

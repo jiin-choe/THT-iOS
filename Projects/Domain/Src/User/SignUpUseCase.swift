@@ -61,6 +61,21 @@ public final class SignUpUseCase: SignUpUseCaseInterface {
       }
   }
 
+  public func signUpShort(
+    _ user: PendingUser,
+    phoneVerificationToken: String,
+    profilePhotoBootstrapIds: [String]
+  ) -> Single<ShortSignUpResponse> {
+    guard let request = ShortSignUpReq(
+      pendingUser: user,
+      phoneVerificationToken: phoneVerificationToken,
+      profilePhotoBootstrapIds: profilePhotoBootstrapIds
+    ) else {
+      return .error(SignUpError.invalidRequest)
+    }
+    return authService.signUpShort(request)
+  }
+
   public func savePendingUser(_ userInfo: PendingUser) {
     UserDefaultRepository.shared.saveModel(userInfo, key: .pendingUser)
   }

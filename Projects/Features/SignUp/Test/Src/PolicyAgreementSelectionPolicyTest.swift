@@ -47,6 +47,14 @@ final class PolicyAgreementSelectionPolicyTest: XCTestCase {
     XCTAssertNil(PolicyAgreementSelectionPolicy.trustedDetailURL(for: unsafe))
   }
 
+  func testAgreementRowsExposeRequiredAndOptionalLabels() {
+    let required = makeRow(name: "serviceUseAgree", required: true)
+    let optional = makeRow(name: "marketingAgree", required: false)
+
+    XCTAssertTrue(required.displaySubject.hasPrefix("(필수)"))
+    XCTAssertTrue(optional.displaySubject.hasPrefix("(선택)"))
+  }
+
   private func makeRows(marketingSelected: Bool) -> [ServiceAgreementRowViewModel] {
     [
       makeRow(name: "serviceUseAgree", required: true),

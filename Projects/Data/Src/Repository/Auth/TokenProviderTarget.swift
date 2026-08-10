@@ -17,6 +17,7 @@ public enum TokenProviderTarget {
   case loginSNS(request: SNSUserInfo.LoginRequest)
   case refresh(Token)
   case signUp(SignUpReq)
+  case signUpShort(ShortSignUpReq)
   case signUpSNS(SNSUserInfo.SignUpRequest)
 }
 
@@ -32,6 +33,8 @@ extension TokenProviderTarget: BaseTargetType {
       return "users/login/refresh"
     case .signUp:
       return "users/join/signup"
+    case .signUpShort:
+      return "users/join/signup/short"
     case .signUpSNS:
       return "users/join/signup/sns"
     }
@@ -54,6 +57,8 @@ extension TokenProviderTarget: BaseTargetType {
     case let .refresh(token):
       return .requestParameters(parameters: token.toDictionary(), encoding: JSONEncoding.default)
     case let .signUp(request):
+      return .requestJSONEncodable(request)
+    case let .signUpShort(request):
       return .requestJSONEncodable(request)
     case let .signUpSNS(request):
       return .requestJSONEncodable(request)
