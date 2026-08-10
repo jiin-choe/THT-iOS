@@ -1,5 +1,6 @@
 import Core
 import DSKit
+import LocalAuthentication
 import SwiftUI
 import UIKit
 
@@ -46,9 +47,11 @@ final class PrivateViewSettingsViewController: TFBaseViewController {
 public struct PrivateViewSettingsContent: SwiftUI.View {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @State private var isEnabled: Bool
+  @State private var isReentryLockEnabled: Bool
 
   private let persistsChanges: Bool
   private let preferences: PrivateViewPreferences
+  private let authenticationAvailable: Bool
 
   private let accent = Color(asset: DSKitAsset.Color.primary500)
   private let background = Color(asset: DSKitAsset.Color.neutral700)
@@ -59,26 +62,47 @@ public struct PrivateViewSettingsContent: SwiftUI.View {
 
   public init(
     initialEnabled: Bool? = nil,
+    initialReentryLockEnabled: Bool? = nil,
+    authenticationAvailable: Bool? = nil,
     persistsChanges: Bool = true,
     preferences: PrivateViewPreferences = .shared
   ) {
     self.preferences = preferences
     self.persistsChanges = persistsChanges
-    _isEnabled = State(initialValue: initialEnabled ?? preferences.isEnabled)
+    let resolvedEnabled = initialEnabled ?? preferences.isEnabled
+    let resolvedReentry = initialReentryLockEnabled
+      ?? preferences.isReentryLockEnabled
+    _isEnabled = State(initialValue: resolvedEnabled)
+    _isReentryLockEnabled = State(
+      initialValue: resolvedEnabled && resolvedReentry
+    )
+    self.authenticationAvailable = authenticationAvailable
+      ?? Self.canUseDeviceAuthentication()
   }
 
   public var body: some SwiftUI.View {
-    ScrollView(showsIndicators: false) {
-      VStack(alignment: .leading, spacing: 18) {
-        intro
-        masterToggle
-        protectionScope
-        limitation
-        storageBoundary
+    ScrollViewReader { proxy in
+      ScrollView(showsIndicators: false) {
+        VStack(alignment: .leading, spacing: 18) {
+          Text("")
+            .frame(height: 0)
+            .id("private-view-top")
+          intro
+          masterToggle
+          reentryToggle
+          protectionScope
+          limitation
+          storageBoundary
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 12)
+        .padding(.bottom, 28)
       }
-      .padding(.horizontal, 20)
-      .padding(.top, 12)
-      .padding(.bottom, 28)
+      .onAppear {
+        DispatchQueue.main.async {
+          proxy.scrollTo("private-view-top", anchor: .top)
+        }
+      }
     }
     .background(background.ignoresSafeArea())
     .preferredColorScheme(.dark)
@@ -101,6 +125,9 @@ public struct PrivateViewSettingsContent: SwiftUI.View {
       get: { isEnabled },
       set: { newValue in
         isEnabled = newValue
+        if !newValue {
+          isReentryLockEnabled = false
+        }
         if persistsChanges {
           preferences.setEnabled(newValue)
         }
@@ -120,6 +147,46 @@ public struct PrivateViewSettingsContent: SwiftUI.View {
     .background(surface)
     .clipShape(RoundedRectangle(cornerRadius: 8))
     .accessibilityValue(isEnabled ? "켜짐" : "꺼짐")
+  }
+
+  private var reentryToggle: some SwiftUI.View {
+    Toggle(isOn: Binding(
+      get: { isReentryLockEnabled },
+      set: { newValue in
+        guard isEnabled, authenticationAvailable else { return }
+        isReentryLockEnabled = newValue
+        if persistsChanges {
+          _ = preferences.setReentryLockEnabled(newValue)
+        }
+      }
+    )) {
+      VStack(alignment: .leading, spacing: 5) {
+        Text("앱 재진입 잠금")
+          .font(.headline)
+          .foregroundStyle(primaryText)
+        Text(reentryDescription)
+          .font(.footnote)
+          .foregroundStyle(secondaryText)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+    }
+    .tint(accent)
+    .disabled(!isEnabled || !authenticationAvailable)
+    .opacity(!isEnabled || !authenticationAvailable ? 0.58 : 1)
+    .padding(16)
+    .background(surface)
+    .clipShape(RoundedRectangle(cornerRadius: 8))
+    .accessibilityValue(isReentryLockEnabled ? "켜짐" : "꺼짐")
+  }
+
+  private var reentryDescription: String {
+    if !authenticationAvailable {
+      return "기기 암호 또는 생체인증을 먼저 설정해 주세요."
+    }
+    if !isEnabled {
+      return "Private View를 켜면 선택할 수 있어요."
+    }
+    return "15초 이상 자리를 비우거나 앱이 다시 시작되면 기기 인증을 요청해요."
   }
 
   private var protectionScope: some SwiftUI.View {
@@ -210,7 +277,7 @@ public struct PrivateViewSettingsContent: SwiftUI.View {
 
   private var storageBoundary: some SwiftUI.View {
     Label {
-      Text("이 기기에 켜짐/꺼짐 값 1개만 저장해요. 프로필, 사진, 생체정보, 기기 암호는 저장하거나 서버로 보내지 않아요.")
+      Text("이 기기에 보호와 재진입 잠금의 켜짐/꺼짐 값만 저장해요. 프로필, 사진, 생체정보, 기기 암호는 저장하거나 서버로 보내지 않아요.")
         .fixedSize(horizontal: false, vertical: true)
     } icon: {
       Image(systemName: "lock.shield")
@@ -229,5 +296,11 @@ public struct PrivateViewSettingsContent: SwiftUI.View {
       .padding(.horizontal, 16)
       .padding(.top, 14)
       .padding(.bottom, 8)
+  }
+
+  private static func canUseDeviceAuthentication() -> Bool {
+    let context = LAContext()
+    var error: NSError?
+    return context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error)
   }
 }

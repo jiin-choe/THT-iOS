@@ -19,6 +19,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
   var window: UIWindow?
   var launcher: LaunchCoordinating?
   private var privateViewProtector: PrivateViewWindowProtector?
+  private var privateViewReentryController: PrivateViewReentryController?
 
   func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
     guard let windowScene = (scene as? UIWindowScene) else { return }
@@ -27,6 +28,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     let privateViewProtector = PrivateViewWindowProtector()
     privateViewProtector.connect(to: window)
     self.privateViewProtector = privateViewProtector
+    self.privateViewReentryController = PrivateViewReentryController(
+      protector: privateViewProtector
+    )
 
     if UserDefaults.standard.bool(forKey: "privateViewShieldPreview") {
       window.rootViewController = UIHostingController(
@@ -42,9 +46,14 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     if UserDefaults.standard.bool(forKey: "privateViewPreview") {
       let step = UserDefaults.standard.string(forKey: "privateViewStep") ?? "disabled"
+      let startsEnabled = step == "enabled"
+        || step == "reentry"
+        || step == "unavailable"
       window.rootViewController = UIHostingController(
         rootView: PrivateViewSettingsContent(
-          initialEnabled: step == "enabled",
+          initialEnabled: startsEnabled,
+          initialReentryLockEnabled: step == "reentry",
+          authenticationAvailable: step != "unavailable",
           persistsChanges: false
         )
       )
@@ -193,6 +202,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
   func sceneDidBecomeActive(_ scene: UIScene) {
     privateViewProtector?.sceneDidBecomeActive()
+    privateViewReentryController?.sceneDidBecomeActive()
   }
 
   func sceneWillResignActive(_ scene: UIScene) {
@@ -201,5 +211,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
   func sceneWillEnterForeground(_ scene: UIScene) { }
 
-  func sceneDidEnterBackground(_ scene: UIScene) { }
+  func sceneDidEnterBackground(_ scene: UIScene) {
+    privateViewReentryController?.sceneDidEnterBackground()
+  }
 }

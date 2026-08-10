@@ -16,6 +16,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
   var launcher: LaunchCoordinating?
   var linkHandler: URLHandling?
   private var privateViewProtector: PrivateViewWindowProtector?
+  private var privateViewReentryController: PrivateViewReentryController?
 
   func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
     guard let windowScene = (scene as? UIWindowScene) else { return }
@@ -24,6 +25,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     let privateViewProtector = PrivateViewWindowProtector()
     privateViewProtector.connect(to: window)
     self.privateViewProtector = privateViewProtector
+    self.privateViewReentryController = PrivateViewReentryController(
+      protector: privateViewProtector
+    )
     let appCoordinator = AppRootBuilder().build()
     self.launcher = appCoordinator
     self.linkHandler = appCoordinator
@@ -36,6 +40,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
   func sceneDidBecomeActive(_ scene: UIScene) {
     privateViewProtector?.sceneDidBecomeActive()
+    privateViewReentryController?.sceneDidBecomeActive()
   }
 
   func sceneWillResignActive(_ scene: UIScene) {
@@ -44,7 +49,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
   func sceneWillEnterForeground(_ scene: UIScene) { }
 
-  func sceneDidEnterBackground(_ scene: UIScene) { }
+  func sceneDidEnterBackground(_ scene: UIScene) {
+    privateViewReentryController?.sceneDidEnterBackground()
+  }
 }
 
 extension SceneDelegate {
