@@ -27,8 +27,13 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
       let step = UserDefaults.standard.string(forKey: "discoveryStep") ?? "topic"
       let preview = DiscoveryFlowPreviewView(
         startReady: step == "ready",
-        startMatches: step == "matches",
-        preselected: step == "selected" || step == "ready" || step == "matches"
+        startMatches: step == "matches" || step == "safety",
+        startEmpty: step == "empty",
+        startError: step == "error",
+        startExploreEnd: step == "explore-end",
+        startExploreComplete: step == "explore-complete",
+        startSafetyNotice: step == "safety",
+        preselected: step != "topic"
       )
       window.rootViewController = UIHostingController(rootView: preview)
       window.makeKeyAndVisible()
