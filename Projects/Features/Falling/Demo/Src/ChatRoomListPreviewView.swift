@@ -81,7 +81,9 @@ struct ChatRoomListPreviewView: SwiftUI.View {
       }
       .background(background.ignoresSafeArea())
       .navigationDestination(item: $selectedRoom) { room in
-        selectedRoomView(room)
+        FirstConversationPreviewView(step: "new", partnerName: room.partnerName) {
+          selectedRoom = nil
+        }
       }
     }
     .tint(accent)
@@ -402,35 +404,6 @@ struct ChatRoomListPreviewView: SwiftUI.View {
     }
     .padding(.horizontal, 24)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-  }
-
-  private func selectedRoomView(_ room: ContractRoom) -> some SwiftUI.View {
-    VStack(spacing: 22) {
-      DSKitAsset.Bx.meetAll.swiftUIImage
-        .resizable()
-        .scaledToFit()
-        .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? 150 : 220)
-        .accessibilityLabel("대화 시작 합성 캐릭터")
-
-      VStack(spacing: 9) {
-        Text(room.partnerName)
-          .font(.title2.bold())
-          .foregroundStyle(primaryText)
-        Text("안전한 첫 대화를 준비했어요")
-          .font(.body.weight(.semibold))
-          .foregroundStyle(accent)
-        Text("이 화면은 목록 선택 경로만 확인하며 실제 메시지를 보내거나 읽지 않아요.")
-          .font(.footnote)
-          .foregroundStyle(secondaryText)
-          .multilineTextAlignment(.center)
-          .fixedSize(horizontal: false, vertical: true)
-      }
-    }
-    .padding(28)
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .background(background.ignoresSafeArea())
-    .navigationTitle("대화")
-    .navigationBarTitleDisplayMode(.inline)
   }
 
   private func refresh() {

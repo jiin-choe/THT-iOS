@@ -23,6 +23,16 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     let window = UIWindow(windowScene: windowScene)
 
+    if UserDefaults.standard.bool(forKey: "firstConversationPreview") {
+      let step = UserDefaults.standard.string(forKey: "firstConversationStep") ?? "new"
+      window.rootViewController = UIHostingController(
+        rootView: FirstConversationPreviewView(step: step)
+      )
+      window.makeKeyAndVisible()
+      self.window = window
+      return
+    }
+
     if UserDefaults.standard.bool(forKey: "chatListPreview") {
       let step = UserDefaults.standard.string(forKey: "chatListStep") ?? "list"
       window.rootViewController = UIHostingController(
