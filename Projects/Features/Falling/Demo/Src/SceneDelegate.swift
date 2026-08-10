@@ -23,6 +23,16 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     let window = UIWindow(windowScene: windowScene)
 
+    if UserDefaults.standard.bool(forKey: "reportPreview") {
+      let step = UserDefaults.standard.string(forKey: "reportStep") ?? "selection"
+      window.rootViewController = UIHostingController(
+        rootView: UserReportPreviewView(step: step)
+      )
+      window.makeKeyAndVisible()
+      self.window = window
+      return
+    }
+
     if UserDefaults.standard.bool(forKey: "firstConversationPreview") {
       let step = UserDefaults.standard.string(forKey: "firstConversationStep") ?? "new"
       window.rootViewController = UIHostingController(

@@ -45,6 +45,7 @@ struct FirstConversationPreviewView: SwiftUI.View {
   @State private var draft: String
   @State private var showsSafetyMenu: Bool
   @State private var safetyResult: String?
+  @State private var showsReportFlow = false
   @State private var returnedToList = false
   @FocusState private var inputFocused: Bool
 
@@ -94,7 +95,11 @@ struct FirstConversationPreviewView: SwiftUI.View {
 
   var body: some SwiftUI.View {
     Group {
-      if returnedToList {
+      if showsReportFlow {
+        UserReportPreviewView(step: "selection", partnerName: partnerName) {
+          showsReportFlow = false
+        }
+      } else if returnedToList {
         ChatRoomListPreviewView(step: "list")
       } else if loadState == .error {
         loadErrorView
@@ -140,7 +145,7 @@ struct FirstConversationPreviewView: SwiftUI.View {
     }
     .confirmationDialog("안전 메뉴", isPresented: $showsSafetyMenu, titleVisibility: .visible) {
       Button("신고 사유 선택", role: .destructive) {
-        safetyResult = "신고 접수 합성 미리보기 · 실제 검토는 시작되지 않았어요."
+        showsReportFlow = true
       }
       Button("이 상대 차단", role: .destructive) {
         safetyResult = "차단 완료 합성 미리보기 · 실제 회원 상태는 바뀌지 않았어요."
