@@ -32,6 +32,16 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
       protector: privateViewProtector
     )
 
+    if UserDefaults.standard.bool(forKey: "privateNotificationPreview") {
+      let step = UserDefaults.standard.string(forKey: "privateNotificationStep") ?? "private"
+      window.rootViewController = UIHostingController(
+        rootView: PrivateViewNotificationPreviewView(step: step)
+      )
+      window.makeKeyAndVisible()
+      self.window = window
+      return
+    }
+
     if UserDefaults.standard.bool(forKey: "privateViewShieldPreview") {
       window.rootViewController = UIHostingController(
         rootView: ReceivedLikesPreviewView(step: "list")

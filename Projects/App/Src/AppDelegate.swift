@@ -12,12 +12,23 @@ import Auth
 
 @main
 class AppDelegate: UIResponder, UIApplicationDelegate {
+  private let backgroundNotificationHandler = NotificationHandler()
 	
 	func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
     registerDependencies()
     registerFirebase()
 		return true
 	}
+
+  func application(
+    _ application: UIApplication,
+    didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+    fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
+  ) {
+    backgroundNotificationHandler.handleDataMessage(userInfo) { didPost in
+      completionHandler(didPost ? .newData : .noData)
+    }
+  }
 	
 	// MARK: UISceneSession Lifecycle
 	func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession, options: UIScene.ConnectionOptions) -> UISceneConfiguration {

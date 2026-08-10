@@ -212,6 +212,13 @@ public struct PrivateViewSettingsContent: SwiftUI.View {
         detail: "지원 화면에서 직접 보기 전까지 사진을 가려요.",
         protected: isEnabled
       )
+      Divider().overlay(elevatedSurface)
+      scopeRow(
+        symbol: "bell.slash.fill",
+        title: "알림 미리보기",
+        detail: "지원되는 앱 알림의 제목과 내용을 일반 문구로 바꿔요.",
+        protected: isEnabled
+      )
     }
     .background(surface)
     .clipShape(RoundedRectangle(cornerRadius: 8))
