@@ -11,8 +11,12 @@ import DSKit
 
 final class NicknameView: TFBaseView {
 
-  // 리디자인: 상단 진행바 (가입 진행 정도 표시) — 닉네임은 필수 가입 마지막 단계
+  // 리디자인: 상단 진행바 (현재 가입 경로의 진행 정도 표시)
   private lazy var progressBar = SignUpProgressBar(progress: SignUpProgressStep.nickname)
+
+  func setProgress(_ progress: CGFloat) {
+    progressBar.progress = progress
+  }
 
   lazy var titleLabel = UILabel.setTargetBold(text: "닉네임을 알려주세요.", target: "닉네임", font: .thtH1B, targetFont: .thtH1B)
 

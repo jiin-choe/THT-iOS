@@ -20,8 +20,12 @@ final class PreferGenderPickerView: TFBaseView {
 
   lazy var descriptionView = TFOneLineDescriptionView(description: "마이페이지에서 변경가능합니다.")
 
-  // 리디자인: 상단 진행바 + 하단 풀폭 CTA (필수 3/7단계)
+  // 리디자인: 상단 진행바 + 하단 풀폭 CTA
   private lazy var progressBar = SignUpProgressBar(progress: SignUpProgressStep.preferGender)
+
+  func setProgress(_ progress: CGFloat) {
+    progressBar.progress = progress
+  }
 
   lazy var nextBtn = TFButton(btnTitle: "다음", initialStatus: false)
 

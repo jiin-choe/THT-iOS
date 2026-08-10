@@ -12,8 +12,18 @@ import DSKit
 final class  NicknameInputViewController: BaseSignUpVC<NicknameInputViewModel>, StageProgressable {
   fileprivate let mainView = NicknameView()
   var stage: Float = 3
+  private let progress: CGFloat
+
+  init(
+    viewModel: NicknameInputViewModel,
+    progress: CGFloat = SignUpProgressStep.nickname
+  ) {
+    self.progress = progress
+    super.init(viewModel: viewModel)
+  }
 
   override func loadView() {
+    mainView.setProgress(progress)
     self.view = mainView
   }
 

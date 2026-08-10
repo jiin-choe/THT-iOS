@@ -30,6 +30,10 @@ class GenderPickerView: TFBaseView {
   // 리디자인: 상단 진행바 + 하단 풀폭 CTA
   private lazy var progressBar = SignUpProgressBar(progress: SignUpProgressStep.gender)
 
+  func setProgress(_ progress: CGFloat) {
+    progressBar.progress = progress
+  }
+
   lazy var nextBtn = TFButton(btnTitle: "다음", initialStatus: false)
 
   override func makeUI() {

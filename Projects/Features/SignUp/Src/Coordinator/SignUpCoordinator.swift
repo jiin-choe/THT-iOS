@@ -78,7 +78,8 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
   ) {
     trackStepViewed(.location)
     let viewController = CoarseRegionPickerViewController(
-      options: PreviewCoarseRegionCatalog.options
+      options: PreviewCoarseRegionCatalog.options,
+      progress: ShortSignUpProgressStep.region.progress
     )
     viewController.onSelect = { [weak self] option in
       guard let self else { return }
@@ -106,7 +107,13 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
     let viewModel = NicknameInputViewModel(useCase: useCase, pendingUser: user)
     viewModel.delegate = self
 
-    let viewController = NicknameInputViewController(viewModel: viewModel)
+    let viewController = NicknameInputViewController(
+      viewModel: viewModel,
+      progress: signupProgress(
+        short: .nickname,
+        legacy: SignUpProgressStep.nickname
+      )
+    )
     self.viewControllable.pushViewController(viewController, animated: true)
   }
 
@@ -115,7 +122,13 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
     let viewModel = PolicyAgreementViewModel(useCase: useCase, pendingUser: user)
     viewModel.delegate = self
 
-    let viewController = PolicyAgreementViewController(viewModel: viewModel)
+    let viewController = PolicyAgreementViewController(
+      viewModel: viewModel,
+      progress: signupProgress(
+        short: .policy,
+        legacy: SignUpProgressStep.policy
+      )
+    )
 
     self.viewControllable.pushViewController(viewController, animated: true)
   }
@@ -124,7 +137,13 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
     trackStepViewed(.gender)
     let vm = GenderPickerViewModel(useCase: useCase, pendingUser: user)
     vm.delegate = self
-    let vc = GenderPickerViewController(viewModel: vm)
+    let vc = GenderPickerViewController(
+      viewModel: vm,
+      progress: signupProgress(
+        short: .identity,
+        legacy: SignUpProgressStep.gender
+      )
+    )
 
     self.viewControllable.pushViewController(vc, animated: true)
   }
@@ -133,7 +152,13 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
     trackStepViewed(.preferGender)
     let vm = PreferGenderPickerViewModel(useCase: useCase, pendingUser: user)
     vm.delegate = self
-    let vc = PreferGenderPickerViewController(viewModel: vm)
+    let vc = PreferGenderPickerViewController(
+      viewModel: vm,
+      progress: signupProgress(
+        short: .preference,
+        legacy: SignUpProgressStep.preferGender
+      )
+    )
 
     self.viewControllable.pushViewController(vc, animated: true)
   }
@@ -145,7 +170,10 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
       pendingUser: user,
       requiredPhotoCount: 2
     )
-    presentPhotoFlow(viewModel: vm) { [weak self] user in
+    presentPhotoFlow(
+      viewModel: vm,
+      progress: SignUpProgressStep.photo
+    ) { [weak self] user in
       self?.heightFlow(user: user)
     }
   }
@@ -157,13 +185,17 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
       pendingUser: user,
       requiredPhotoCount: 1
     )
-    presentPhotoFlow(viewModel: vm) { [weak self] user in
+    presentPhotoFlow(
+      viewModel: vm,
+      progress: ShortSignUpProgressStep.photo.progress
+    ) { [weak self] user in
       self?.prepareShortSignupPhotos(user: user)
     }
   }
 
   private func presentPhotoFlow(
     viewModel vm: PhotoInputViewModel,
+    progress: CGFloat,
     onNext: @escaping (PendingUser) -> Void
   ) {
     let picker = PHPickerControllable()
@@ -177,7 +209,7 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
       self?.viewControllable.present(alert, animated: true)
     }
     vm.onNext = onNext
-    let vc = PhotoInputViewController(viewModel: vm)
+    let vc = PhotoInputViewController(viewModel: vm, progress: progress)
     self.viewControllable.pushViewController(vc, animated: true)
   }
 
@@ -374,6 +406,13 @@ private extension SignUpCoordinator {
 #else
     false
 #endif
+  }
+
+  func signupProgress(
+    short step: ShortSignUpProgressStep,
+    legacy: CGFloat
+  ) -> CGFloat {
+    flowMode.isSyntheticShort ? step.progress : legacy
   }
 
   func trackStepViewed(_ step: SignUpStep) {

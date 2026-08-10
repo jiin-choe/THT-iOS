@@ -60,8 +60,12 @@ final class PhotoInputView: TFBaseView {
     $0.numberOfLines = 0
   }
 
-  // 리디자인: 상단 진행바 + 하단 풀폭 CTA (필수 마지막 단계)
+  // 리디자인: 상단 진행바 + 하단 풀폭 CTA
   private lazy var progressBar = SignUpProgressBar(progress: SignUpProgressStep.photo)
+
+  func setProgress(_ progress: CGFloat) {
+    progressBar.progress = progress
+  }
 
   lazy var nextBtn = TFButton(btnTitle: "다음", initialStatus: false)
 

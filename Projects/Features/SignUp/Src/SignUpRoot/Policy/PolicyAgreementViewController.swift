@@ -11,10 +11,20 @@ import DSKit
 
 final class PolicyAgreementViewController: BaseSignUpVC<PolicyAgreementViewModel>, StageProgressable {
   var stage: Float = 2
+  private let progress: CGFloat
 
   private lazy var customView = PolicyAgreementView()
 
+  init(
+    viewModel: PolicyAgreementViewModel,
+    progress: CGFloat = SignUpProgressStep.policy
+  ) {
+    self.progress = progress
+    super.init(viewModel: viewModel)
+  }
+
   override func loadView() {
+    customView.setProgress(progress)
     self.view = customView
   }
 

@@ -16,8 +16,18 @@ import RxCocoa
 final class PreferGenderPickerViewController: BaseSignUpVC<PreferGenderPickerViewModel>, StageProgressable {
   private let mainView = PreferGenderPickerView()
   var stage: Float = 5
+  private let progress: CGFloat
+
+  init(
+    viewModel: PreferGenderPickerViewModel,
+    progress: CGFloat = SignUpProgressStep.preferGender
+  ) {
+    self.progress = progress
+    super.init(viewModel: viewModel)
+  }
 
   override func loadView() {
+    mainView.setProgress(progress)
     self.view = mainView
   }
 

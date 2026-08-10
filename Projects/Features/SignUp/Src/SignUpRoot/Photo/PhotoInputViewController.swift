@@ -15,6 +15,15 @@ import RxCocoa
 
 final class PhotoInputViewController: BaseSignUpVC<PhotoInputViewModel>, StageProgressable {
   var stage: Float = 6
+  private let progress: CGFloat
+
+  init(
+    viewModel: PhotoInputViewModel,
+    progress: CGFloat = SignUpProgressStep.photo
+  ) {
+    self.progress = progress
+    super.init(viewModel: viewModel)
+  }
 
   var dataSource: DataSource!
   private(set) lazy var mainView = PhotoInputView(
@@ -22,6 +31,7 @@ final class PhotoInputViewController: BaseSignUpVC<PhotoInputViewModel>, StagePr
   )
 
   override func loadView() {
+    mainView.setProgress(progress)
     self.view = mainView
   }
 

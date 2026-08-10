@@ -35,6 +35,19 @@ enum SignUpProgressStep {
   }
 }
 
+enum ShortSignUpProgressStep: Int, CaseIterable {
+  case policy = 1
+  case nickname
+  case identity
+  case preference
+  case photo
+  case region
+
+  var progress: CGFloat {
+    CGFloat(rawValue) / CGFloat(Self.allCases.count)
+  }
+}
+
 public final class SignUpProgressBar: UIView {
 
   // 트랙 (배경)

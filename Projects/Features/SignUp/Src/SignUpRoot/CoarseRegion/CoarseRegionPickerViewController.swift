@@ -9,7 +9,7 @@ final class CoarseRegionPickerViewController: TFBaseViewController {
   private var visibleOptions: [CoarseRegionOption]
   private var selected: CoarseRegionOption?
 
-  private let progressBar = SignUpProgressBar(progress: 1)
+  private let progressBar: SignUpProgressBar
   private let titleLabel = UILabel()
   private let descriptionLabel = UILabel()
   private let searchField = UISearchTextField()
@@ -17,9 +17,13 @@ final class CoarseRegionPickerViewController: TFBaseViewController {
   private let privacyLabel = UILabel()
   private let nextButton = UIButton(type: .system)
 
-  init(options: [CoarseRegionOption]) {
+  init(
+    options: [CoarseRegionOption],
+    progress: CGFloat = ShortSignUpProgressStep.region.progress
+  ) {
     self.options = options
     self.visibleOptions = options
+    self.progressBar = SignUpProgressBar(progress: progress)
     super.init()
   }
 
