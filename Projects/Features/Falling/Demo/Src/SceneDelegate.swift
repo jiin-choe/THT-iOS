@@ -23,6 +23,16 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     let window = UIWindow(windowScene: windowScene)
 
+    if UserDefaults.standard.bool(forKey: "conversationAvailabilityPreview") {
+      let step = UserDefaults.standard.string(forKey: "conversationAvailabilityStep") ?? "inactive"
+      window.rootViewController = UIHostingController(
+        rootView: ConversationAvailabilityPreviewView(step: step)
+      )
+      window.makeKeyAndVisible()
+      self.window = window
+      return
+    }
+
     if UserDefaults.standard.bool(forKey: "matchingSignalsPreview") {
       let step = UserDefaults.standard.string(forKey: "matchingSignalsStep") ?? "empty"
       window.rootViewController = UIHostingController(
