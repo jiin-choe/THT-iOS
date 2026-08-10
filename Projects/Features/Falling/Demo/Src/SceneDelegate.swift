@@ -23,6 +23,16 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     let window = UIWindow(windowScene: windowScene)
 
+    if UserDefaults.standard.bool(forKey: "liveConversationPreview") {
+      let step = UserDefaults.standard.string(forKey: "liveConversationStep") ?? "live"
+      window.rootViewController = UIHostingController(
+        rootView: LiveConversationPreviewView(step: step)
+      )
+      window.makeKeyAndVisible()
+      self.window = window
+      return
+    }
+
     if UserDefaults.standard.bool(forKey: "eventPreview") {
       let step = UserDefaults.standard.string(forKey: "eventStep") ?? "open"
       window.rootViewController = UIHostingController(
