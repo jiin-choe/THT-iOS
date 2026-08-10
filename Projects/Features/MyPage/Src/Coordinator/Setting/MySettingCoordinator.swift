@@ -52,6 +52,8 @@ extension MySettingCoordinator: MySettingCoordinating {
       self.editUserContactsFlow()
     case .location:
       break
+    case .privacy:
+      self.privateViewSettingsFlow()
     case .notification:
       self.alarmSettingFlow()
     case .support:
@@ -117,6 +119,11 @@ extension MySettingCoordinator: MySettingCoordinating {
   public func alarmSettingFlow() {
     let (_, vc) = factory.makeAlarmSetting()
 
+    self.viewControllable.pushViewController(vc, animated: true)
+  }
+
+  public func privateViewSettingsFlow() {
+    let vc = factory.makePrivateViewSettings()
     self.viewControllable.pushViewController(vc, animated: true)
   }
 

@@ -21,6 +21,7 @@ public protocol MySettingFactoryType {
   func makeEditUserContacts() -> (UserContactSettingViewModel, ViewControllable)
   func makeAccountSetting() -> (AccountSettingViewModel, ViewControllable)
   func makeAlarmSetting() -> (AlarmSettingViewModel, ViewControllable)
+  func makePrivateViewSettings() -> ViewControllable
   func makeSafetyCenter(onContactBlockTap: (() -> Void)?, onSupportTap: (() -> Void)?) -> ViewControllable
   func makeWithdrawal() -> (SelectWithdrawalViewModel, ViewControllable)
   func makeWithdrawalDetail(_ reason: WithdrawalReason) -> (WithdrawalDetailViewModel, ViewControllable)
@@ -80,6 +81,10 @@ extension MyPageFactory: MySettingFactoryType {
     let vc = AlarmSettingViewController(viewModel: vm)
 
     return (vm, vc)
+  }
+
+  public func makePrivateViewSettings() -> ViewControllable {
+    PrivateViewSettingsViewController()
   }
 
   public func makeSafetyCenter(

@@ -12,16 +12,46 @@ import Falling
 import FallingInterface
 import Core
 import DSKit
+import MyPage
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
   var window: UIWindow?
   var launcher: LaunchCoordinating?
+  private var privateViewProtector: PrivateViewWindowProtector?
 
   func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
     guard let windowScene = (scene as? UIWindowScene) else { return }
 
     let window = UIWindow(windowScene: windowScene)
+    let privateViewProtector = PrivateViewWindowProtector()
+    privateViewProtector.connect(to: window)
+    self.privateViewProtector = privateViewProtector
+
+    if UserDefaults.standard.bool(forKey: "privateViewShieldPreview") {
+      window.rootViewController = UIHostingController(
+        rootView: ReceivedLikesPreviewView(step: "list")
+      )
+      window.makeKeyAndVisible()
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+        privateViewProtector.sceneWillResignActive()
+      }
+      self.window = window
+      return
+    }
+
+    if UserDefaults.standard.bool(forKey: "privateViewPreview") {
+      let step = UserDefaults.standard.string(forKey: "privateViewStep") ?? "disabled"
+      window.rootViewController = UIHostingController(
+        rootView: PrivateViewSettingsContent(
+          initialEnabled: step == "enabled",
+          persistsChanges: false
+        )
+      )
+      window.makeKeyAndVisible()
+      self.window = window
+      return
+    }
 
     if UserDefaults.standard.bool(forKey: "likesPreview") {
       let step = UserDefaults.standard.string(forKey: "likesStep") ?? "list"
@@ -161,9 +191,13 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
   func sceneDidDisconnect(_ scene: UIScene) { }
 
-  func sceneDidBecomeActive(_ scene: UIScene) { }
+  func sceneDidBecomeActive(_ scene: UIScene) {
+    privateViewProtector?.sceneDidBecomeActive()
+  }
 
-  func sceneWillResignActive(_ scene: UIScene) { }
+  func sceneWillResignActive(_ scene: UIScene) {
+    privateViewProtector?.sceneWillResignActive()
+  }
 
   func sceneWillEnterForeground(_ scene: UIScene) { }
 

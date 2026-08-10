@@ -33,6 +33,7 @@ let project = Project(
         .feature(implementation: .Falling),
         .feature(implementation: .Auth),
         .feature(implementation: .ChatRoom),
+        .feature(implementation: .MyPage),
         .data,
       ]
     )

@@ -38,6 +38,9 @@ public struct SectionGenerator {
         type: .location,
         items: [.item(MySetting.Item(title: "위치 설정", content: user.address))]),
       SectionModel(
+        type: .privacy,
+        items: [.item(MySetting.Item(title: "Private View"))]),
+      SectionModel(
         type: .notification,
         items: [.item(MySetting.Item(title: "알림 설정"))]),
       SectionModel(

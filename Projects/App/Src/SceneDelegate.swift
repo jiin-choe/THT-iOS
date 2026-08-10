@@ -15,11 +15,15 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
   var window: UIWindow?
   var launcher: LaunchCoordinating?
   var linkHandler: URLHandling?
+  private var privateViewProtector: PrivateViewWindowProtector?
 
   func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
     guard let windowScene = (scene as? UIWindowScene) else { return }
 
     let window = UIWindow(windowScene: windowScene)
+    let privateViewProtector = PrivateViewWindowProtector()
+    privateViewProtector.connect(to: window)
+    self.privateViewProtector = privateViewProtector
     let appCoordinator = AppRootBuilder().build()
     self.launcher = appCoordinator
     self.linkHandler = appCoordinator
@@ -30,9 +34,13 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
   func sceneDidDisconnect(_ scene: UIScene) { }
 
-  func sceneDidBecomeActive(_ scene: UIScene) { }
+  func sceneDidBecomeActive(_ scene: UIScene) {
+    privateViewProtector?.sceneDidBecomeActive()
+  }
 
-  func sceneWillResignActive(_ scene: UIScene) { }
+  func sceneWillResignActive(_ scene: UIScene) {
+    privateViewProtector?.sceneWillResignActive()
+  }
 
   func sceneWillEnterForeground(_ scene: UIScene) { }
 
