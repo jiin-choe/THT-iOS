@@ -15,6 +15,8 @@ public protocol UserRepositoryInterface {
   func updateUserContacts(contacts: [ContactType]) -> Single<Int>
   func fetchAlarmSetting() -> Single<AlarmSetting>
   func updateAlarmSetting(_ alarmSetting: AlarmSetting) -> Single<Void>
+  func fetchAgreementCatalog() -> Single<Agreement>
+  func updateMarketingConsent(_ update: MarketingConsentUpdate) -> Single<Void>
   func logout() -> Single<Void>
   func withdrawal(reason: String, feedback: String) -> Single<Void>
   func updateLocation(_ location: LocationReq) -> Single<Void>

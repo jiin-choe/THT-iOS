@@ -16,8 +16,10 @@ public enum MyPageTarget {
   case fetchUserContacts
   case user
   case fetchAlarmSetting
+  case fetchAgreementCatalog
   case updateUserContacts([ContactType])
   case updateAlarmSetting(UserAlarmAgreementModifyRequest)
+  case updateMarketingConsent(UserAgreementUpdateRequest)
   case updateDeviceToken(deviceKey: String)
   case withdrawal(reason: String, feedback: String)
   case logout
@@ -47,6 +49,10 @@ extension MyPageTarget: BaseTargetType {
       return "user/friend-contact-list"
     case .fetchAlarmSetting, .updateAlarmSetting:
       return "user/alarm-agreement"
+    case .fetchAgreementCatalog:
+      return "users/join/agreements/main-category"
+    case .updateMarketingConsent:
+      return "user/agreement"
     case .withdrawal:
       return "user/account-withdrawal"
     case .logout:
@@ -81,9 +87,9 @@ extension MyPageTarget: BaseTargetType {
   
   public var method: Moya.Method {
     switch self {
-    case .user, .fetchUserContacts, .fetchAlarmSetting:
+    case .user, .fetchUserContacts, .fetchAlarmSetting, .fetchAgreementCatalog:
       return .get
-    case .updateAlarmSetting, .location, .introduction, .profilePhoto, .nickname, .email, .phoneNumber, .preferGender, .updateDeviceToken:
+    case .updateAlarmSetting, .updateMarketingConsent, .location, .introduction, .profilePhoto, .nickname, .email, .phoneNumber, .preferGender, .updateDeviceToken:
       return .patch
     case .updateUserContacts, .logout, .inquiry:
       return .post
@@ -98,10 +104,12 @@ extension MyPageTarget: BaseTargetType {
     switch self {
     case let .withdrawal(reason, feedback):
       return .requestParameters(parameters: ["reason": reason, "feedback": feedback], encoding: JSONEncoding.default)
-    case .fetchUserContacts, .user, .fetchAlarmSetting: return .requestPlain
+    case .fetchUserContacts, .user, .fetchAlarmSetting, .fetchAgreementCatalog: return .requestPlain
     case .updateUserContacts(let contacts):
       return .requestJSONEncodable(contacts)
     case .updateAlarmSetting(let request):
+      return .requestJSONEncodable(request)
+    case .updateMarketingConsent(let request):
       return .requestJSONEncodable(request)
     case let .location(location):
       return .requestJSONEncodable(location)
@@ -151,5 +159,21 @@ public struct UserAlarmAgreementModifyRequest: Encodable {
     likeMeAlarm = serviceSetting.isEnabled(.likeMeAlarm)
     newConversationAlarm = serviceSetting.isEnabled(.newConversationAlarm)
     talkAlarm = serviceSetting.isEnabled(.talkAlarm)
+  }
+}
+
+public struct UserAgreementUpdateRequest: Encodable {
+  let agreementName: String
+  let value: Bool
+  let documentVersion: String
+  let locale: String
+  let mutationId: String
+
+  init(_ update: MarketingConsentUpdate) {
+    agreementName = MarketingConsentDocument.agreementName
+    value = update.isAgreed
+    documentVersion = update.documentVersion
+    locale = update.locale
+    mutationId = update.mutationID
   }
 }

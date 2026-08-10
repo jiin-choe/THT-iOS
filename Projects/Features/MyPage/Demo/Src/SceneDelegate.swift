@@ -20,8 +20,11 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
   func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
     guard let windowScene = scene as? UIWindowScene else { return }
 
-    let step = UserDefaults.standard.string(forKey: "alarmPreviewStep") ?? "default"
-    let root = AlarmSettingPreviewFactory.make(step: step)
+    let marketingStep = UserDefaults.standard.string(forKey: "marketingPreviewStep")
+    let root = marketingStep.map(MarketingConsentPreviewFactory.make)
+      ?? AlarmSettingPreviewFactory.make(
+        step: UserDefaults.standard.string(forKey: "alarmPreviewStep") ?? "default"
+      )
     let navigationController = UINavigationController(rootViewController: root)
     navigationController.navigationBar.prefersLargeTitles = false
 

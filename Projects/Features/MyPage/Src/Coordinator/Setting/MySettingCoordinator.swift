@@ -55,7 +55,9 @@ extension MySettingCoordinator: MySettingCoordinating {
     case .privacy:
       self.privateViewSettingsFlow()
     case .notification:
-      self.alarmSettingFlow()
+      item.title == "마케팅 정보 수신"
+      ? self.marketingConsentFlow()
+      : self.alarmSettingFlow()
     case .support:
       guard let url = item.url else {
         item.title == "안전센터"
@@ -119,6 +121,14 @@ extension MySettingCoordinator: MySettingCoordinating {
   public func alarmSettingFlow() {
     let (_, vc) = factory.makeAlarmSetting()
 
+    self.viewControllable.pushViewController(vc, animated: true)
+  }
+
+  public func marketingConsentFlow() {
+    let (vm, vc) = factory.makeMarketingConsent()
+    vm.onDocument = { [weak self] url in
+      self?.webViewFlow("마케팅 정보 수신 동의", url)
+    }
     self.viewControllable.pushViewController(vc, animated: true)
   }
 

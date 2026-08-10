@@ -55,6 +55,28 @@ public final class MyPageUseCase: MyPageUseCaseInterface {
       }
   }
 
+  public func fetchMarketingConsentSetting() -> Single<MarketingConsentSetting> {
+    Single.zip(repository.fetchUser(), repository.fetchAgreementCatalog())
+      .map { user, agreements in
+        guard
+          let agreement = agreements.first(where: { $0.name == MarketingConsentDocument.agreementName }),
+          let document = MarketingConsentDocument(agreement)
+        else {
+          throw MarketingConsentError.documentUnavailable
+        }
+
+        return MarketingConsentSetting(
+          isAgreed: user.userAgreements[MarketingConsentDocument.agreementName] ?? false,
+          document: document
+        )
+      }
+  }
+
+  public func saveMarketingConsent(_ update: MarketingConsentUpdate) -> Completable {
+    repository.updateMarketingConsent(update)
+      .flatMapCompletable { .empty() }
+  }
+
   public func fetchUser() -> Single<User> {
     repository.fetchUser()
   }

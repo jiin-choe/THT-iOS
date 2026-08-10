@@ -117,6 +117,14 @@ extension UserRepository: UserRepositoryInterface {
       }
   }
 
+  public func fetchAgreementCatalog() -> Single<Agreement> {
+    request(type: Agreement.self, target: .fetchAgreementCatalog)
+  }
+
+  public func updateMarketingConsent(_ update: MarketingConsentUpdate) -> Single<Void> {
+    requestWithNoContent(target: .updateMarketingConsent(UserAgreementUpdateRequest(update)))
+  }
+
   public func withdrawal(reason: String, feedback: String) -> Single<Void> {
     requestWithNoContent(target: .withdrawal(reason: reason, feedback: feedback))
   }

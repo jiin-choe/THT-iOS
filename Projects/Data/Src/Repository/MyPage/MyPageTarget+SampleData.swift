@@ -103,7 +103,25 @@ extension MyPageTarget {
         }
         """.utf8
       )
+    case .fetchAgreementCatalog:
+      return Data(
+        """
+        [
+          {
+            "name": "marketingAgree",
+            "subject": "마케팅 정보 수신 동의",
+            "isRequired": false,
+            "description": "혜택과 이벤트 안내를 받을 수 있습니다.",
+            "detailLink": "https://legal.example.test/marketing/preview-2026-08-10.1",
+            "documentVersion": "preview-2026-08-10.1",
+            "locale": "ko-KR",
+            "effectiveAt": "2026-08-10T00:00:00Z"
+          }
+        ]
+        """.utf8
+      )
     case .updateAlarmSetting: return Data("".utf8)
+    case .updateMarketingConsent: return Data("".utf8)
     case .location(_): return Data("".utf8)
     case .withdrawal: return Data("".utf8)
     default: return Data("".utf8)

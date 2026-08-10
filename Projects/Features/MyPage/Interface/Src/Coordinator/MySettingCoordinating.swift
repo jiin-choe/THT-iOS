@@ -22,6 +22,7 @@ public protocol MySettingCoordinating: Coordinator {
 
   func editUserContactsFlow()
   func alarmSettingFlow()
+  func marketingConsentFlow()
   func accountSettingFlow()
 
   func webViewFlow(_ title: String?, _ url: URL)

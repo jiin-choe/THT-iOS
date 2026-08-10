@@ -42,7 +42,13 @@ public struct SectionGenerator {
         items: [.item(MySetting.Item(title: "Private View"))]),
       SectionModel(
         type: .notification,
-        items: [.item(MySetting.Item(title: "알림 설정"))]),
+        items: [
+          .item(MySetting.Item(title: "서비스 알림")),
+          .item(MySetting.Item(
+            title: "마케팅 정보 수신",
+            content: user.userAgreements[MarketingConsentDocument.agreementName] == true ? "동의" : "미동의"
+          ))
+        ]),
       SectionModel(
         type: .support,
         items: supportItems),
