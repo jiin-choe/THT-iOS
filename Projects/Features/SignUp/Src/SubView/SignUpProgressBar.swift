@@ -87,16 +87,24 @@ final class SignUpProgressHeader: UIView {
     nil
   }
 
-  func setRequiredStep(_ step: ShortSignUpProgressStep?) {
+  func setRequiredStep(
+    _ step: ShortSignUpProgressStep?,
+    resumed: Bool = false
+  ) {
     directionalLayoutMargins = NSDirectionalEdgeInsets(
       top: 0,
       leading: step == nil ? 0 : 32,
       bottom: 0,
       trailing: 0
     )
-    label.text = step?.label
-    label.accessibilityLabel = step?.label
-    label.isHidden = step == nil
+    let visibleText = step.map {
+      resumed ? "\($0.label) · 이전 입력 불러옴" : $0.label
+    }
+    label.text = visibleText
+    label.accessibilityLabel = resumed
+      ? "\(step?.label ?? "가입"). \(SignupDraftResumePolicy.notice)"
+      : visibleText
+    label.isHidden = visibleText == nil
   }
 }
 

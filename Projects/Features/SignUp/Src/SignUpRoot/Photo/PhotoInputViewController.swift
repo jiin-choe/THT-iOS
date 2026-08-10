@@ -17,14 +17,17 @@ final class PhotoInputViewController: BaseSignUpVC<PhotoInputViewModel>, StagePr
   var stage: Float = 6
   private let progress: CGFloat
   private let requiredProgressStep: ShortSignUpProgressStep?
+  private let showsResumeNotice: Bool
 
   init(
     viewModel: PhotoInputViewModel,
     progress: CGFloat = SignUpProgressStep.photo,
-    requiredProgressStep: ShortSignUpProgressStep? = nil
+    requiredProgressStep: ShortSignUpProgressStep? = nil,
+    showsResumeNotice: Bool = false
   ) {
     self.progress = progress
     self.requiredProgressStep = requiredProgressStep
+    self.showsResumeNotice = showsResumeNotice
     super.init(viewModel: viewModel)
   }
 
@@ -34,7 +37,11 @@ final class PhotoInputViewController: BaseSignUpVC<PhotoInputViewModel>, StagePr
   )
 
   override func loadView() {
-    mainView.setProgress(progress, requiredStep: requiredProgressStep)
+    mainView.setProgress(
+      progress,
+      requiredStep: requiredProgressStep,
+      showsResumeNotice: showsResumeNotice
+    )
     self.view = mainView
   }
 

@@ -19,19 +19,26 @@ final class GenderPickerViewController: BaseSignUpVC<GenderPickerViewModel>, Sta
   private let mainView = GenderPickerView()
   private let progress: CGFloat
   private let requiredProgressStep: ShortSignUpProgressStep?
+  private let showsResumeNotice: Bool
 
   init(
     viewModel: GenderPickerViewModel,
     progress: CGFloat = SignUpProgressStep.gender,
-    requiredProgressStep: ShortSignUpProgressStep? = nil
+    requiredProgressStep: ShortSignUpProgressStep? = nil,
+    showsResumeNotice: Bool = false
   ) {
     self.progress = progress
     self.requiredProgressStep = requiredProgressStep
+    self.showsResumeNotice = showsResumeNotice
     super.init(viewModel: viewModel)
   }
 
   override func loadView() {
-    mainView.setProgress(progress, requiredStep: requiredProgressStep)
+    mainView.setProgress(
+      progress,
+      requiredStep: requiredProgressStep,
+      showsResumeNotice: showsResumeNotice
+    )
     self.view = mainView
   }
 

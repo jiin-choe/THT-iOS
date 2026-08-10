@@ -5,6 +5,54 @@ import Domain
 @testable import SignUp
 
 final class SignUpFlowModeTest: XCTestCase {
+  func testDraftResumeRestoresAgreementSelectionsAndMatchingEvidence() {
+    let current = PendingUser(phoneNumber: "01000000000")
+    let saved = PendingUser(
+      phoneNumber: "01000000000",
+      name: "FallingQA",
+      userAgreements: [
+        "serviceUseAgree": true,
+        "personalPrivacyInfoAgree": true,
+        "locationServiceAgree": true,
+        "marketingAgree": false
+      ],
+      agreementEvidence: makeEvidence(marketingDecision: .declined)
+    )
+
+    let resumed = SignupDraftResumePolicy.merge(current: current, saved: saved)
+
+    XCTAssertEqual(resumed.name, "FallingQA")
+    XCTAssertEqual(resumed.userAgreements, saved.userAgreements)
+    XCTAssertEqual(resumed.agreementEvidence, saved.agreementEvidence)
+    XCTAssertTrue(ShortSignupProgressPolicy.hasCompleteAgreementEvidence(resumed))
+  }
+
+  func testDraftResumeNeverMergesAnotherPhoneIdentity() {
+    let current = PendingUser(phoneNumber: "01000000000")
+    let saved = PendingUser(
+      phoneNumber: "01011111111",
+      name: "OtherAccount",
+      userAgreements: ["serviceUseAgree": true],
+      agreementEvidence: makeEvidence(marketingDecision: .declined)
+    )
+
+    let resumed = SignupDraftResumePolicy.merge(current: current, saved: saved)
+
+    XCTAssertNil(resumed.name)
+    XCTAssertTrue(resumed.userAgreements.isEmpty)
+    XCTAssertNil(resumed.agreementEvidence)
+  }
+
+  func testDraftResumeNoticeDoesNotExposeSensitiveValuesOrPromiseCompletion() {
+    let notice = SignupDraftResumePolicy.notice
+
+    XCTAssertTrue(notice.contains("입력한 내용"))
+    XCTAssertTrue(notice.contains("불러왔어요"))
+    XCTAssertFalse(notice.contains("010"))
+    XCTAssertFalse(notice.contains("자동"))
+    XCTAssertFalse(notice.contains("완료"))
+  }
+
   func testShortFlowRequiresBothExplicitPreviewFlagAndPhoneProof() {
     XCTAssertEqual(
       SignUpFlowMode.resolve(

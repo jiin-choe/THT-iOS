@@ -29,6 +29,7 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
   private var syntheticBootstrapPhotoIDs: [String] = []
   private var isShortSignupPhotoPreparationInFlight = false
   private var isShortSignupSubmissionInFlight = false
+  private var isRoutingResumedDraft = false
   private weak var shortSignupLoadingView: SyntheticShortSignupLoadingView?
   private weak var shortSignupRecoveryViewController: UIViewController?
 
@@ -48,10 +49,12 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
 
     if flowMode.isSyntheticShort {
       let step = nextIncompleteShortStep(for: resumedUser)
-      if resumeResult.didResume, step != .policy {
+      isRoutingResumedDraft = resumeResult.didResume && step != .policy
+      if isRoutingResumedDraft {
         analytics.track(.signupResumed(step.rawValue))
       }
       routeShort(to: step, user: resumedUser)
+      isRoutingResumedDraft = false
       return
     }
 
@@ -116,7 +119,8 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
         short: .nickname,
         legacy: SignUpProgressStep.nickname
       ),
-      requiredProgressStep: shortProgressStep(.nickname)
+      requiredProgressStep: shortProgressStep(.nickname),
+      showsResumeNotice: isRoutingResumedDraft
     )
     self.viewControllable.pushViewController(viewController, animated: true)
   }
@@ -144,7 +148,8 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
         short: .identity,
         legacy: SignUpProgressStep.gender
       ),
-      requiredProgressStep: shortProgressStep(.identity)
+      requiredProgressStep: shortProgressStep(.identity),
+      showsResumeNotice: isRoutingResumedDraft
     )
 
     self.viewControllable.pushViewController(vc, animated: true)
@@ -160,7 +165,8 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
         short: .preference,
         legacy: SignUpProgressStep.preferGender
       ),
-      requiredProgressStep: shortProgressStep(.preference)
+      requiredProgressStep: shortProgressStep(.preference),
+      showsResumeNotice: isRoutingResumedDraft
     )
 
     self.viewControllable.pushViewController(vc, animated: true)
@@ -192,7 +198,8 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
     presentPhotoFlow(
       viewModel: vm,
       progress: ShortSignUpProgressStep.photo.progress,
-      requiredProgressStep: .photo
+      requiredProgressStep: .photo,
+      showsResumeNotice: isRoutingResumedDraft
     ) { [weak self] user in
       self?.prepareShortSignupPhotos(user: user)
     }
@@ -202,6 +209,7 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
     viewModel vm: PhotoInputViewModel,
     progress: CGFloat,
     requiredProgressStep: ShortSignUpProgressStep?,
+    showsResumeNotice: Bool = false,
     onNext: @escaping (PendingUser) -> Void
   ) {
     let picker = PHPickerControllable()
@@ -218,7 +226,8 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
     let vc = PhotoInputViewController(
       viewModel: vm,
       progress: progress,
-      requiredProgressStep: requiredProgressStep
+      requiredProgressStep: requiredProgressStep,
+      showsResumeNotice: showsResumeNotice
     )
     self.viewControllable.pushViewController(vc, animated: true)
   }
@@ -495,7 +504,7 @@ private extension SignUpCoordinator {
       return (user, false)
     }
 
-    let merged = user.mergingSignupProgress(from: savedUser)
+    let merged = SignupDraftResumePolicy.merge(current: user, saved: savedUser)
     useCase.savePendingUser(merged)
     return (merged, true)
   }
@@ -700,24 +709,31 @@ private extension SignUpCoordinator {
   }
 }
 
-private extension PendingUser {
-  func mergingSignupProgress(from saved: PendingUser) -> PendingUser {
-    var merged = self
-    merged.name = name.nonEmpty ?? saved.name
-    merged.birthday = birthday.nonEmpty ?? saved.birthday
-    merged.introduction = introduction.nonEmpty ?? saved.introduction
-    merged.address = address ?? saved.address
-    merged.email = email.nonEmpty ?? saved.email
-    merged.gender = gender ?? saved.gender
-    merged.preferGender = preferGender ?? saved.preferGender
-    merged.tall = tall ?? saved.tall
-    merged.smoking = smoking ?? saved.smoking
-    merged.drinking = drinking ?? saved.drinking
-    merged.religion = religion ?? saved.religion
-    merged.idealTypeList = idealTypeList.isEmpty ? saved.idealTypeList : idealTypeList
-    merged.interestsList = interestsList.isEmpty ? saved.interestsList : interestsList
-    merged.photos = photos.isEmpty ? saved.photos : photos
-    merged.userAgreements = userAgreements.isEmpty ? saved.userAgreements : userAgreements
+enum SignupDraftResumePolicy {
+  static let notice = "이전에 입력한 내용을 불러왔어요. 이어서 가입할 수 있어요."
+
+  static func merge(current: PendingUser, saved: PendingUser) -> PendingUser {
+    guard current.phoneNumber == saved.phoneNumber else { return current }
+
+    var merged = current
+    merged.name = current.name.nonEmpty ?? saved.name
+    merged.birthday = current.birthday.nonEmpty ?? saved.birthday
+    merged.introduction = current.introduction.nonEmpty ?? saved.introduction
+    merged.address = current.address ?? saved.address
+    merged.email = current.email.nonEmpty ?? saved.email
+    merged.gender = current.gender ?? saved.gender
+    merged.preferGender = current.preferGender ?? saved.preferGender
+    merged.tall = current.tall ?? saved.tall
+    merged.smoking = current.smoking ?? saved.smoking
+    merged.drinking = current.drinking ?? saved.drinking
+    merged.religion = current.religion ?? saved.religion
+    merged.idealTypeList = current.idealTypeList.isEmpty ? saved.idealTypeList : current.idealTypeList
+    merged.interestsList = current.interestsList.isEmpty ? saved.interestsList : current.interestsList
+    merged.photos = current.photos.isEmpty ? saved.photos : current.photos
+    merged.userAgreements = current.userAgreements.isEmpty ? saved.userAgreements : current.userAgreements
+    if current.agreementEvidence?.isEmpty ?? true {
+      merged.agreementEvidence = saved.agreementEvidence
+    }
     return merged
   }
 }

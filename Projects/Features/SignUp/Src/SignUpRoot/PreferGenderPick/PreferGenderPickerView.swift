@@ -29,9 +29,13 @@ final class PreferGenderPickerView: TFBaseView {
   // 리디자인: 상단 진행바 + 하단 풀폭 CTA
   private lazy var progressHeader = SignUpProgressHeader(progress: SignUpProgressStep.preferGender)
 
-  func setProgress(_ progress: CGFloat, requiredStep: ShortSignUpProgressStep?) {
+  func setProgress(
+    _ progress: CGFloat,
+    requiredStep: ShortSignUpProgressStep?,
+    showsResumeNotice: Bool
+  ) {
     progressHeader.progress = progress
-    progressHeader.setRequiredStep(requiredStep)
+    progressHeader.setRequiredStep(requiredStep, resumed: showsResumeNotice)
   }
 
   lazy var nextBtn = TFButton(btnTitle: "다음", initialStatus: false)
