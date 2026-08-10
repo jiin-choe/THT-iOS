@@ -49,7 +49,12 @@ final class PhotoInputView: TFBaseView {
 
   lazy var titleLabel = UILabel.setTargetBold(text: "사진을 추가해주세요.", target: "사진", font: .thtH1B, targetFont: .thtH1B)
 
-  lazy var photoCollectionView = UICollectionView(frame: .zero, collectionViewLayout: .photoPickLayout(edge: 5))
+  lazy var photoCollectionView = UICollectionView(
+    frame: .zero,
+    collectionViewLayout: .photoPickLayout(
+      slotCount: PhotoRequirementPolicy.visibleSlotCount(requiredCount: requiredPhotoCount)
+    )
+  )
 
   lazy var descriptionView = TFMultiLineDescriptionView(description: photoDescription)
 

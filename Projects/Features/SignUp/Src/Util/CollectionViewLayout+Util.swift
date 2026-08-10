@@ -9,9 +9,36 @@ import UIKit
 import DSKit
 
 extension UICollectionViewLayout {
-  static func photoPickLayout(edge: CGFloat = 5) -> UICollectionViewLayout {
+  static func photoPickLayout(slotCount: Int = 3) -> UICollectionViewLayout {
     let layout = UICollectionViewCompositionalLayout {
       (sectionIndex: Int, layoutEnvironment: NSCollectionLayoutEnvironment) -> NSCollectionLayoutSection? in
+
+      if slotCount == 1 {
+        let width = layoutEnvironment.container.effectiveContentSize.width
+        let cardWidth = min(width, 220.adjusted)
+        let item = NSCollectionLayoutItem(
+          layoutSize: NSCollectionLayoutSize(
+            widthDimension: .fractionalWidth(1),
+            heightDimension: .fractionalHeight(1)
+          )
+        )
+        let group = NSCollectionLayoutGroup.horizontal(
+          layoutSize: NSCollectionLayoutSize(
+            widthDimension: .absolute(cardWidth),
+            heightDimension: .fractionalHeight(1)
+          ),
+          subitems: [item]
+        )
+        let section = NSCollectionLayoutSection(group: group)
+        let horizontalInset = max(0, (width - cardWidth) / 2)
+        section.contentInsets = NSDirectionalEdgeInsets(
+          top: 0,
+          leading: horizontalInset,
+          bottom: 0,
+          trailing: horizontalInset
+        )
+        return section
+      }
 
       let leadingItem = NSCollectionLayoutItem(
         layoutSize: NSCollectionLayoutSize(widthDimension: .fractionalWidth(0.65),

@@ -7,6 +7,10 @@ enum PhotoRequirementPolicy {
     min(max(count, 1), 3)
   }
 
+  static func visibleSlotCount(requiredCount: Int) -> Int {
+    normalizedCount(requiredCount) == 1 ? 1 : 3
+  }
+
   static func canContinue(images: [Data?], requiredCount: Int) -> Bool {
     let requiredCount = normalizedCount(requiredCount)
     guard images.count >= requiredCount else { return false }

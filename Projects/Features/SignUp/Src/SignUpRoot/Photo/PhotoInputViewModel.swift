@@ -60,8 +60,11 @@ final class PhotoInputViewModel: BasePenddingViewModel, ViewModelType {
     let photoAlertTrigger = PublishRelay<TopBottomAction>()
     let photoAlertIndex = BehaviorRelay<Int?>(value: nil)
 
+    let visibleSlotCount = PhotoRequirementPolicy.visibleSlotCount(
+      requiredCount: requiredPhotoCount
+    )
     let imageDataArray = BehaviorRelay<[PhotoCellViewModel]>(value:
-      (0..<3).map { index in
+      (0..<visibleSlotCount).map { index in
         PhotoCellViewModel(
           data: nil,
           cellType: index < requiredPhotoCount ? .required : .optional

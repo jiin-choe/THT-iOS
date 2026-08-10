@@ -33,4 +33,9 @@ final class PhotoRequirementPolicyTest: XCTestCase {
     XCTAssertFalse(PhotoRequirementPolicy.guideCopy.contains("수락률"))
     XCTAssertFalse(PhotoRequirementPolicy.guideCopy.contains("높아져"))
   }
+
+  func testShortFlowShowsOnlyOnePhotoSlotWhileLegacyKeepsThree() {
+    XCTAssertEqual(PhotoRequirementPolicy.visibleSlotCount(requiredCount: 1), 1)
+    XCTAssertEqual(PhotoRequirementPolicy.visibleSlotCount(requiredCount: 2), 3)
+  }
 }
