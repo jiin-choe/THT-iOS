@@ -22,6 +22,14 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     let window = UIWindow(windowScene: windowScene)
 
+    if let step = UserDefaults.standard.string(forKey: "agreementDocumentPreviewStep") {
+      let root = SignupAgreementDocumentPreviewFactory.make(step: step)
+      window.rootViewController = UINavigationController(rootViewController: root)
+      window.makeKeyAndVisible()
+      self.window = window
+      return
+    }
+
     let appCoordinator = AppRootBuilder().build()
 
     self.launcher = appCoordinator

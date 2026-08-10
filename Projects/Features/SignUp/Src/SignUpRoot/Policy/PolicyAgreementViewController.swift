@@ -54,5 +54,10 @@ final class PolicyAgreementViewController: BaseSignUpVC<PolicyAgreementViewModel
     output.nextBtnStatus
       .drive(customView.nextBtn.rx.buttonStatus)
       .disposed(by: disposeBag)
+
+    output.toast
+      .asObservable()
+      .bind(to: TFToast.shared.rx.makeToast)
+      .disposed(by: disposeBag)
   }
 }

@@ -20,9 +20,10 @@ final class PolicyAgreementView: TFBaseView {
     $0.text = "폴링을 이용하려면 동의가 필요해요."
     $0.font = .thtH5Sb
     $0.textColor = DSKitAsset.Color.neutral50.color
+    $0.numberOfLines = 0
   }
 
-  lazy var selectAllBtn = TFCheckButton(btnTitle: "전체 동의", initialStatus: false).then {
+  lazy var selectAllBtn = TFCheckButton(btnTitle: "필수 약관 전체 동의", initialStatus: false).then {
 
     $0.titleLabel?.font = .thtH5B
   }
@@ -71,7 +72,7 @@ final class PolicyAgreementView: TFBaseView {
       $0.top.equalTo(logoView.snp.bottom).offset(52.adjustedH)
       $0.leading.equalTo(logoView)
       $0.trailing.equalToSuperview().inset(28.adjustedH)
-      $0.height.equalTo(40)
+      $0.height.greaterThanOrEqualTo(40)
     }
 
     tableView.snp.makeConstraints {
@@ -84,13 +85,13 @@ final class PolicyAgreementView: TFBaseView {
     selectAllBtn.snp.makeConstraints {
       $0.leading.trailing.equalTo(nextBtn)
       $0.bottom.equalTo(nextBtn.snp.top).offset(-16.adjustedH)
-      $0.height.equalTo(54.adjustedH)
+      $0.height.greaterThanOrEqualTo(54.adjustedH)
     }
 
     nextBtn.snp.makeConstraints {
       $0.bottom.equalTo(discriptionText.snp.top).offset(-6)
       $0.leading.trailing.equalToSuperview().inset(22.adjusted)
-      $0.height.equalTo(54.adjustedH)
+      $0.height.greaterThanOrEqualTo(54.adjustedH)
     }
     discriptionText.snp.makeConstraints {
       $0.bottom.equalToSuperview().offset(-82.adjustedH)

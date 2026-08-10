@@ -189,8 +189,8 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
     self.viewControllable.present(vc, animated: true)
   }
 
-  private func agreementWebViewFlow(url: URL) {
-    let vc = TFWebViewController(url: url)
+  private func agreementWebViewFlow(title: String, url: URL) {
+    let vc = SignupAgreementDocumentViewController(title: title, url: url)
     let nav = NavigationViewControllable(rootViewControllable: vc)
     self.viewControllable.present(nav, animated: true)
   }
@@ -263,8 +263,8 @@ extension SignUpCoordinator: SignUpCoordinatingActionDelegate {
     case .nextAtSignUpComplete:
       trackStepCompleted(.complete)
       finishFlow?(.complete)
-    case let .agreementWebView(url):
-      agreementWebViewFlow(url: url)
+    case let .agreementWebView(title, url):
+      agreementWebViewFlow(title: title, url: url)
 
     case let .photoEditOrDeleteAlert(listener):
       showTopBottomAlert(listener)

@@ -33,6 +33,12 @@ let project = Project(
             .feature(interface: .Auth),
             .data
           ]
+        ),
+        .unitTest(
+          feature: .SignUp,
+          dependencies: [
+            .feature(implementation: .SignUp)
+          ]
         )
 		]
 )

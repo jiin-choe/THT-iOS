@@ -41,6 +41,6 @@ public enum SignUpCoordinatingAction {
   case heightLabelTap(Int, listener: BottomSheetListener)
   case photoCellTap(index: Int, handler: PhotoPickerHandler?)
 
-  case agreementWebView(_ url: URL)
+  case agreementWebView(title: String, url: URL)
   case photoEditOrDeleteAlert(_ listener: TopBottomAlertListener)
 }

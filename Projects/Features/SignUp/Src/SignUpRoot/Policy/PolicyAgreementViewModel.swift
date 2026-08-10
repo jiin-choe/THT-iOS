@@ -46,14 +46,19 @@ final class PolicyAgreementViewModel: BasePenddingViewModel, ViewModelType {
     let agreeAllBtnStatus: Driver<Bool>
     let cellViewModels: Driver<[ServiceAgreementRowViewModel]>
     let nextBtnStatus: Driver<Bool>
+    let toast: Signal<String>
   }
 
   func transform(input: Input) -> Output {
     let agreeStates = BehaviorRelay<[ServiceAgreementRowViewModel]>(value: [])
-    let webViewTrigger = PublishRelay<String?>()
+    let webViewTrigger = PublishRelay<(title: String, url: URL)>()
+    let toast = PublishRelay<String>()
     let agreeStateShare = agreeStates.asDriver()
 
     useCase.fetchPolicy()
+      .do(onError: { _ in
+        toast.accept("약관 정보를 불러오지 못했어요. 다시 확인해 주세요.")
+      })
       .asDriver(onErrorJustReturn: [])
       .drive(agreeStates)
       .disposed(by: disposeBag)
@@ -72,34 +77,35 @@ final class PolicyAgreementViewModel: BasePenddingViewModel, ViewModelType {
           agreeStates.accept(rows)
           break
         case .WebView:
-          webViewTrigger.accept(row.model.detailLink)
+          if let url = PolicyAgreementSelectionPolicy.trustedDetailURL(for: row) {
+            webViewTrigger.accept((title: row.model.subject, url: url))
+          } else {
+            toast.accept("현재 약관 문서를 확인할 수 없어요.")
+          }
           break
         }
       }.drive()
       .disposed(by: disposeBag)
 
     webViewTrigger.asDriverOnErrorJustEmpty()
-      .compactMap { $0 }
-      .compactMap { URL(string: $0) }
-      .drive(with: self) { owner, url in
-        owner.delegate?.invoke(.agreementWebView(url), owner.pendingUser)
+      .drive(with: self) { owner, document in
+        owner.delegate?.invoke(
+          .agreementWebView(title: document.title, url: document.url),
+          owner.pendingUser
+        )
       }.disposed(by: disposeBag)
 
     let isAllSatisfy = agreeStateShare
-      .map { $0.allSatisfy { $0.isSelected } }
+      .map(PolicyAgreementSelectionPolicy.areRequiredAgreementsSelected)
 
     input.agreeAllBtn
-      .withLatestFrom(agreeStateShare) { _, rows  in
-        rows.map {
-          var mutable = $0
-          mutable.isSelected = true
-          return mutable } }
+      .withLatestFrom(agreeStateShare)
+      .map(PolicyAgreementSelectionPolicy.togglingRequiredAgreements)
       .drive(agreeStates)
       .disposed(by: disposeBag)
 
     let nextBtnStatus = agreeStateShare
-      .map { $0.filter { $0.model.isRequired }
-        .allSatisfy { $0.isSelected } }
+      .map(PolicyAgreementSelectionPolicy.areRequiredAgreementsSelected)
 
     input.nextBtn
       .throttle(.milliseconds(500), latest: false)
@@ -119,7 +125,8 @@ final class PolicyAgreementViewModel: BasePenddingViewModel, ViewModelType {
     return Output(
       agreeAllBtnStatus: isAllSatisfy,
       cellViewModels: agreeStateShare,
-      nextBtnStatus: nextBtnStatus
+      nextBtnStatus: nextBtnStatus,
+      toast: toast.asSignal()
     )
   }
 }

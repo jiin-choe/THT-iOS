@@ -73,7 +73,7 @@ final class ServiceAgreementRowView: UITableViewCell {
     contentView.addSubview(descriptionText)
     contentView.backgroundColor = DSKitAsset.Color.neutral700.color
     goWebviewBtn.snp.makeConstraints {
-      $0.size.equalTo(30)
+      $0.size.equalTo(44)
       $0.centerY.equalToSuperview()
       $0.trailing.equalToSuperview()
     }
@@ -105,7 +105,8 @@ final class ServiceAgreementRowView: UITableViewCell {
     self.titleLabel.text = viewModel.model.subject
     self.descriptionText.text = viewModel.model.description
     self.checkmark.image = viewModel.image.image
-    goWebviewBtn.isHidden = (viewModel.model.detailLink ?? "").isEmpty
+    goWebviewBtn.isHidden = PolicyAgreementSelectionPolicy.trustedDetailURL(for: viewModel) == nil
+    goWebviewBtn.accessibilityLabel = "\(viewModel.model.subject) 문서 보기"
   }
 }
 
