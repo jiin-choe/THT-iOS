@@ -10,6 +10,10 @@ import UIKit
 import AuthInterface
 import DSKit
 
+enum PhoneNumberDisclosureCopy {
+  static let message = "로그인과 계정 보호를 위해 인증 코드를 문자로 보내요.\n휴대폰 번호는 프로필에 표시하거나 다른 회원에게 공개하지 않아요."
+}
+
 public final class PhoneNumberInputVC: TFBaseViewController {
   public typealias ViewModel = PhoneNumberInputVM
 
@@ -19,7 +23,10 @@ public final class PhoneNumberInputVC: TFBaseViewController {
     $0.textColor = DSKitAsset.Color.neutral50.color
   }
 
-  private lazy var phoneNumField = TFTextField(description: "핸드폰 번호 입력 시, 인증 코드를 문자 메세지로 발송합니다.\n핸드폰 번호는 다른 사람들에게 공유되거나 프로필에 표시하지 않습니다.", placeholder: "010 0000 0000").then {
+  private lazy var phoneNumField = TFTextField(
+    description: PhoneNumberDisclosureCopy.message,
+    placeholder: "010 0000 0000"
+  ).then {
     $0.textField.textField.keyboardType = .numberPad
     $0.textField.tintColor = .clear
   }
@@ -67,7 +74,7 @@ public final class PhoneNumberInputVC: TFBaseViewController {
   }
 
   public override func navigationSetting() {
-//    navigationController?.setNavigationBarHidden(true, animated: false)
+    navigationController?.setNavigationBarHidden(true, animated: false)
     setBackButton()
   }
 

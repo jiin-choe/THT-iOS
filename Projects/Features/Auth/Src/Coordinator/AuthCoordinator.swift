@@ -37,7 +37,9 @@ public final class AuthCoordinator: BaseCoordinator, AuthCoordinating {
     replaceWindowRootViewController(rootViewController: self.viewControllable)
     rootFlow()
 #if DEBUG
-    if ProcessInfo.processInfo.arguments.contains("--qa-phone-auth") {
+    if ProcessInfo.processInfo.arguments.contains("--qa-phone-input") {
+      phoneNumberInputFlow()
+    } else if ProcessInfo.processInfo.arguments.contains("--qa-phone-auth") {
       phoneNumberAuthFlow(phoneNumber: "01000000000")
     }
 #endif
