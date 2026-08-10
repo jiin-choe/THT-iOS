@@ -11,6 +11,10 @@ import RxSwift
 import SignUpInterface
 import Domain
 
+enum SignupPreferenceDisclosureCopy {
+  static let message = "추천 상대 범위를 정하는 데 사용해요. 프로필에는 표시되지 않으며, 나중에 설정에서 변경할 수 있어요."
+}
+
 final class PreferGenderPickerView: TFBaseView {
 
   lazy var genderPickerView = TFButtonPickerView(
@@ -18,7 +22,9 @@ final class PreferGenderPickerView: TFBaseView {
     options: GenderMapper.options
   )
 
-  lazy var descriptionView = TFOneLineDescriptionView(description: "마이페이지에서 변경가능합니다.")
+  lazy var descriptionView = TFMultiLineDescriptionView(
+    description: SignupPreferenceDisclosureCopy.message
+  )
 
   // 리디자인: 상단 진행바 + 하단 풀폭 CTA
   private lazy var progressBar = SignUpProgressBar(progress: SignUpProgressStep.preferGender)
@@ -53,6 +59,7 @@ final class PreferGenderPickerView: TFBaseView {
     descriptionView.snp.makeConstraints {
       $0.top.equalTo(genderPickerView.snp.bottom).offset(10)
       $0.leading.trailing.equalTo(genderPickerView)
+      $0.bottom.lessThanOrEqualTo(nextBtn.snp.top).offset(-16.adjustedH)
     }
 
     nextBtn.snp.makeConstraints {

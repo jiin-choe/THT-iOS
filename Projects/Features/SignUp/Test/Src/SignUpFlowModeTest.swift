@@ -64,6 +64,16 @@ final class SignUpFlowModeTest: XCTestCase {
     XCTAssertFalse(message.contains("마이페이지에서 변경"))
   }
 
+  func testPreferenceDisclosureExplainsPurposePrivacyAndLaterEditing() {
+    let message = SignupPreferenceDisclosureCopy.message
+
+    XCTAssertTrue(message.contains("추천 상대 범위"))
+    XCTAssertTrue(message.contains("프로필에는 표시되지 않"))
+    XCTAssertTrue(message.contains("나중에 설정에서 변경"))
+    XCTAssertFalse(message.contains("매칭률"))
+    XCTAssertFalse(message.contains("소울메이트"))
+  }
+
   private func makeEvidence(
     marketingDecision: SignUpAgreementEvidence.Decision
   ) -> [SignUpAgreementEvidence] {
