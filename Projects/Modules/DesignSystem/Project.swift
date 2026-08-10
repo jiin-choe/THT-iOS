@@ -22,6 +22,7 @@ let target = Target.target(
   sources: ["Src/**"],
   resources: ["Resources/**"],
   dependencies: [
+    .core,
     .domain,
     .SPM.SnapKit,
     .SPM.Then,

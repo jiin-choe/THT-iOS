@@ -17,6 +17,11 @@ final class ProfileCollectionViewCell: UICollectionViewCell {
     return imageView
   }()
 
+  private lazy var photoGuard = PrivateViewPhotoGuard(
+    imageView: imageView,
+    style: .full
+  )
+
   override init(frame: CGRect) {
     super.init(frame: .zero)
 
@@ -28,6 +33,7 @@ final class ProfileCollectionViewCell: UICollectionViewCell {
   }
 
   func makeUI() {
+    _ = photoGuard
     contentView.addSubview(imageView)
     contentView.backgroundColor = DSKitAsset.Color.neutral600.color
     imageView.snp.makeConstraints {
@@ -39,9 +45,11 @@ final class ProfileCollectionViewCell: UICollectionViewCell {
     super.prepareForReuse()
 
     self.imageView.image = nil
+    photoGuard.reset()
   }
 
   func bind(imageURL: String) {
+    photoGuard.reset()
     guard let url = URL(string: imageURL) else {
       return
     }
