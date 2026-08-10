@@ -23,6 +23,16 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     let window = UIWindow(windowScene: windowScene)
 
+    if UserDefaults.standard.bool(forKey: "chatListPreview") {
+      let step = UserDefaults.standard.string(forKey: "chatListStep") ?? "list"
+      window.rootViewController = UIHostingController(
+        rootView: ChatRoomListPreviewView(step: step)
+      )
+      window.makeKeyAndVisible()
+      self.window = window
+      return
+    }
+
     if UserDefaults.standard.bool(forKey: "matchDetailPreview") {
       let step = UserDefaults.standard.string(forKey: "matchDetailStep") ?? "full"
       window.rootViewController = UIHostingController(
