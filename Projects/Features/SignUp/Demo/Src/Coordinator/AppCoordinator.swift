@@ -47,6 +47,12 @@ final class AppCoordinator: LaunchCoordinator {
     case "preferGender":  signUpCoordinator.preferGenderPickerFlow(user: user)
     case "height":        signUpCoordinator.heightFlow(user: user)
     case "location":      signUpCoordinator.locationFlow(user: user)
+    case "coarseRegion":  signUpCoordinator.syntheticCoarseRegionFlow(user: user) { _ in }
+    case "shortFlow":     signUpCoordinator.start(user, phoneVerificationToken: "synthetic-phone-proof")
+    case "shortPhoto":    signUpCoordinator.start(
+      syntheticShortPreviewUser,
+      phoneVerificationToken: "synthetic-phone-proof"
+    )
     case "interest":      signUpCoordinator.interestFlow(user: user)
     case "idealType":     signUpCoordinator.idealTypeFlow(user: user)
     case "religion":      signUpCoordinator.religionFlow(user: user)
@@ -58,6 +64,32 @@ final class AppCoordinator: LaunchCoordinator {
     case "complete":      signUpCoordinator.signUpCompleteFlow(user: user)
     default:              signUpCoordinator.start(user)
     }
+  }
+
+  private var syntheticShortPreviewUser: PendingUser {
+    let agreements = [
+      "serviceUseAgree": true,
+      "personalPrivacyInfoAgree": true,
+      "locationServiceAgree": true,
+      "marketingAgree": false
+    ]
+    let evidence = SignUpAgreementEvidence.supportedNames.compactMap { name in
+      SignUpAgreementEvidence(
+        name: name,
+        documentVersion: "preview-2026-08-05.1",
+        locale: "ko-KR",
+        decision: agreements[name] == true ? .accepted : .declined
+      )
+    }
+    return PendingUser(
+      phoneNumber: "01000000001",
+      name: "FallingPreview",
+      birthday: "2002.01.01",
+      gender: .male,
+      preferGender: .female,
+      userAgreements: agreements,
+      agreementEvidence: evidence
+    )
   }
 }
 

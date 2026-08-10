@@ -38,6 +38,8 @@ class BlurEffectView: UIVisualEffectView {
 
 final class PhotoInputView: TFBaseView {
 
+  private let requiredPhotoCount: Int
+
   private(set) lazy var blurView: UIVisualEffectView = {
     let effect = UIBlurEffect(style: .dark)
     let visualEffectView = UIVisualEffectView(effect: effect)
@@ -49,9 +51,7 @@ final class PhotoInputView: TFBaseView {
 
   lazy var photoCollectionView = UICollectionView(frame: .zero, collectionViewLayout: .photoPickLayout(edge: 5))
 
-  lazy var descriptionView = TFMultiLineDescriptionView(
-    description: "먼저 보이는 대표 사진 2장만 확인할게요.\n정확한 심사와 안전한 추천을 위해 사용됩니다."
-  )
+  lazy var descriptionView = TFMultiLineDescriptionView(description: photoDescription)
 
   lazy var photoGuideLabel = UILabel().then {
     $0.text = "얼굴이 잘 보이는 사진일수록 첫 추천과 대화 수락률이 높아져요."
@@ -65,9 +65,27 @@ final class PhotoInputView: TFBaseView {
 
   lazy var nextBtn = TFButton(btnTitle: "다음", initialStatus: false)
 
+  init(requiredPhotoCount: Int) {
+    self.requiredPhotoCount = PhotoRequirementPolicy.normalizedCount(requiredPhotoCount)
+    super.init(frame: .zero)
+  }
+
+  override init(frame: CGRect) {
+    self.requiredPhotoCount = 2
+    super.init(frame: frame)
+  }
+
+  private var photoDescription: String {
+    if requiredPhotoCount == 1 {
+      return "가입에는 대표 사진 1장만 필요해요.\n나머지 사진은 프로필에서 나중에 추가할 수 있어요."
+    }
+    return "먼저 보이는 대표 사진 2장만 확인할게요.\n정확한 심사와 안전한 추천을 위해 사용됩니다."
+  }
+
   override func makeUI() {
     self.backgroundColor = DSKitAsset.Color.neutral700.color
 
+    configureDynamicType()
     photoCollectionView.backgroundColor = .clear
 
     addSubviews(
@@ -119,6 +137,47 @@ final class PhotoInputView: TFBaseView {
     super.layoutSubviews()
 
     blurView.frame = bounds
+  }
+
+  private func configureDynamicType() {
+    let text = "사진을 추가해주세요."
+    let regularFont = UIFontMetrics(forTextStyle: .largeTitle).scaledFont(
+      for: .thtH1B,
+      maximumPointSize: 42
+    )
+    let emphasizedFont = UIFontMetrics(forTextStyle: .largeTitle).scaledFont(
+      for: .thtH1B,
+      maximumPointSize: 42
+    )
+    let attributedText = NSMutableAttributedString(
+      string: text,
+      attributes: [
+        .font: regularFont,
+        .foregroundColor: DSKitAsset.Color.neutral400.color
+      ]
+    )
+    attributedText.addAttributes(
+      [
+        .font: emphasizedFont,
+        .foregroundColor: DSKitAsset.Color.neutral50.color
+      ],
+      range: (text as NSString).range(of: "사진")
+    )
+    titleLabel.attributedText = attributedText
+    titleLabel.numberOfLines = 0
+    titleLabel.adjustsFontForContentSizeCategory = true
+
+    photoGuideLabel.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(
+      for: .thtCaption1R,
+      maximumPointSize: 18
+    )
+    photoGuideLabel.adjustsFontForContentSizeCategory = true
+
+    nextBtn.titleLabel?.font = UIFontMetrics(forTextStyle: .headline).scaledFont(
+      for: .thtH2B,
+      maximumPointSize: 30
+    )
+    nextBtn.titleLabel?.adjustsFontForContentSizeCategory = true
   }
 }
 

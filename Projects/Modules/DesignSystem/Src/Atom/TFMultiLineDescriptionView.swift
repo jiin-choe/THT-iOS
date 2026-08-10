@@ -12,7 +12,11 @@ import Then
 public extension UILabel {
   static func createMultiLineDescriptionLabel() -> UILabel {
     UILabel().then {
-      $0.font = .thtCaption1M
+      $0.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(
+        for: .thtCaption1M,
+        maximumPointSize: 20
+      )
+      $0.adjustsFontForContentSizeCategory = true
       $0.textColor = DSKitAsset.Color.neutral400.color
       $0.textAlignment = .left
       $0.numberOfLines = 0
@@ -21,7 +25,11 @@ public extension UILabel {
 
   static func createOneLineDescriptionLabel() -> UILabel {
     UILabel().then {
-      $0.font = .thtP2M
+      $0.font = UIFontMetrics(forTextStyle: .subheadline).scaledFont(
+        for: .thtP2M,
+        maximumPointSize: 20
+      )
+      $0.adjustsFontForContentSizeCategory = true
       $0.textColor = DSKitAsset.Color.neutral400.color
       $0.textAlignment = .left
       $0.numberOfLines = 1

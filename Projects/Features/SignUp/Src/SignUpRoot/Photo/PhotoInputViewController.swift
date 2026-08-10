@@ -17,7 +17,9 @@ final class PhotoInputViewController: BaseSignUpVC<PhotoInputViewModel>, StagePr
   var stage: Float = 6
 
   var dataSource: DataSource!
-  private(set) var mainView = PhotoInputView()
+  private(set) lazy var mainView = PhotoInputView(
+    requiredPhotoCount: viewModel.requiredPhotoCount
+  )
 
   override func loadView() {
     self.view = mainView

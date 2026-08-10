@@ -6,12 +6,14 @@
 //
 
 import Foundation
+import UIKit
 
 import Core
 import SignUpInterface
 import AuthInterface
 import DSKit
 import Domain
+import RxSwift
 
 protocol SignUpCoordinatingActionDelegate: AnyObject {
   func invoke(_ action: SignUpCoordinatingAction, _ pendingUser: PendingUser)
@@ -22,16 +24,34 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
   @Injected var locationUseCase: LocationUseCaseInterface
   @Injected var analytics: ProductAnalytics
 
-  private var phoneVerificationToken: String?
+  private let disposeBag = DisposeBag()
+  private var flowMode: SignUpFlowMode = .legacy
+  private var syntheticBootstrapPhotoIDs: [String] = []
+  private weak var shortSignupLoadingView: SyntheticShortSignupLoadingView?
 
   public func start(_ user: PendingUser) {
     start(user, phoneVerificationToken: nil)
   }
 
   public func start(_ user: PendingUser, phoneVerificationToken: String?) {
-    self.phoneVerificationToken = phoneVerificationToken
+    flowMode = SignUpFlowMode.resolve(
+      phoneVerificationToken: phoneVerificationToken,
+      syntheticShortPreviewEnabled: Self.syntheticShortPreviewEnabled
+    )
+    syntheticBootstrapPhotoIDs = []
+
     let resumeResult = resumableUser(from: user)
     let resumedUser = resumeResult.user
+
+    if flowMode.isSyntheticShort {
+      let step = nextIncompleteShortStep(for: resumedUser)
+      if resumeResult.didResume, step != .policy {
+        analytics.track(.signupResumed(step.rawValue))
+      }
+      routeShort(to: step, user: resumedUser)
+      return
+    }
+
     let step = nextIncompleteStep(for: resumedUser)
 
     if resumeResult.didResume, step != .email {
@@ -49,6 +69,25 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
     let viewModel = LocationInputViewModel(useCase: useCase, locationUseCase: locationUseCase, pendingUser: user)
     viewModel.delegate = self
     let viewController = LocationInputViewController(viewModel: viewModel)
+    self.viewControllable.pushViewController(viewController, animated: true)
+  }
+
+  public func syntheticCoarseRegionFlow(
+    user: PendingUser,
+    onSelect: @escaping (PendingUser) -> Void
+  ) {
+    trackStepViewed(.location)
+    let viewController = CoarseRegionPickerViewController(
+      options: PreviewCoarseRegionCatalog.options
+    )
+    viewController.onSelect = { [weak self] option in
+      guard let self else { return }
+      var updatedUser = user
+      updatedUser.address = option.shortSignupLocation
+      self.useCase.savePendingUser(updatedUser)
+      self.trackStepCompleted(.location)
+      onSelect(updatedUser)
+    }
     self.viewControllable.pushViewController(viewController, animated: true)
   }
 
@@ -101,7 +140,32 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
 
   public func photoFlow(user: PendingUser) {
     trackStepViewed(.photo)
-    let vm = PhotoInputViewModel(useCase: useCase, pendingUser: user)
+    let vm = PhotoInputViewModel(
+      useCase: useCase,
+      pendingUser: user,
+      requiredPhotoCount: 2
+    )
+    presentPhotoFlow(viewModel: vm) { [weak self] user in
+      self?.heightFlow(user: user)
+    }
+  }
+
+  private func shortPhotoFlow(user: PendingUser) {
+    trackStepViewed(.photo)
+    let vm = PhotoInputViewModel(
+      useCase: useCase,
+      pendingUser: user,
+      requiredPhotoCount: 1
+    )
+    presentPhotoFlow(viewModel: vm) { [weak self] user in
+      self?.prepareShortSignupPhotos(user: user)
+    }
+  }
+
+  private func presentPhotoFlow(
+    viewModel vm: PhotoInputViewModel,
+    onNext: @escaping (PendingUser) -> Void
+  ) {
     let picker = PHPickerControllable()
     vm.onFetchPhoto = { [weak self] handler in
       picker.handelr = handler
@@ -112,9 +176,7 @@ public final class SignUpCoordinator: BaseCoordinator, SignUpCoordinating {
       alert.modalTransitionStyle = .crossDissolve
       self?.viewControllable.present(alert, animated: true)
     }
-    vm.onNext = { [weak self] user in
-      self?.heightFlow(user: user)
-    }
+    vm.onNext = onNext
     let vc = PhotoInputViewController(viewModel: vm)
     self.viewControllable.pushViewController(vc, animated: true)
   }
@@ -227,13 +289,21 @@ extension SignUpCoordinator: SignUpCoordinatingActionDelegate {
       preferGenderPickerFlow(user: pendingUser)
     case .nextAtPreferGender:
       trackStepCompleted(.preferGender)
-      photoFlow(user: pendingUser)
+      if flowMode.isSyntheticShort {
+        shortPhotoFlow(user: pendingUser)
+      } else {
+        photoFlow(user: pendingUser)
+      }
     case .photoCellTap:
 //      photoPickerFlow(handler: handler)
       break
     case .nextAtPhoto:
       trackStepCompleted(.photo)
-      heightFlow(user: pendingUser)
+      if flowMode.isSyntheticShort {
+        prepareShortSignupPhotos(user: pendingUser)
+      } else {
+        heightFlow(user: pendingUser)
+      }
 
     case let .heightLabelTap(height, listener):
       singlePickerBottomSheetFlow(.text(text: String(height)), listener: listener)
@@ -298,6 +368,14 @@ private extension SignUpCoordinator {
     case complete
   }
 
+  static var syntheticShortPreviewEnabled: Bool {
+#if DEBUG
+    ProcessInfo.processInfo.arguments.contains("--qa-short-signup")
+#else
+    false
+#endif
+  }
+
   func trackStepViewed(_ step: SignUpStep) {
     analytics.track(.signupStepViewed(step.rawValue))
   }
@@ -338,6 +416,23 @@ private extension SignUpCoordinator {
       blockUserFlow(user: user)
     case .complete:
       signUpCompleteFlow(user: user)
+    }
+  }
+
+  func routeShort(to step: SignUpStep, user: PendingUser) {
+    switch step {
+    case .policy:
+      policyFlow(user: user)
+    case .nickname:
+      nicknameFlow(user: user)
+    case .gender:
+      genderPickerFlow(user: user)
+    case .preferGender:
+      preferGenderPickerFlow(user: user)
+    case .photo:
+      shortPhotoFlow(user: user)
+    default:
+      policyFlow(user: user)
     }
   }
 
@@ -393,6 +488,113 @@ private extension SignUpCoordinator {
       return .location
     }
     return .hideFriends
+  }
+
+  func nextIncompleteShortStep(for user: PendingUser) -> SignUpStep {
+    if ShortSignupProgressPolicy.hasCompleteAgreementEvidence(user) == false {
+      return .policy
+    }
+    if user.name?.isEmpty != false {
+      return .nickname
+    }
+    if user.birthday?.isEmpty != false || user.gender == nil {
+      return .gender
+    }
+    if user.preferGender == nil {
+      return .preferGender
+    }
+    return .photo
+  }
+
+  func prepareShortSignupPhotos(user: PendingUser) {
+    guard case let .syntheticShort(phoneVerificationToken) = flowMode else {
+      showShortSignupToast("전화번호 확인 정보가 없어 다시 인증이 필요해요.")
+      return
+    }
+
+    showShortSignupLoading(message: "사진을 안전하게 준비하고 있어요.")
+    useCase.fetchUserPhotos(key: user.phoneNumber, fileNames: user.photos)
+      .flatMap { [useCase = useCase] images in
+        useCase.prepareSyntheticSignupPhotoBootstrap(
+          phoneNumber: user.phoneNumber,
+          phoneVerificationToken: phoneVerificationToken,
+          images: images
+        )
+      }
+      .observe(on: MainScheduler.instance)
+      .subscribe(with: self) { owner, bootstrapIDs in
+        owner.hideShortSignupLoading()
+        owner.syntheticBootstrapPhotoIDs = bootstrapIDs
+        owner.trackStepCompleted(.photo)
+        owner.syntheticCoarseRegionFlow(user: user) { [weak owner] updatedUser in
+          owner?.submitShortSignup(user: updatedUser)
+        }
+      } onFailure: { owner, _ in
+        owner.hideShortSignupLoading()
+        owner.analytics.track(.signupStepError(step: "photo", reason: "photo_bootstrap_failed"))
+        owner.showShortSignupToast("사진 준비에 실패했어요. 잠시 후 다시 시도해주세요.")
+      }
+      .disposed(by: disposeBag)
+  }
+
+  func submitShortSignup(user: PendingUser) {
+    guard case let .syntheticShort(phoneVerificationToken) = flowMode,
+          syntheticBootstrapPhotoIDs.isEmpty == false else {
+      showShortSignupToast("가입 준비 정보가 만료되었어요. 사진 단계부터 다시 진행해주세요.")
+      return
+    }
+
+    showShortSignupLoading(message: "필수 정보를 확인하고 있어요.")
+    useCase.signUpShort(
+      user,
+      phoneVerificationToken: phoneVerificationToken,
+      profilePhotoBootstrapIds: syntheticBootstrapPhotoIDs
+    )
+    .observe(on: MainScheduler.instance)
+    .subscribe(with: self) { owner, _ in
+      owner.hideShortSignupLoading()
+      owner.syntheticBootstrapPhotoIDs = []
+      owner.signUpCompleteFlow(user: user)
+    } onFailure: { owner, _ in
+      owner.hideShortSignupLoading()
+      owner.analytics.track(.signupStepError(step: "complete", reason: "short_signup_failed"))
+      owner.showShortSignupToast("가입을 완료하지 못했어요. 선택한 정보를 확인하고 다시 시도해주세요.")
+    }
+    .disposed(by: disposeBag)
+  }
+
+  func showShortSignupLoading(message: String) {
+    hideShortSignupLoading()
+    let loadingView = SyntheticShortSignupLoadingView(message: message)
+    loadingView.translatesAutoresizingMaskIntoConstraints = false
+    let container = activeViewController.view ?? viewControllable.uiController.view!
+    container.addSubview(loadingView)
+    NSLayoutConstraint.activate([
+      loadingView.topAnchor.constraint(equalTo: container.topAnchor),
+      loadingView.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+      loadingView.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+      loadingView.bottomAnchor.constraint(equalTo: container.bottomAnchor)
+    ])
+    shortSignupLoadingView = loadingView
+  }
+
+  func hideShortSignupLoading() {
+    shortSignupLoadingView?.removeFromSuperview()
+    shortSignupLoadingView = nil
+  }
+
+  func showShortSignupToast(_ message: String) {
+    Task { @MainActor in
+      TFToast.shared.show(message: message)
+    }
+  }
+
+  var activeViewController: UIViewController {
+    if let navigation = viewControllable.uiController as? UINavigationController,
+       let top = navigation.topViewController {
+      return top
+    }
+    return viewControllable.uiController
   }
 }
 

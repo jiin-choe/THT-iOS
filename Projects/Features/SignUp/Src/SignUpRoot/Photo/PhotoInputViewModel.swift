@@ -22,9 +22,20 @@ enum PhotoAlertAction {
 final class PhotoInputViewModel: BasePenddingViewModel, ViewModelType {
   @Injected private var analytics: ProductAnalytics
 
+  let requiredPhotoCount: Int
+
   var onFetchPhoto: ((PhotoPickerHandler?) -> Void)?
   var onPhotoEdit: ((TopBottomAlertHandler) -> Void)?
   var onNext: ((PendingUser) -> Void)?
+
+  init(
+    useCase: SignUpUseCaseInterface,
+    pendingUser: PendingUser,
+    requiredPhotoCount: Int = 2
+  ) {
+    self.requiredPhotoCount = PhotoRequirementPolicy.normalizedCount(requiredPhotoCount)
+    super.init(useCase: useCase, pendingUser: pendingUser)
+  }
 
   struct Input {
     let cellTap: Signal<Int>
@@ -47,12 +58,16 @@ final class PhotoInputViewModel: BasePenddingViewModel, ViewModelType {
 
     let selectedPHResult = PublishSubject<PhotoItem>()
     let photoAlertTrigger = PublishRelay<TopBottomAction>()
+    let photoAlertIndex = BehaviorRelay<Int?>(value: nil)
 
-    let imageDataArray = BehaviorRelay<[PhotoCellViewModel]>(value: [
-      PhotoCellViewModel(data: nil, cellType: .required),
-      PhotoCellViewModel(data: nil, cellType: .required),
-      PhotoCellViewModel(data: nil, cellType: .optional)
-    ])
+    let imageDataArray = BehaviorRelay<[PhotoCellViewModel]>(value:
+      (0..<3).map { index in
+        PhotoCellViewModel(
+          data: nil,
+          cellType: index < requiredPhotoCount ? .required : .optional
+        )
+      }
+    )
 
     let fetchedData = user
       .asObservable()
@@ -79,40 +94,47 @@ final class PhotoInputViewModel: BasePenddingViewModel, ViewModelType {
     let validCellTap = input.cellTap
       .filter { imageDataArray.value.indices.contains($0) }
 
-    validCellTap.filter { $0 < 2 }
+    validCellTap.filter { $0 < self.requiredPhotoCount }
       .emit(to: editTrigger)
       .disposed(by: disposeBag)
 
-    validCellTap.filter { $0 == 2 }.asObservable()
-      .withLatestFrom(imageDataArray) { index, models -> Data? in
-        guard models.indices.contains(index) else { return nil }
-        return models[index].data
+    validCellTap.filter { $0 >= self.requiredPhotoCount }.asObservable()
+      .withLatestFrom(imageDataArray) { index, models -> (Data?, Int) in
+        guard models.indices.contains(index) else { return (nil, index) }
+        return (models[index].data, index)
       }
-      .subscribe(with: self) { owner, dataOrNil in
+      .subscribe(with: self) { owner, value in
+        let (dataOrNil, index) = value
         if dataOrNil == nil {
-          editTrigger.accept(2)
+          editTrigger.accept(index)
           return
         }
+        photoAlertIndex.accept(index)
         isDimHidden.accept(false)
         owner.onPhotoEdit? { action in
           photoAlertTrigger.accept(action)
         }
       }.disposed(by: disposeBag)
 
-    photoAlertTrigger.asSignal()
-      .emit(onNext: {
+    photoAlertTrigger
+      .withLatestFrom(photoAlertIndex.compactMap { $0 }) { action, index in
+        (action, index)
+      }
+      .asSignal(onErrorSignalWith: .empty())
+      .emit(onNext: { action, index in
         isDimHidden.accept(true)
-        switch $0 {
+        switch action {
         case .top:
-          editTrigger.accept(2)
+          editTrigger.accept(index)
         case .bottom:
           var mutable = imageDataArray.value
-          guard mutable.indices.contains(2) else { return }
-          mutable[2].data = nil
+          guard mutable.indices.contains(index) else { return }
+          mutable[index].data = nil
           imageDataArray.accept(mutable)
         case .cancel:
           break
         }
+        photoAlertIndex.accept(nil)
       })
       .disposed(by: disposeBag)
 
@@ -151,10 +173,11 @@ final class PhotoInputViewModel: BasePenddingViewModel, ViewModelType {
       .disposed(by: disposeBag)
 
     let nextBtnStatus = imageDataArray
-      .map { array in
-        array
-          .filter { $0.cellType == .required }
-          .compactMap(\.data).count > 1
+      .map { [requiredPhotoCount] array in
+        PhotoRequirementPolicy.canContinue(
+          images: array.map(\.data),
+          requiredCount: requiredPhotoCount
+        )
       }
       .asDriver(onErrorJustReturn: false)
 

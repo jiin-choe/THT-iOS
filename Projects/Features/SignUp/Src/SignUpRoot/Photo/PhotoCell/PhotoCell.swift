@@ -25,7 +25,11 @@ final class PhotoCell: TFBaseCollectionViewCell {
   }
 
   private lazy var statusBadge = UILabel().then {
-    $0.font = .thtCaption1M
+    $0.font = UIFontMetrics(forTextStyle: .caption1).scaledFont(
+      for: .thtCaption1M,
+      maximumPointSize: 18
+    )
+    $0.adjustsFontForContentSizeCategory = true
     $0.textAlignment = .center
     $0.textColor = DSKitAsset.Color.neutral50.color
     $0.backgroundColor = DSKitAsset.Color.neutral600.color.withAlphaComponent(0.88)
@@ -55,7 +59,7 @@ final class PhotoCell: TFBaseCollectionViewCell {
 
     statusBadge.snp.makeConstraints {
       $0.top.leading.equalToSuperview().inset(10)
-      $0.height.equalTo(22)
+      $0.height.greaterThanOrEqualTo(22)
       $0.width.greaterThanOrEqualTo(44)
     }
   }

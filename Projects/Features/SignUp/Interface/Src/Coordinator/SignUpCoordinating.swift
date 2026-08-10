@@ -51,6 +51,10 @@ public protocol SignUpCoordinating: Coordinator, SignUpAlertCoordinating {
   func interestFlow(user: PendingUser)
   func introduceFlow(user: PendingUser)
   func locationFlow(user: PendingUser)
+  func syntheticCoarseRegionFlow(
+    user: PendingUser,
+    onSelect: @escaping (PendingUser) -> Void
+  )
   func blockUserFlow(user: PendingUser)
   func signUpCompleteFlow(user: PendingUser)
 }
