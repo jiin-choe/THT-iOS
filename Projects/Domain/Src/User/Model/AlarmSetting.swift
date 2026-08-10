@@ -1,50 +1,56 @@
 //
 //  AlarmSetting.swift
-//  MyPage
+//  Domain
 //
 //  Created by Kanghos on 6/16/24.
 //
 
 import Foundation
 
-import Core
-
-public struct AlarmSettingFactory {
-  public static func createDefaultAlarmSetting() -> AlarmSetting {
-    var defaultAlarmSetting = AlarmSetting.defaultSetting
-    let timestamp = Date()
-    let markettingAlarm = UserDefaultRepository.shared.fetchModel(for: .marketAgreement, type: MarketingInfoAgreement.self) ?? .init(isAgree: false, timeStamp: timestamp.toDateString())
-
-    defaultAlarmSetting.settings.merge(["marketingAlarm": markettingAlarm.isAgree]) { last, new in
-      new
-    }
-    defaultAlarmSetting.lastUpdated = timestamp
-    return defaultAlarmSetting
-  }
+public enum ServiceAlarmType: String, CaseIterable, Codable {
+  case newMatchSuccessAlarm
+  case likeMeAlarm
+  case newConversationAlarm
+  case talkAlarm
 }
 
-public struct AlarmSetting: Codable {
-  public var settings: [String: Bool]
+public struct AlarmSetting: Codable, Equatable {
+  public var serviceSettings: [ServiceAlarmType: Bool]
+  public let marketingAgreement: Bool
   public var lastUpdated: Date?
 
-  public init(settings: [String : Bool], lastUpdated: Date?) {
-    self.settings = settings
+  public init(
+    serviceSettings: [ServiceAlarmType: Bool],
+    marketingAgreement: Bool,
+    lastUpdated: Date?
+  ) {
+    self.serviceSettings = Dictionary(
+      uniqueKeysWithValues: ServiceAlarmType.allCases.map {
+        ($0, serviceSettings[$0] ?? false)
+      }
+    )
+    self.marketingAgreement = marketingAgreement
     self.lastUpdated = lastUpdated
+  }
+
+  public func isEnabled(_ type: ServiceAlarmType) -> Bool {
+    serviceSettings[type] ?? false
+  }
+
+  public func updating(_ type: ServiceAlarmType, isEnabled: Bool) -> AlarmSetting {
+    var updated = self
+    updated.serviceSettings[type] = isEnabled
+    return updated
   }
 }
 
-extension AlarmSetting {
-  public static var defaultSetting: AlarmSetting {
+public enum AlarmSettingFactory {
+  public static func createDefaultAlarmSetting() -> AlarmSetting {
     AlarmSetting(
-      settings: [
-        "marketingAlarm": true,
-        "newMatchSuccessAlarm": true,
-        "likeMeAlarm": true,
-        "newConversationAlarm": true,
-        "talkAlarm": true,
-        "countdownAlarm": true,
-        "realTimeMatchAlarm": true,
-      ],
+      serviceSettings: Dictionary(
+        uniqueKeysWithValues: ServiceAlarmType.allCases.map { ($0, true) }
+      ),
+      marketingAgreement: false,
       lastUpdated: nil
     )
   }

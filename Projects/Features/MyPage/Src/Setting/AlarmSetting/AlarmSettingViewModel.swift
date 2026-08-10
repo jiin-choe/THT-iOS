@@ -1,139 +1,163 @@
 //
 //  AlarmSettingViewModel.swift
-//  MyPageInterface
+//  MyPage
 //
 //  Created by Kanghos on 6/14/24.
 //
 
-import Foundation
-
 import Core
-
-import RxSwift
-import RxCocoa
 import Domain
+import Foundation
+import RxCocoa
+import RxSwift
 
 public final class AlarmSettingViewModel: ViewModelType {
+  typealias Fetch = () -> Single<AlarmSetting>
+  typealias Save = (AlarmSetting) -> Completable
 
-  private let myPageUseCase: MyPageUseCaseInterface
+  private let fetch: Fetch
+  private let save: Save
+  private let initialDraftMutation: ServiceAlarmType?
   private var disposeBag = DisposeBag()
 
   init(myPageUseCase: MyPageUseCaseInterface) {
-    self.myPageUseCase = myPageUseCase
+    fetch = myPageUseCase.fetchAlarmSetting
+    save = myPageUseCase.saveAlarmSetting
+    initialDraftMutation = nil
+  }
+
+  init(
+    fetch: @escaping Fetch,
+    save: @escaping Save,
+    initialDraftMutation: ServiceAlarmType? = nil
+  ) {
+    self.fetch = fetch
+    self.save = save
+    self.initialDraftMutation = initialDraftMutation
   }
 
   public func transform(input: Input) -> Output {
+    let persisted = BehaviorRelay<AlarmSetting?>(value: nil)
+    let draft = BehaviorRelay<AlarmSetting?>(value: nil)
+    let loadState = BehaviorRelay<AlarmSettingLoadState>(value: .loading)
+    let isSaving = BehaviorRelay<Bool>(value: false)
     let toast = PublishRelay<String>()
-    let initialState = myPageUseCase.fetchAlarmSetting()
-    let state = BehaviorRelay<[String: Bool]>(value: initialState.settings)
-    let marketAlarmDidChange = PublishRelay<Bool>()
+    var isLoading = false
 
-    // TODO: Local Storage에서 가져와야함. 동의 Dictionary와 라스트 날짜
+    func load() {
+      guard isLoading == false, isSaving.value == false else { return }
+      isLoading = true
+      loadState.accept(.loading)
 
-    let alarmSection = Driver.just(initialState)
-      .map(transformAlarmSetting(_:))
-
-    input.tap
-      .asDriver(onErrorDriveWith: .empty())
-      .withLatestFrom(alarmSection) { indexPath, sections -> AlarmModel? in
-        guard
-          sections.indices.contains(indexPath.section),
-          sections[indexPath.section].items.indices.contains(indexPath.item)
-        else { return nil }
-        let selected = sections[indexPath.section].items[indexPath.item]
-        return selected.model
-      }
-      .compactMap { $0 }
-      .withLatestFrom(state.asDriver()) { model, state in
-        var newState = state
-        newState.merge([model.rawValue: !(state[model.rawValue] ?? false)]) { _, new in new }
-        return newState
-      }
-      .drive(state)
-      .disposed(by: disposeBag)
-
-    state
-      .asDriver()
-      .skip(1)
-      .debounce(.milliseconds(500))
-      .scan(initialState.settings) { last, new in
-        let key = AlarmModel.marketingAlarm.rawValue
-        if last[key] != new[key] {
-          let isAgree = new[key] ?? false
-          marketAlarmDidChange.accept(isAgree)
-        }
-        return new
-      }
-      .map { AlarmSetting(settings: $0, lastUpdated: Date()) }
-      .flatMapLatest(with: self) { owner, model in
-        owner.myPageUseCase.saveAlarmSetting(model)
-          .catch { error in
-            toast.accept("알림 설정을 저장하지 못했어요. 잠시 후 다시 시도해주세요.")
-            return .empty()
+      fetch()
+        .observe(on: MainScheduler.instance)
+        .subscribe { setting in
+          isLoading = false
+          persisted.accept(setting)
+          if let initialDraftMutation = self.initialDraftMutation {
+            draft.accept(setting.updating(
+              initialDraftMutation,
+              isEnabled: setting.isEnabled(initialDraftMutation) == false
+            ))
+          } else {
+            draft.accept(setting)
           }
-          .asDriver(onErrorDriveWith: .empty())
-      }.drive()
+          loadState.accept(.loaded)
+        } onFailure: { _ in
+          isLoading = false
+          loadState.accept(.error("알림 설정을 불러오지 못했어요."))
+        }
+        .disposed(by: disposeBag)
+    }
+
+    input.initialTrigger
+      .drive(onNext: load)
       .disposed(by: disposeBag)
 
-    marketAlarmDidChange
-      .map { _ in Date().toKoreanDateString() + " 마케팅 알림 설정이 변경되었습니다." }
-      .asSignal(onErrorSignalWith: .empty())
-      .emit(to: toast)
+    input.retryTrigger
+      .emit(onNext: load)
       .disposed(by: disposeBag)
 
-    let marketingDescription = marketAlarmDidChange
-      .map { isAgree in
-        let date = Date().toKoreanDateString()
+    input.toggle
+      .emit(onNext: { type in
+        guard isSaving.value == false, let current = draft.value else { return }
+        draft.accept(current.updating(type, isEnabled: current.isEnabled(type) == false))
+      })
+      .disposed(by: disposeBag)
 
-        return isAgree
-        ? "수신 동의일 " + date
-        : "수신 거부일 " + date
+    input.saveTrigger
+      .emit(onNext: { [weak self] in
+        guard
+          let self,
+          isSaving.value == false,
+          let current = draft.value,
+          current != persisted.value
+        else { return }
+
+        isSaving.accept(true)
+        self.save(current)
+          .observe(on: MainScheduler.instance)
+          .subscribe {
+            var saved = current
+            saved.lastUpdated = Date()
+            persisted.accept(saved)
+            draft.accept(saved)
+            isSaving.accept(false)
+            toast.accept("서비스 알림 설정을 저장했어요.")
+          } onError: { _ in
+            isSaving.accept(false)
+            toast.accept("저장하지 못했어요. 변경사항은 화면에 유지됩니다.")
+          }
+          .disposed(by: self.disposeBag)
+      })
+      .disposed(by: disposeBag)
+
+    let items = draft
+      .asDriver()
+      .map { setting -> [AlarmSettingCellViewModel] in
+        guard let setting else { return [] }
+        return ServiceAlarmType.allCases.map { type in
+          AlarmSettingCellViewModel(
+            type: type,
+            title: type.alarmTitle,
+            secondaryTitle: type.alarmDescription,
+            isOn: setting.isEnabled(type)
+          )
+        }
       }
+
+    let isSaveEnabled = Driver.combineLatest(
+      persisted.asDriver(),
+      draft.asDriver(),
+      isSaving.asDriver(),
+      loadState.asDriver()
+    ) { persisted, draft, isSaving, state in
+      state == .loaded && isSaving == false && draft != nil && draft != persisted
+    }
 
     return Output(
-      toast: toast.asSignal(),
-      marketingDescription: marketingDescription.asDriverOnErrorJustEmpty(),
-      alarmSection: alarmSection.asDriver(onErrorJustReturn: [])
+      items: items,
+      loadState: loadState.asDriver(),
+      isSaveEnabled: isSaveEnabled,
+      isSaving: isSaving.asDriver(),
+      toast: toast.asSignal()
     )
-  }
-
-  func transformAlarmSetting(_ alarmSetting: AlarmSetting) -> [AlarmSection] {
-    let lastUpdated = alarmSetting.lastUpdated ?? Date()
-    var sections: [AlarmSection] = []
-    var marketingSection = AlarmSection(
-      title: "마케팅 알람 설정",
-      description: nil,
-      items: []
-    )
-    var alarmSection = AlarmSection(title: "알람 설정", description: nil, items: [])
-
-    alarmSetting.settings.forEach { pair in
-      if let alarm = AlarmModel(rawValue: pair.key) {
-        let item = AlarmSettingCellViewModel(model: alarm, title: alarm.title, secondaryTitle: alarm.secondaryTitle, isOn: pair.value)
-        if pair.key == "marketingAlarm" {
-            marketingSection.items.append(item)
-          let description = item.isOn
-          ? "수신 동의일 " + lastUpdated.toKoreanDateString()
-          : "수신 거부일 " + lastUpdated.toKoreanDateString()
-          marketingSection.description = description
-          } else {
-          alarmSection.items.append(item)
-        }
-      }
-    }
-    sections.append(contentsOf: [marketingSection, alarmSection])
-    return sections
   }
 }
 
 extension AlarmSettingViewModel {
   public struct Input {
-    let tap: Signal<IndexPath>
+    let initialTrigger: Driver<Void>
+    let retryTrigger: Signal<Void>
+    let toggle: Signal<ServiceAlarmType>
+    let saveTrigger: Signal<Void>
   }
 
   public struct Output {
+    let items: Driver<[AlarmSettingCellViewModel]>
+    let loadState: Driver<AlarmSettingLoadState>
+    let isSaveEnabled: Driver<Bool>
+    let isSaving: Driver<Bool>
     let toast: Signal<String>
-    let marketingDescription: Driver<String>
-    let alarmSection: Driver<[AlarmSection]>
   }
 }

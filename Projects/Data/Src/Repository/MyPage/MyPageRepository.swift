@@ -100,8 +100,21 @@ extension UserRepository: UserRepositoryInterface {
       .map { $0.toDomain() }
   }
 
-  public func updateAlarmSetting(_ settings: [String: Bool]) -> Single<Void> {
-    requestWithNoContent(target: .updateAlarmSetting(settings))
+  public func fetchAlarmSetting() -> Single<AlarmSetting> {
+    request(type: UserAlarmAgreementResponse.self, target: .fetchAlarmSetting)
+      .map { $0.toDomain() }
+  }
+
+  public func updateAlarmSetting(_ alarmSetting: AlarmSetting) -> Single<Void> {
+    fetchAlarmSetting()
+      .flatMap { [weak self] current in
+        guard let self else { return .error(MyPageAlarmSettingError.repositoryReleased) }
+        let request = UserAlarmAgreementModifyRequest(
+          serviceSetting: alarmSetting,
+          currentMarketingAgreement: current.marketingAgreement
+        )
+        return self.requestWithNoContent(target: .updateAlarmSetting(request))
+      }
   }
 
   public func withdrawal(reason: String, feedback: String) -> Single<Void> {
@@ -122,4 +135,29 @@ extension UserRepository: UserRepositoryInterface {
   public func inquiry(email: String, content: String, isEmailAgree: Bool) -> Single<Void> {
     requestWithNoContent(target: .inquiry(email: email, content: content, isEmailAgree: isEmailAgree))
   }
+}
+
+private struct UserAlarmAgreementResponse: Decodable {
+  let marketingAlarm: Bool
+  let newMatchSuccessAlarm: Bool
+  let likeMeAlarm: Bool
+  let newConversationAlarm: Bool
+  let talkAlarm: Bool
+
+  func toDomain() -> AlarmSetting {
+    AlarmSetting(
+      serviceSettings: [
+        .newMatchSuccessAlarm: newMatchSuccessAlarm,
+        .likeMeAlarm: likeMeAlarm,
+        .newConversationAlarm: newConversationAlarm,
+        .talkAlarm: talkAlarm
+      ],
+      marketingAgreement: marketingAlarm,
+      lastUpdated: nil
+    )
+  }
+}
+
+private enum MyPageAlarmSettingError: Error {
+  case repositoryReleased
 }

@@ -1,36 +1,31 @@
 //
 //  AlarmSettingViewController.swift
-//  MyPageInterface
+//  MyPage
 //
 //  Created by Kanghos on 6/14/24.
 //
 
-import UIKit
-
 import Core
+import Domain
 import DSKit
+import RxCocoa
+import UIKit
 
 public class SettingBaseViewController: TFBaseViewController {
   public override func navigationSetting() {
     super.navigationSetting()
-
-    self.navigationController?.setNavigationBarHidden(false, animated: true)
+    navigationController?.setNavigationBarHidden(false, animated: true)
   }
 }
 
 final class AlarmSettingViewController: SettingBaseViewController {
-  typealias CellType = MyPageDefaultTableViewCell
-  typealias VMType = AlarmSettingViewModel
+  private let mainView = AlarmSettingView()
+  private let viewModel: AlarmSettingViewModel
+  private let toggle = PublishRelay<ServiceAlarmType>()
+  private var items: [AlarmSettingCellViewModel] = []
+  private var isSaving = false
 
-  private let mainView = MyPageDefaultTableView<CellType>()
-  private let viewModel: VMType
-  private var sections = [AlarmSection]()
-  private let cellTap = PublishRelay<IndexPath>()
-  private let footerDescription = BehaviorRelay<String>(value: "")
-
-  static let reuseIdentifier = "cell"
-
-  init(viewModel: VMType) {
+  init(viewModel: AlarmSettingViewModel) {
     self.viewModel = viewModel
     super.init(nibName: nil, bundle: nil)
   }
@@ -40,157 +35,98 @@ final class AlarmSettingViewController: SettingBaseViewController {
   }
 
   override func loadView() {
-    self.view = mainView
+    view = mainView
+  }
+
+  override func navigationSetting() {
+    super.navigationSetting()
+    title = "알림 설정"
   }
 
   override func bindViewModel() {
     mainView.tableView.dataSource = self
     mainView.tableView.delegate = self
-    mainView.tableView.backgroundView = nil
 
-    mainView.tableView.rx.itemSelected.asSignal()
-      .do(onNext: { [weak self] indexPath in
-        self?.mainView.tableView.deselectRow(at: indexPath, animated: true)
+    let output = viewModel.transform(input: .init(
+      initialTrigger: .just(()),
+      retryTrigger: mainView.retryButton.rx.tap.asSignal(),
+      toggle: toggle.asSignal(),
+      saveTrigger: mainView.saveButton.rx.tap.asSignal()
+    ))
 
-        guard let cell = self?.mainView.tableView.cellForRow(at: indexPath) as? CellType else {
-          return
-        }
-        guard let alarmSwitch = cell.containerView.accessoryView as? UISwitch else {
-          return
-        }
-        alarmSwitch.setOn(!alarmSwitch.isOn, animated: true)
-        return
-      })
-      .emit(to: cellTap)
+    output.items
+      .drive(with: self) { owner, items in
+        owner.items = items
+        owner.mainView.tableView.reloadData()
+      }
       .disposed(by: disposeBag)
 
-    let input = VMType.Input(
-      tap: cellTap.asSignal()
-      )
+    output.loadState
+      .drive(with: self) { owner, state in
+        owner.mainView.render(state)
+      }
+      .disposed(by: disposeBag)
 
-    let output = viewModel.transform(input: input)
+    output.isSaveEnabled
+      .drive(mainView.saveButton.rx.isEnabled)
+      .disposed(by: disposeBag)
+
+    output.isSaving
+      .drive(with: self) { owner, isSaving in
+        owner.isSaving = isSaving
+        owner.mainView.setSaving(isSaving)
+        owner.mainView.tableView.visibleCells
+          .compactMap { $0 as? AlarmSettingCell }
+          .forEach { $0.setInteractionEnabled(isSaving == false) }
+      }
+      .disposed(by: disposeBag)
 
     output.toast
       .asObservable()
       .bind(to: TFToast.shared.rx.makeToast)
       .disposed(by: disposeBag)
-
-    output.alarmSection
-      .drive(with: self) { owner, sections in
-        owner.updateSections(sections)
-      }.disposed(by: disposeBag)
-
-    output.marketingDescription
-      .drive(footerDescription)
-      .disposed(by: disposeBag)
-  }
-
-  override func navigationSetting() {
-    super.navigationSetting()
-    self.title = "알람 설정"
-  }
-}
-
-extension AlarmSettingViewController {
-  func updateSections(_ sections: [AlarmSection]) {
-    self.sections = sections
-    mainView.tableView.reloadData()
-  }
-}
-
-extension AlarmSettingViewController: UITableViewDelegate {
-
-  func tableView(_ tableView: UITableView, viewForHeaderInSection section: Int) -> UIView? {
-    guard sections.indices.contains(section) else { return nil }
-    guard let text = sections[section].title else {
-      return nil
-    }
-
-    let header = UIView()
-
-    let label = UILabel().then {
-      $0.text = text
-      $0.font = UIFont.thtP1R
-      $0.textColor = DSKitAsset.Color.neutral50.color
-    }
-
-    header.addSubview(label)
-    label.snp.makeConstraints {
-      $0.leading.equalToSuperview().offset(16)
-      $0.top.equalToSuperview().offset(10)
-      $0.bottom.equalToSuperview().offset(-5)
-    }
-
-    return header
-  }
-
-  func tableView(_ tableView: UITableView, viewForFooterInSection section: Int) -> UIView? {
-    guard sections.indices.contains(section) else { return nil }
-    guard let text = sections[section].description else {
-      return nil
-    }
-
-    let header = UIView()
-
-    let label = UILabel().then {
-      $0.text = text
-      $0.font = UIFont.thtCaption2R
-      $0.textColor = DSKitAsset.Color.neutral300.color
-      $0.numberOfLines = 2
-    }
-
-    header.addSubview(label)
-
-    label.snp.makeConstraints {
-      $0.leading.equalToSuperview().offset(16)
-      $0.centerY.equalToSuperview()
-    }
-
-    if section == 0 {
-      footerDescription
-        .skip(1)
-        .bind(to: label.rx.text)
-        .disposed(by: disposeBag)
-    }
-
-    return header
   }
 }
 
 extension AlarmSettingViewController: UITableViewDataSource {
-  func numberOfSections(in tableView: UITableView) -> Int {
-    sections.count
-  }
+  func numberOfSections(in tableView: UITableView) -> Int { 1 }
+
   func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-    guard sections.indices.contains(section) else { return 0 }
-    return sections[section].items.count
+    items.count
   }
 
   func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-    guard let cell = tableView.dequeueReusableCell(withIdentifier: CellType.reuseIdentifier) as? CellType else {
+    guard
+      items.indices.contains(indexPath.row),
+      let cell = tableView.dequeueReusableCell(
+        withIdentifier: AlarmSettingCell.reuseIdentifier,
+        for: indexPath
+      ) as? AlarmSettingCell
+    else {
       return tableView.dequeueFallbackCell()
     }
-    guard
-      sections.indices.contains(indexPath.section),
-      sections[indexPath.section].items.indices.contains(indexPath.item)
-    else { return cell }
-    let model = sections[indexPath.section].items[indexPath.item]
 
-    let alarmSwitch = UISwitch(frame: .zero).then {
-      $0.isOn = model.isOn
-      $0.tag = indexPath.item
-      $0.onTintColor = DSKitAsset.Color.primary500.color
-      $0.frame.size = UIView.layoutFittingCompressedSize
-    }
-
-    alarmSwitch.addAction(UIAction { [weak self] action in
-      self?.cellTap.accept(indexPath)
-    }, for: .valueChanged)
-
-    cell.containerView.accessoryView = alarmSwitch
-    cell.containerView.text = model.title
-    cell.containerView.secondaryText = model.secondaryTitle
-
+    cell.configure(
+      items[indexPath.row],
+      isInteractionEnabled: isSaving == false,
+      onToggle: { [weak self] type in self?.toggle.accept(type) }
+    )
     return cell
+  }
+}
+
+extension AlarmSettingViewController: UITableViewDelegate {
+  func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+    tableView.deselectRow(at: indexPath, animated: true)
+    guard isSaving == false, items.indices.contains(indexPath.row) else { return }
+    toggle.accept(items[indexPath.row].type)
+  }
+
+  func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
+    "서비스 알림"
+  }
+
+  func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
+    "서비스 알림만 설정합니다. 선택적 마케팅 정보 수신 동의는 이 화면에서 변경되지 않아요."
   }
 }

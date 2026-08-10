@@ -33,6 +33,12 @@ let project = Project(
         .feature(implementation: .MyPage),
         .feature(implementation: .Auth),
       ]
+    ),
+    .unitTest(
+      feature: .MyPage,
+      dependencies: [
+        .feature(implementation: .MyPage)
+      ]
     )
 	]
 )

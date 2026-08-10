@@ -91,6 +91,18 @@ extension MyPageTarget {
         }
       }
       """.utf8)
+    case .fetchAlarmSetting:
+      return Data(
+        """
+        {
+          "marketingAlarm": false,
+          "newMatchSuccessAlarm": true,
+          "likeMeAlarm": true,
+          "newConversationAlarm": true,
+          "talkAlarm": true
+        }
+        """.utf8
+      )
     case .updateAlarmSetting: return Data("".utf8)
     case .location(_): return Data("".utf8)
     case .withdrawal: return Data("".utf8)

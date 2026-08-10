@@ -37,15 +37,15 @@ public final class MyPageUseCase: MyPageUseCaseInterface {
     self.imageService = imageService
   }
 
-  public func fetchAlarmSetting() -> AlarmSetting {
-    guard let alarmSetting = UserDefaultRepository.shared.fetchModel(for: .alarmSetting, type: AlarmSetting.self) else {
-      return AlarmSettingFactory.createDefaultAlarmSetting()
-    }
-    return alarmSetting
+  public func fetchAlarmSetting() -> Single<AlarmSetting> {
+    repository.fetchAlarmSetting()
+      .do(onSuccess: { alarmSetting in
+        UserDefaultRepository.shared.saveModel(alarmSetting, key: .alarmSetting)
+      })
   }
 
   public func saveAlarmSetting(_ alarmSetting: AlarmSetting) -> Completable {
-    repository.updateAlarmSetting(alarmSetting.settings)
+    repository.updateAlarmSetting(alarmSetting)
       .flatMapCompletable {
         .create { observer in
           UserDefaultRepository.shared.saveModel(alarmSetting, key: .alarmSetting)

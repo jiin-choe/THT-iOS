@@ -15,8 +15,9 @@ import Moya
 public enum MyPageTarget {
   case fetchUserContacts
   case user
+  case fetchAlarmSetting
   case updateUserContacts([ContactType])
-  case updateAlarmSetting([String:Bool])
+  case updateAlarmSetting(UserAlarmAgreementModifyRequest)
   case updateDeviceToken(deviceKey: String)
   case withdrawal(reason: String, feedback: String)
   case logout
@@ -44,7 +45,7 @@ extension MyPageTarget: BaseTargetType {
       return "user"
     case .updateUserContacts, .fetchUserContacts:
       return "user/friend-contact-list"
-    case .updateAlarmSetting:
+    case .fetchAlarmSetting, .updateAlarmSetting:
       return "user/alarm-agreement"
     case .withdrawal:
       return "user/account-withdrawal"
@@ -80,7 +81,7 @@ extension MyPageTarget: BaseTargetType {
   
   public var method: Moya.Method {
     switch self {
-    case .user, .fetchUserContacts:
+    case .user, .fetchUserContacts, .fetchAlarmSetting:
       return .get
     case .updateAlarmSetting, .location, .introduction, .profilePhoto, .nickname, .email, .phoneNumber, .preferGender, .updateDeviceToken:
       return .patch
@@ -97,11 +98,11 @@ extension MyPageTarget: BaseTargetType {
     switch self {
     case let .withdrawal(reason, feedback):
       return .requestParameters(parameters: ["reason": reason, "feedback": feedback], encoding: JSONEncoding.default)
-    case .fetchUserContacts, .user: return .requestPlain
+    case .fetchUserContacts, .user, .fetchAlarmSetting: return .requestPlain
     case .updateUserContacts(let contacts):
       return .requestJSONEncodable(contacts)
-    case .updateAlarmSetting(let settings):
-      return .requestJSONEncodable(settings)
+    case .updateAlarmSetting(let request):
+      return .requestJSONEncodable(request)
     case let .location(location):
       return .requestJSONEncodable(location)
     case let .introduction(introduction): return
@@ -131,5 +132,24 @@ struct PhotoReq: Encodable {
 
   init(_ userProfilePhotoList: [UserProfilePhoto]) {
     self.userProfilePhotoList = userProfilePhotoList.map { .init(url: $0.url, priority: $0.priority) }
+  }
+}
+
+public struct UserAlarmAgreementModifyRequest: Encodable {
+  let marketingAlarm: Bool
+  let newMatchSuccessAlarm: Bool
+  let likeMeAlarm: Bool
+  let newConversationAlarm: Bool
+  let talkAlarm: Bool
+
+  init(
+    serviceSetting: AlarmSetting,
+    currentMarketingAgreement: Bool
+  ) {
+    marketingAlarm = currentMarketingAgreement
+    newMatchSuccessAlarm = serviceSetting.isEnabled(.newMatchSuccessAlarm)
+    likeMeAlarm = serviceSetting.isEnabled(.likeMeAlarm)
+    newConversationAlarm = serviceSetting.isEnabled(.newConversationAlarm)
+    talkAlarm = serviceSetting.isEnabled(.talkAlarm)
   }
 }
