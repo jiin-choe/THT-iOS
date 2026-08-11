@@ -38,20 +38,20 @@ public final class UserInquiryViewModel: ViewModelType, DefaultOutput {
   }
 
   public struct Output {
-    let showCard: Signal<Void>
+    let showCard: Signal<Bool>
     let isBtnEnabled: Driver<Bool>
-    let emailValidateMessage: Signal<String>
+    let isSubmitting: Driver<Bool>
+    let isEmailReplyEnabled: Driver<Bool>
+    let emailValidateMessage: Driver<String?>
+    let contentCount: Driver<Int>
     let toast: Driver<String>
   }
 
   public func transform(input: Input) -> Output {
     let email = input.email
       .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-    let validateEmail = email.filter { $0.count > 5 }.map { $0.emailValidation() }
     let content = input.content
       .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-    let validateContent = content.map { $0.count >= 5 }
-    let emailAndContent = Driver.combineLatest(email, content) { (email: $0, content: $1) }
     let toast = PublishRelay<String>()
     let isSubmitting = BehaviorRelay<Bool>(value: false)
     let source = "settings"
@@ -62,10 +62,23 @@ public final class UserInquiryViewModel: ViewModelType, DefaultOutput {
       }
       .disposed(by: disposeBag)
 
-    let policyTap = input.policyTap.scan(false, accumulator: { last, _ in !last })
+    let isEmailReplyEnabled = input.policyTap.scan(false, accumulator: { last, _ in !last })
       .asDriver(onErrorJustReturn: false)
+      .startWith(false)
 
-    let formEnabled = Driver.combineLatest(validateEmail, validateContent, policyTap) { $0 && $1 && $2 }.startWith(false)
+    let submission = Driver
+      .combineLatest(isEmailReplyEnabled, email, content) { emailReplyEnabled, email, content in
+        UserInquirySubmissionPolicy.make(
+          emailReplyEnabled: emailReplyEnabled,
+          email: email,
+          content: content
+        )
+      }
+
+    let formEnabled = submission.map { result in
+      if case .success = result { return true }
+      return false
+    }
     let isBtnEnabled = Driver
       .combineLatest(formEnabled, isSubmitting.asDriver()) { isFormEnabled, isSubmitting in
         isFormEnabled && isSubmitting == false
@@ -75,13 +88,24 @@ public final class UserInquiryViewModel: ViewModelType, DefaultOutput {
       .withLatestFrom(isBtnEnabled)
       .filter { $0 }
       .throttle(.milliseconds(300), latest: false)
-      .withLatestFrom(emailAndContent)
+      .withLatestFrom(submission)
+      .compactMap { result -> UserInquirySubmission? in
+        guard case let .success(submission) = result else { return nil }
+        return submission
+      }
       .asObservable()
-      .flatMapLatest { [weak self] email, content -> RxSwift.Observable<Void> in
+      .flatMapLatest { [weak self] submission -> RxSwift.Observable<Bool> in
         guard let self else { return .empty() }
-        self.analytics.track(.supportInquirySubmitted(source: source, contentLength: content.count))
-        return self.useCase.inquiry(email: email, content: content, isEmailAgree: true)
+        self.analytics.track(
+          .supportInquirySubmitted(source: source, contentLength: submission.content.count)
+        )
+        return self.useCase.inquiry(
+          email: submission.email,
+          content: submission.content,
+          isEmailAgree: submission.isEmailReplyEnabled
+        )
           .asObservable()
+          .map { _ in submission.isEmailReplyEnabled }
           .do(
             onNext: { [weak self] _ in
               self?.analytics.track(.supportInquiryCompleted(source: source))
@@ -106,12 +130,22 @@ public final class UserInquiryViewModel: ViewModelType, DefaultOutput {
       }
       .asSignal(onErrorSignalWith: .empty())
 
-    let emailError = validateEmail
-      .filter { !$0 }
-      .throttle(.milliseconds(300), latest: true)
-      .asSignal(onErrorSignalWith: .empty())
-      .map { _ in InquiryError.emailInvalidate.message  }
-
+    let emailValidateMessage = Driver
+      .combineLatest(isEmailReplyEnabled, email) { emailReplyEnabled, email -> String? in
+        guard emailReplyEnabled, email.isEmpty == false else { return nil }
+        let result = UserInquirySubmissionPolicy.make(
+          emailReplyEnabled: true,
+          email: email,
+          content: "문의"
+        )
+        guard case let .failure(error) = result else { return nil }
+        switch error {
+        case .invalidEmail, .emailTooLong:
+          return error.message
+        case .emptyContent, .contentTooLong:
+          return nil
+        }
+      }
 
     input.cardBtnTap
       .emit(with: self) { owner, _ in
@@ -121,18 +155,10 @@ public final class UserInquiryViewModel: ViewModelType, DefaultOutput {
     return Output(
       showCard: showCard,
       isBtnEnabled: isBtnEnabled,
-      emailValidateMessage: emailError,
+      isSubmitting: isSubmitting.asDriver(),
+      isEmailReplyEnabled: isEmailReplyEnabled,
+      emailValidateMessage: emailValidateMessage,
+      contentCount: content.map(\.count),
       toast: toast.asDriverOnErrorJustEmpty())
-  }
-}
-
-fileprivate enum InquiryError: Error {
-  case emailInvalidate
-
-  var message: String {
-    switch self {
-    case .emailInvalidate:
-      return "이메일 형식이 올바르지 않습니다."
-    }
   }
 }

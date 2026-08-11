@@ -184,7 +184,7 @@ extension MyPageUseCase {
     repository.updateProfilePhotos(photos)
   }
   
-  public func inquiry(email: String, content: String, isEmailAgree: Bool) -> Single<Void> {
+  public func inquiry(email: String?, content: String, isEmailAgree: Bool) -> Single<Void> {
     repository.inquiry(email: email, content: content, isEmailAgree: isEmailAgree)
   }
 }

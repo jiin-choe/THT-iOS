@@ -140,7 +140,7 @@ extension UserRepository: UserRepositoryInterface {
     return requestWithNoContent(target: .updateDeviceToken(deviceKey: token))
   }
   
-  public func inquiry(email: String, content: String, isEmailAgree: Bool) -> Single<Void> {
+  public func inquiry(email: String?, content: String, isEmailAgree: Bool) -> Single<Void> {
     requestWithNoContent(target: .inquiry(email: email, content: content, isEmailAgree: isEmailAgree))
   }
 }

@@ -35,5 +35,5 @@ public protocol UserRepositoryInterface {
   func updateEmail(_ email: String) -> Single<Void>
   func updateDeviceToken(_ deviceKey: String) -> Single<Void>
   
-  func inquiry(email: String, content: String, isEmailAgree: Bool) -> Single<Void>
+  func inquiry(email: String?, content: String, isEmailAgree: Bool) -> Single<Void>
 }

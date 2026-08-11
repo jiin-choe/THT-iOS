@@ -61,30 +61,38 @@ public final class UserInquiryViewController: TFBaseViewController {
     output.isBtnEnabled
       .drive(mainView.nextBtn.rx.buttonStatus, mainView.nextBtn.rx.isEnabled)
       .disposed(by: disposeBag)
-    output.showCard
-      .map { false }
-      .emit(to: mainView.cardView.rx.isHidden)
+
+    output.isSubmitting
+      .drive(with: self) { owner, submitting in
+        owner.mainView.setSubmitting(submitting)
+      }
+      .disposed(by: disposeBag)
+
+    output.isEmailReplyEnabled
+      .drive(with: self) { owner, enabled in
+        owner.mainView.setEmailReplyEnabled(enabled)
+      }
+      .disposed(by: disposeBag)
+
+    output.contentCount
+      .drive(with: self) { owner, count in
+        owner.mainView.setContentCount(count)
+      }
       .disposed(by: disposeBag)
     output.showCard
-      .do(onNext: { [weak self] _ in
-        self?.mainView.showDimView()
-        guard let self else { return }
-        DispatchQueue.main.async {
-          self.mainView.bringSubviewToFront(self.mainView.cardView)
-        }
-      })
-      .emit(with: self) { owner, _ in
+      .emit(with: self) { owner, emailReplyEnabled in
+        owner.mainView.showCompletion(emailReplyEnabled: emailReplyEnabled)
         owner.mainView.cardView.transform = CGAffineTransform(translationX: 0, y: 10).scaledBy(x: 1.1, y: 1.1)
         UIView.animate(withDuration: 0.1, delay: 0, options: .curveEaseOut) {
-          owner.mainView.cardView.isHidden = false
           owner.mainView.cardView.transform = .identity
         }
       }.disposed(by: disposeBag)
 
     output.emailValidateMessage
-      .emit(with: self) { owner, message in
-        owner.mainView.emailField.send(action: .error(message: message))
-      }.disposed(by: disposeBag)
+      .drive(with: self) { owner, message in
+        owner.mainView.setEmailValidationMessage(message)
+      }
+      .disposed(by: disposeBag)
 
     output.toast
       .asObservable()

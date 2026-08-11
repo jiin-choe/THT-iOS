@@ -37,7 +37,7 @@ public enum MyPageTarget {
   case phoneNumber(String)
   case preferGender(String)
   
-  case inquiry(email: String, content: String, isEmailAgree: Bool)
+  case inquiry(email: String?, content: String, isEmailAgree: Bool)
 }
 
 extension MyPageTarget: BaseTargetType {
@@ -128,13 +128,21 @@ extension MyPageTarget: BaseTargetType {
     case .nickname, .phoneNumber, .email, .preferGender, .logout:
       return .requestPlain
     case let .inquiry(email, content, isEmailAgree):
-      return .requestParameters(parameters: ["userEmail": email, "contents": content, "isEmailAgree": isEmailAgree], encoding: JSONEncoding.default)
+      return .requestJSONEncodable(
+        InquiryReq(userEmail: email, contents: content, isEmailAgree: isEmailAgree)
+      )
     }
   }
 }
 
 struct IntroductionReq: Codable {
   let introduction: String
+}
+
+private struct InquiryReq: Encodable {
+  let userEmail: String?
+  let contents: String
+  let isEmailAgree: Bool
 }
 
 struct PhotoReq: Encodable {
