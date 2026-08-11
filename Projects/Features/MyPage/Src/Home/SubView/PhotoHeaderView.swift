@@ -22,7 +22,7 @@ protocol PhotoHeaderViewDelegate: AnyObject {
 struct PhotoHeaderModel {
   var dataSource: [PhotoHeaderCellViewModel]
   var nickname: String
-  var profileScoreText: String = "선택 프로필 0 / 3"
+  var profileScoreText: String = "선택 프로필 0 / 7"
   var profileCoachingText: String = "선택 정보는 가입 후 천천히 추가할 수 있어요."
   var nextActionText: String?
   var nextAction: ProfileCoachingAction?

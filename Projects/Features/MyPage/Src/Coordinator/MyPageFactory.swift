@@ -18,10 +18,10 @@ public typealias BottomSheetPresentable = (BottomSheetViewModelType, ViewControl
 
 public protocol SignUpBottomSheetFactoryType {
   func makeGenderSheet(gender: Gender) -> BottomSheetPresentable
-  func editHeightBottomSheetFlow(height: Int) -> BottomSheetPresentable
-  func editSmokingBottomSheetFlow(frequency: Frequency) -> BottomSheetPresentable
-  func editDrinkingBottomSheetFlow(frequency: Frequency) -> BottomSheetPresentable
-  func editReligionBottomSheetFlow(religion: Religion) -> BottomSheetPresentable
+  func editHeightBottomSheetFlow(height: Int?) -> BottomSheetPresentable
+  func editSmokingBottomSheetFlow(frequency: Frequency?) -> BottomSheetPresentable
+  func editDrinkingBottomSheetFlow(frequency: Frequency?) -> BottomSheetPresentable
+  func editReligionBottomSheetFlow(religion: Religion?) -> BottomSheetPresentable
   func editIdealTypeBottomSheetFlow(ideals: [EmojiType]) -> BottomSheetPresentable
   func editInterestBottomSheetFlow(interest: [EmojiType]) -> BottomSheetPresentable
 
@@ -58,29 +58,46 @@ public struct MyPageFactory: SignUpBottomSheetFactoryType {
     return (vm, vc)
   }
 
-  public func editHeightBottomSheetFlow(height: Int) -> BottomSheetPresentable {
-    let vm = HeightEditVM(initialValue: .text(text: "\(height)"), useCase: myPageUseCase, userStore: userStore)
+  public func editHeightBottomSheetFlow(height: Int?) -> BottomSheetPresentable {
+    let vm = HeightEditVM(
+      initialValue: .text(text: "\(height ?? 170)"),
+      useCase: myPageUseCase,
+      userStore: userStore,
+      hasInitialValue: height != nil
+    )
     let vc = HeightEditVC(viewModel: vm)
     return (vm, vc)
   }
 
-  public func editSmokingBottomSheetFlow(frequency: Frequency) -> BottomSheetPresentable {
-    let vm = SmokingEditVM(initialValue: .text(text: frequency.rawValue), useCase: myPageUseCase,
-                           userStore: userStore)
+  public func editSmokingBottomSheetFlow(frequency: Frequency?) -> BottomSheetPresentable {
+    let vm = SmokingEditVM(
+      initialValue: .text(text: (frequency ?? .none).rawValue),
+      useCase: myPageUseCase,
+      userStore: userStore,
+      hasInitialValue: frequency != nil
+    )
     let vc = SmokingEditVC(viewModel: vm)
     return (vm, vc)
   }
 
-  public func editDrinkingBottomSheetFlow(frequency: Frequency) -> BottomSheetPresentable {
-    let vm = DrinkingEditVM(initialValue: .text(text: frequency.rawValue), useCase: myPageUseCase,
-                            userStore: userStore)
+  public func editDrinkingBottomSheetFlow(frequency: Frequency?) -> BottomSheetPresentable {
+    let vm = DrinkingEditVM(
+      initialValue: .text(text: (frequency ?? .none).rawValue),
+      useCase: myPageUseCase,
+      userStore: userStore,
+      hasInitialValue: frequency != nil
+    )
     let vc = DrinkingEditVC(viewModel: vm)
     return (vm, vc)
   }
 
-  public func editReligionBottomSheetFlow(religion: Religion) -> BottomSheetPresentable {
-    let vm = ReligionEditVM(initialValue: .text(text: religion.rawValue), useCase: myPageUseCase,
-                            userStore: userStore)
+  public func editReligionBottomSheetFlow(religion: Religion?) -> BottomSheetPresentable {
+    let vm = ReligionEditVM(
+      initialValue: .text(text: (religion ?? .none).rawValue),
+      useCase: myPageUseCase,
+      userStore: userStore,
+      hasInitialValue: religion != nil
+    )
     let vc = ReligionEditVC(viewModel: vm)
     return (vm, vc)
   }

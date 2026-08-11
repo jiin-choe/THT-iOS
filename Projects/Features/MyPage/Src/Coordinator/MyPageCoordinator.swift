@@ -84,7 +84,7 @@ extension MyPageCoordinator: MyPageCoordinating {
     self.viewControllable.presentMediumBottomSheet(vc, height: 353.adjustedH, animated: true)
   }
 
-  public func editHeightBottomSheetFlow(height: Int) {
+  public func editHeightBottomSheetFlow(height: Int?) {
     var (vm, vc) = factory.editHeightBottomSheetFlow(height: height)
     vm.onDismiss = { [weak self] in
       self?.viewControllable.dismiss()
@@ -92,7 +92,7 @@ extension MyPageCoordinator: MyPageCoordinating {
     self.viewControllable.presentMediumBottomSheet(vc, height: 350, animated: true)
   }
   
-  public func editSmokingBottomSheetFlow(frequency: Frequency) {
+  public func editSmokingBottomSheetFlow(frequency: Frequency?) {
     var (vm, vc) = factory.editSmokingBottomSheetFlow(frequency: frequency)
     vm.onDismiss = { [weak self] in
       self?.viewControllable.dismiss()
@@ -100,7 +100,7 @@ extension MyPageCoordinator: MyPageCoordinating {
     self.viewControllable.presentMediumBottomSheet(vc, height: 273.adjustedH, animated: true)
   }
   
-  public func editDrinkingBottomSheetFlow(frequency: Frequency) {
+  public func editDrinkingBottomSheetFlow(frequency: Frequency?) {
     var (vm, vc) = factory.editDrinkingBottomSheetFlow(frequency: frequency)
     vm.onDismiss = { [weak self] in
       self?.viewControllable.dismiss()
@@ -108,7 +108,7 @@ extension MyPageCoordinator: MyPageCoordinating {
     self.viewControllable.presentMediumBottomSheet(vc, height: 273.adjustedH, animated: true)
   }
   
-  public func editReligionBottomSheetFlow(religion: Religion) {
+  public func editReligionBottomSheetFlow(religion: Religion?) {
     var (vm, vc) = factory.editReligionBottomSheetFlow(religion: religion)
     vm.onDismiss = { [weak self] in
       self?.viewControllable.dismiss()

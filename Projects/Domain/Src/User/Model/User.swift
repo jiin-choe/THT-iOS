@@ -7,6 +7,34 @@
 
 import Foundation
 
+public struct OptionalProfilePresence: Equatable {
+  public var hasIntroduction: Bool
+  public var hasHeight: Bool
+  public var hasSmoking: Bool
+  public var hasDrinking: Bool
+  public var hasReligion: Bool
+  public var hasIdealTypes: Bool
+  public var hasInterests: Bool
+
+  public init(
+    hasIntroduction: Bool,
+    hasHeight: Bool,
+    hasSmoking: Bool,
+    hasDrinking: Bool,
+    hasReligion: Bool,
+    hasIdealTypes: Bool,
+    hasInterests: Bool
+  ) {
+    self.hasIntroduction = hasIntroduction
+    self.hasHeight = hasHeight
+    self.hasSmoking = hasSmoking
+    self.hasDrinking = hasDrinking
+    self.hasReligion = hasReligion
+    self.hasIdealTypes = hasIdealTypes
+    self.hasInterests = hasInterests
+  }
+}
+
 public struct User: UserDetailInfoType {
   public let age: Int
   public let birthday: String
@@ -22,8 +50,9 @@ public struct User: UserDetailInfoType {
   public var idealTypeList, interestsList: [EmojiType]
   public var userProfilePhotos: [Domain.UserProfilePhoto]
   public var userAgreements: [String: Bool]
+  public var optionalProfilePresence: OptionalProfilePresence
 
-  public init(birthday: String, preferGender: Gender, username: String, userUUID: String, age: Int, introduction: String, address: String, phoneNumber: String, email: String, gender: Gender, tall: Int, smoking: Frequency, drinking: Frequency, religion: Religion, idealTypeList: [EmojiType], interestsList: [EmojiType], userProfilePhotos: [Domain.UserProfilePhoto], userAgreements: [String : Bool]) {
+  public init(birthday: String, preferGender: Gender, username: String, userUUID: String, age: Int, introduction: String, address: String, phoneNumber: String, email: String, gender: Gender, tall: Int, smoking: Frequency, drinking: Frequency, religion: Religion, idealTypeList: [EmojiType], interestsList: [EmojiType], userProfilePhotos: [Domain.UserProfilePhoto], userAgreements: [String : Bool], optionalProfilePresence: OptionalProfilePresence? = nil) {
     self.preferGender = preferGender
     self.birthday = birthday
     self.username = username
@@ -42,6 +71,15 @@ public struct User: UserDetailInfoType {
     self.interestsList = interestsList
     self.userProfilePhotos = userProfilePhotos
     self.userAgreements = userAgreements
+    self.optionalProfilePresence = optionalProfilePresence ?? OptionalProfilePresence(
+      hasIntroduction: introduction.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false,
+      hasHeight: tall > 0,
+      hasSmoking: true,
+      hasDrinking: true,
+      hasReligion: true,
+      hasIdealTypes: idealTypeList.isEmpty == false,
+      hasInterests: interestsList.isEmpty == false
+    )
   }
 }
 

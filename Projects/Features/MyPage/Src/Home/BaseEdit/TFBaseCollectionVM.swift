@@ -40,6 +40,7 @@ open class TFBaseCollectionVM<ModelType, ItemVMType>: CVViewModelType, ProcessUs
 
   private var disposeBag = DisposeBag()
   private let initialValue: BottomSheetValueType
+  private let hasInitialValue: Bool
   public let useCase: MyPageUseCaseInterface
   public let userStore: UserStore
   public var onDismiss: (() -> Void)?
@@ -48,11 +49,13 @@ open class TFBaseCollectionVM<ModelType, ItemVMType>: CVViewModelType, ProcessUs
   public init(
     initialValue: BottomSheetValueType,
     useCase: MyPageUseCaseInterface,
-    userStore: UserStore
+    userStore: UserStore,
+    hasInitialValue: Bool = true
   ) {
     self.initialValue = initialValue
     self.useCase = useCase
     self.userStore = userStore
+    self.hasInitialValue = hasInitialValue
   }
 
   public func transform(input: Input) -> Output {
@@ -75,6 +78,7 @@ open class TFBaseCollectionVM<ModelType, ItemVMType>: CVViewModelType, ProcessUs
         array.indices.contains(index) ? array[index] : nil
       }
       .compactMap { $0 }
+    let selectedValue = Driver.merge(initialValue, selectedItem.map(\.value))
     let initialValueIndex = initialValue
       .withLatestFrom(items) { value, array in
         array.firstIndex(where: { $0.value == value }) ?? 0
@@ -91,7 +95,9 @@ open class TFBaseCollectionVM<ModelType, ItemVMType>: CVViewModelType, ProcessUs
       }.drive(snapshot)
       .disposed(by: disposeBag)
     
-    let isBtnEnabled = Driver.combineLatest(initialValue, selectedItem.map(\.value)) { $0 != $1 }
+    let isBtnEnabled = Driver.combineLatest(initialValue, selectedValue) { [hasInitialValue] initial, selected in
+      hasInitialValue == false || initial != selected
+    }
     
     input.btnTap
       .asDriver(onErrorDriveWith: .empty())
@@ -100,7 +106,7 @@ open class TFBaseCollectionVM<ModelType, ItemVMType>: CVViewModelType, ProcessUs
       .throttle(.milliseconds(500), latest: false)
       .withLatestFrom(isSaving.asDriver()) { _, isSaving in isSaving }
       .filter { $0 == false }
-      .withLatestFrom(selectedItem.map(\.value))
+      .withLatestFrom(selectedValue)
       .flatMapLatest { [unowned self] value -> Driver<ModelType> in
         isSaving.accept(true)
         return processUseCase(value: value)

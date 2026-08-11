@@ -126,6 +126,10 @@ public final class MyPageHomeViewModel: ViewModelType {
           case .introduction: targetIndex = 2
           case .interests: targetIndex = 8
           case .idealTypes: targetIndex = 9
+          case .height: targetIndex = 4
+          case .smoking: targetIndex = 5
+          case .drinking: targetIndex = 6
+          case .religion: targetIndex = 7
           case .photo: targetIndex = nil
           }
           guard let targetIndex, array.indices.contains(targetIndex) else { return nil }
@@ -229,9 +233,13 @@ private extension PhotoHeaderModel {
     let coaching = ProfileCompletionCoachingPolicy.make(
       from: ProfileCompletionCoachingSnapshot(
         hasTrustPhoto: user.userProfilePhotos.contains { !$0.url.isEmpty && $0.priority == 1 },
-        hasIntroduction: !user.introduction.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-        hasInterests: !user.interestsList.isEmpty,
-        hasIdealTypes: !user.idealTypeList.isEmpty
+        hasIntroduction: user.optionalProfilePresence.hasIntroduction,
+        hasInterests: user.optionalProfilePresence.hasInterests,
+        hasIdealTypes: user.optionalProfilePresence.hasIdealTypes,
+        hasHeight: user.optionalProfilePresence.hasHeight,
+        hasSmoking: user.optionalProfilePresence.hasSmoking,
+        hasDrinking: user.optionalProfilePresence.hasDrinking,
+        hasReligion: user.optionalProfilePresence.hasReligion
       )
     )
 
@@ -252,10 +260,10 @@ struct UserInfoMapper {
       .init(model: .gender(user.gender)),
       .init(model: .introduction(user.introduction)),
       .init(model: .preferGender(user.preferGender)),
-      .init(model: .height(user.tall)),
-      .init(model: .smoking(user.smoking)),
-      .init(model: .drinking(user.drinking)),
-      .init(model: .religion(user.religion)),
+      .init(model: .height(user.optionalProfilePresence.hasHeight ? user.tall : nil)),
+      .init(model: .smoking(user.optionalProfilePresence.hasSmoking ? user.smoking : nil)),
+      .init(model: .drinking(user.optionalProfilePresence.hasDrinking ? user.drinking : nil)),
+      .init(model: .religion(user.optionalProfilePresence.hasReligion ? user.religion : nil)),
       .init(model: .interest(user.interestsList)),
       .init(model: .idealType(user.idealTypeList))
     ]

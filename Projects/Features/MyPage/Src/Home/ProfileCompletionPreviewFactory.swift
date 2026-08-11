@@ -10,26 +10,50 @@ public enum ProfileCompletionPreviewFactory {
         hasTrustPhoto: false,
         hasIntroduction: false,
         hasInterests: false,
-        hasIdealTypes: false
+        hasIdealTypes: false,
+        hasHeight: false,
+        hasSmoking: false,
+        hasDrinking: false,
+        hasReligion: false
       )
     case "complete":
       snapshot = .init(
         hasTrustPhoto: true,
         hasIntroduction: true,
         hasInterests: true,
-        hasIdealTypes: true
+        hasIdealTypes: true,
+        hasHeight: true,
+        hasSmoking: true,
+        hasDrinking: true,
+        hasReligion: true
+      )
+    case "lifestyle", "lifestyle-lower":
+      snapshot = .init(
+        hasTrustPhoto: true,
+        hasIntroduction: true,
+        hasInterests: true,
+        hasIdealTypes: true,
+        hasHeight: true,
+        hasSmoking: false,
+        hasDrinking: false,
+        hasReligion: false
       )
     default:
       snapshot = .init(
         hasTrustPhoto: true,
         hasIntroduction: true,
         hasInterests: false,
-        hasIdealTypes: false
+        hasIdealTypes: false,
+        hasHeight: false,
+        hasSmoking: false,
+        hasDrinking: false,
+        hasReligion: false
       )
     }
     let coaching = ProfileCompletionCoachingPolicy.make(from: snapshot)
     return ProfileCompletionPreviewViewController(
-      model: makeModel(snapshot: snapshot, coaching: coaching)
+      model: makeModel(snapshot: snapshot, coaching: coaching),
+      step: step
     )
   }
 
@@ -60,6 +84,7 @@ public enum ProfileCompletionPreviewFactory {
 
 private final class ProfileCompletionPreviewViewController: TFBaseViewController {
   private let model: PhotoHeaderModel
+  private let step: String
   private let scrollView = UIScrollView()
   private let contentView = UIView()
   private let headerView = PhotoHeaderView()
@@ -93,8 +118,9 @@ private final class ProfileCompletionPreviewViewController: TFBaseViewController
     return label
   }()
 
-  init(model: PhotoHeaderModel) {
+  init(model: PhotoHeaderModel, step: String) {
     self.model = model
+    self.step = step
     super.init(nibName: nil, bundle: nil)
   }
 
@@ -138,5 +164,13 @@ private final class ProfileCompletionPreviewViewController: TFBaseViewController
   override func navigationSetting() {
     super.navigationSetting()
     navigationItem.title = "프로필"
+  }
+
+  override func viewDidAppear(_ animated: Bool) {
+    super.viewDidAppear(animated)
+    guard step == "lifestyle-lower" else { return }
+    view.layoutIfNeeded()
+    let target = headerView.convert(headerView.bounds, to: scrollView)
+    scrollView.scrollRectToVisible(target, animated: false)
   }
 }

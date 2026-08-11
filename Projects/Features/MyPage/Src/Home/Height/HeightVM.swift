@@ -34,6 +34,7 @@ final class HeightEditVM: ViewModelType, BottomSheetViewModelType {
 
   private var disposeBag = DisposeBag()
   private let initialValue: BottomSheetValueType
+  private let hasInitialValue: Bool
   private let useCase: MyPageUseCaseInterface
   public var handler: BottomSheetHandler?
   public var onDismiss: (() -> Void)?
@@ -42,11 +43,13 @@ final class HeightEditVM: ViewModelType, BottomSheetViewModelType {
   init(
     initialValue: BottomSheetValueType,
     useCase: MyPageUseCaseInterface,
-    userStore: UserStore
+    userStore: UserStore,
+    hasInitialValue: Bool = true
   ) {
     self.initialValue = initialValue
     self.useCase = useCase
     self.userStore = userStore
+    self.hasInitialValue = hasInitialValue
   }
 
   func transform(input: Input) -> Output {
@@ -71,7 +74,10 @@ final class HeightEditVM: ViewModelType, BottomSheetViewModelType {
         return array[component][row]
       }
       .compactMap { $0 }
-    let isBtnEnabled = Driver.combineLatest(initialHeight, selectedHeight) { $0 != $1 }
+    let selectedValue = Driver.merge(initialHeight, selectedHeight)
+    let isBtnEnabled = Driver.combineLatest(initialHeight, selectedValue) { [hasInitialValue] initial, selected in
+      hasInitialValue == false || initial != selected
+    }
     
     let initialHeightIndex = Driver.zip(initialHeight, input.viewDidAppear) { height, _ in height }
       .withLatestFrom(items) { height, array -> Int in
@@ -86,7 +92,7 @@ final class HeightEditVM: ViewModelType, BottomSheetViewModelType {
       .throttle(.milliseconds(500), latest: false)
       .withLatestFrom(isSaving.asDriver()) { _, isSaving in isSaving }
       .filter { $0 == false }
-      .withLatestFrom(selectedHeight)
+      .withLatestFrom(selectedValue)
       .flatMapLatest { [unowned self] height in
         isSaving.accept(true)
         return self.useCase.updateHeight(height)

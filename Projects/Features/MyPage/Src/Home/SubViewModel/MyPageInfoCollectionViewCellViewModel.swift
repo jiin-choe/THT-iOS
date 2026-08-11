@@ -27,13 +27,13 @@ struct MyPageInfoCollectionViewCellViewModel {
     case .preferGender(let gender):
       return gender.title
     case .height(let height):
-      return "\(height)cm"
+      return height.map { "\($0)cm" } ?? "키 추가하기"
     case .smoking(let frequency):
-      return frequency.title
+      return frequency?.title ?? "흡연 정보 추가하기"
     case .drinking(let frequency):
-      return frequency.title
+      return frequency?.title ?? "음주 정보 추가하기"
     case .religion(let religion):
-      return religion.title
+      return religion?.title ?? "종교 정보 추가하기"
     case .interest(let array):
       let tags = array.map { emoji in
         TagItemViewModel(emojiCode: emoji.emojiCode, title: emoji.name)

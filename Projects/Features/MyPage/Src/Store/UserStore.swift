@@ -172,10 +172,13 @@ public final class UserStore {
     switch mutation {
     case .interests(let array):
       newState?.interestsList = array
+      newState?.optionalProfilePresence.hasInterests = array.isEmpty == false
     case .idealTypes(let array):
       newState?.idealTypeList = array
+      newState?.optionalProfilePresence.hasIdealTypes = array.isEmpty == false
     case .smoke(let frequency):
       newState?.smoking = frequency
+      newState?.optionalProfilePresence.hasSmoking = true
     case .setUser(let user):
       newState = user
     case .error:
@@ -184,14 +187,20 @@ public final class UserStore {
       toastPublisher.onNext(message)
     case .drink(let frequency):
       newState?.drinking = frequency
+      newState?.optionalProfilePresence.hasDrinking = true
     case .preferGender(let gender):
       newState?.preferGender = gender
     case .height(let height):
       newState?.tall = height
+      newState?.optionalProfilePresence.hasHeight = height > 0
     case .religion(let religion):
       newState?.religion = religion
+      newState?.optionalProfilePresence.hasReligion = true
     case .introduce(let text):
       newState?.introduction = text
+      newState?.optionalProfilePresence.hasIntroduction = text
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+        .isEmpty == false
     case .nickname(let name):
       newState?.username = name
     case .photos(let photos):
