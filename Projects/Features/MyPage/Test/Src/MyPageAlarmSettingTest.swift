@@ -7,6 +7,32 @@ import RxSwift
 @testable import MyPage
 
 final class MyPageAlarmSettingTest: XCTestCase {
+  func testUndecidedSystemPermissionIsOptionalAndExplicit() {
+    let presentation = SystemNotificationPermissionPolicy.presentation(for: .notDetermined)
+
+    XCTAssertEqual(presentation.title, "기기 알림은 선택이에요")
+    XCTAssertEqual(presentation.actionTitle, "기기 알림 허용")
+    XCTAssertTrue(presentation.body.contains("허용하지 않아도"))
+  }
+
+  func testDeniedSystemPermissionRoutesToDeviceSettings() {
+    let presentation = SystemNotificationPermissionPolicy.presentation(for: .denied)
+
+    XCTAssertEqual(presentation.actionTitle, "기기 설정 열기")
+  }
+
+  func testAllowedSystemPermissionDoesNotShowAnotherAction() {
+    let presentation = SystemNotificationPermissionPolicy.presentation(for: .allowed)
+
+    XCTAssertNil(presentation.actionTitle)
+  }
+
+  func testCheckingSystemPermissionDoesNotShowAnAction() {
+    let presentation = SystemNotificationPermissionPolicy.presentation(for: .checking)
+
+    XCTAssertNil(presentation.actionTitle)
+  }
+
   private var disposeBag: DisposeBag!
 
   override func setUp() {

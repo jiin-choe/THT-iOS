@@ -51,7 +51,6 @@ public final class MainCoordinator: BaseCoordinator, MainCoordinating {
     super.init(viewControllable: self.mainViewControllable)
 
     attachTab()
-    NotificationCenter.default.post(Notification(name: .requestPushNotification, object: nil))
   }
 
   public override func start() {

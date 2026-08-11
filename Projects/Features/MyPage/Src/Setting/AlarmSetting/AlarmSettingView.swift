@@ -12,6 +12,7 @@ final class AlarmSettingView: TFBaseView {
     tableView.estimatedRowHeight = 92
     tableView.showsVerticalScrollIndicator = false
     tableView.register(cellType: AlarmSettingCell.self)
+    tableView.register(cellType: SystemNotificationPermissionCell.self)
     return tableView
   }()
 
@@ -25,6 +26,14 @@ final class AlarmSettingView: TFBaseView {
     configuration.background.cornerRadius = 8
     configuration.baseBackgroundColor = DSKitAsset.Color.primary500.color
     configuration.baseForegroundColor = DSKitAsset.Color.neutral700.color
+    configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+      var attributes = attributes
+      attributes.font = UIFontMetrics(forTextStyle: .headline).scaledFont(
+        for: .systemFont(ofSize: 17, weight: .semibold),
+        maximumPointSize: 28
+      )
+      return attributes
+    }
     button.configuration = configuration
     return button
   }()
@@ -37,6 +46,14 @@ final class AlarmSettingView: TFBaseView {
     configuration.background.cornerRadius = 8
     configuration.baseBackgroundColor = DSKitAsset.Color.primary500.color
     configuration.baseForegroundColor = DSKitAsset.Color.neutral700.color
+    configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+      var attributes = attributes
+      attributes.font = UIFontMetrics(forTextStyle: .headline).scaledFont(
+        for: .systemFont(ofSize: 17, weight: .semibold),
+        maximumPointSize: 28
+      )
+      return attributes
+    }
     button.configuration = configuration
     return button
   }()

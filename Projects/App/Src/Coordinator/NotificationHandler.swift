@@ -37,9 +37,25 @@ final class NotificationHandler: NSObject {
   func registerForRemoteNotifications() {
     center.delegate = self
     let options: UNAuthorizationOptions = [.alert, .badge, .sound]
-    center.requestAuthorization(options: options) { granted, error in
-      guard granted else { return }
+    center.requestAuthorization(options: options) { granted, _ in
+      DispatchQueue.main.async {
+        if granted {
+          UIApplication.shared.registerForRemoteNotifications()
+        }
+        NotificationCenter.default.post(name: .pushNotificationPermissionChanged, object: nil)
+      }
+    }
+  }
 
+  func registerIfAuthorized() {
+    center.delegate = self
+    center.getNotificationSettings { settings in
+      let allowed: Set<UNAuthorizationStatus> = [
+        .authorized,
+        .provisional,
+        .ephemeral
+      ]
+      guard allowed.contains(settings.authorizationStatus) else { return }
       DispatchQueue.main.async {
         UIApplication.shared.registerForRemoteNotifications()
       }

@@ -31,7 +31,17 @@ public enum AlarmSettingPreviewFactory {
       save: { _ in .empty() },
       initialDraftMutation: step == "changed" ? .likeMeAlarm : nil
     )
-    return AlarmSettingViewController(viewModel: viewModel)
+    let permissionState: SystemNotificationPermissionState = switch step {
+    case "permission-undecided": .notDetermined
+    case "permission-denied": .denied
+    case "permission-allowed": .allowed
+    default: .allowed
+    }
+    return AlarmSettingViewController(
+      viewModel: viewModel,
+      permissionFetch: { completion in completion(permissionState) },
+      permissionAction: { _ in }
+    )
   }
 }
 

@@ -71,6 +71,8 @@ final class AppCoordinator: LaunchCoordinator, AppCoordinating {
   }
 
   func mainFlow() {
+    notificationHandler.registerFirebaseMessaging()
+    notificationHandler.registerIfAuthorized()
     let coordinator = mainBuildable.build()
     attachChild(coordinator)
     coordinator.start()
@@ -98,7 +100,6 @@ extension AppCoordinator: URLHandling {
       .sink { [weak self] _ in
         guard let self else { return }
         self.notificationHandler.registerForRemoteNotifications()
-        self.notificationHandler.registerFirebaseMessaging()
       }
       .store(in: &cancellables)
   }
