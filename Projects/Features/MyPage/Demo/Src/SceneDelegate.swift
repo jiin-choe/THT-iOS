@@ -23,13 +23,16 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     let legalDocumentStep = UserDefaults.standard.string(forKey: "legalDocumentPreviewStep")
     let marketingStep = UserDefaults.standard.string(forKey: "marketingPreviewStep")
     let profileCompletionStep = UserDefaults.standard.string(forKey: "profileCompletionPreviewStep")
+    let optionalProfileEditStep = UserDefaults.standard.string(forKey: "optionalProfileEditPreviewStep")
     let accountIdentityStep = UserDefaults.standard.string(forKey: "accountIdentityPreviewStep")
     let accountWithdrawalStep = UserDefaults.standard.string(forKey: "accountWithdrawalPreviewStep")
     let contactExclusionStep = UserDefaults.standard.string(forKey: "contactExclusionPreviewStep")
     let locationSettingsStep = UserDefaults.standard.string(forKey: "locationSettingsPreviewStep")
     let userInquiryStep = UserDefaults.standard.string(forKey: "userInquiryPreviewStep")
     let root: UIViewController
-    if let userInquiryStep {
+    if let optionalProfileEditStep {
+      root = OptionalProfileEditPreviewFactory.make(step: optionalProfileEditStep)
+    } else if let userInquiryStep {
       root = UserInquiryPreviewFactory.make(step: userInquiryStep)
     } else if let locationSettingsStep {
       root = LocationSettingsPreviewFactory.make(step: locationSettingsStep)

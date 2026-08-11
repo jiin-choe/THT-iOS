@@ -94,6 +94,61 @@ final class ProfileCompletionCoachingPolicyTest: XCTestCase {
     )
   }
 
+  func testServerMissingFieldsCanClearStaleLocalPresence() {
+    let completion = ProfileCompletionStatus(
+      score: 71,
+      discoveryEligible: true,
+      missingFields: ["height", "religion"],
+      nextBestActions: []
+    )
+
+    let result = ProfileCompletionPresencePolicy.applying(
+      completion,
+      to: presence(all: true)
+    )
+
+    XCTAssertFalse(result.hasHeight)
+    XCTAssertFalse(result.hasReligion)
+    XCTAssertTrue(result.hasSmoking)
+    XCTAssertTrue(result.hasDrinking)
+  }
+
+  func testServerCompletionNeverFabricatesAbsentLocalValues() {
+    let completion = ProfileCompletionStatus(
+      score: 100,
+      discoveryEligible: true,
+      missingFields: [],
+      nextBestActions: []
+    )
+
+    let result = ProfileCompletionPresencePolicy.applying(
+      completion,
+      to: presence(all: false)
+    )
+
+    XCTAssertFalse(result.hasIntroduction)
+    XCTAssertFalse(result.hasInterests)
+    XCTAssertFalse(result.hasIdealTypes)
+    XCTAssertFalse(result.hasHeight)
+    XCTAssertFalse(result.hasSmoking)
+    XCTAssertFalse(result.hasDrinking)
+    XCTAssertFalse(result.hasReligion)
+  }
+
+  func testUnknownServerFieldDoesNotChangeKnownPresence() {
+    let completion = ProfileCompletionStatus(
+      score: 86,
+      discoveryEligible: true,
+      missingFields: ["futureOptionalField"],
+      nextBestActions: []
+    )
+
+    XCTAssertEqual(
+      ProfileCompletionPresencePolicy.applying(completion, to: presence(all: true)),
+      presence(all: true)
+    )
+  }
+
   private func make(
     hasPhoto: Bool,
     introduction: Bool,
@@ -115,6 +170,18 @@ final class ProfileCompletionCoachingPolicyTest: XCTestCase {
         hasDrinking: drinking,
         hasReligion: religion
       )
+    )
+  }
+
+  private func presence(all value: Bool) -> OptionalProfilePresence {
+    OptionalProfilePresence(
+      hasIntroduction: value,
+      hasHeight: value,
+      hasSmoking: value,
+      hasDrinking: value,
+      hasReligion: value,
+      hasIdealTypes: value,
+      hasInterests: value
     )
   }
 }

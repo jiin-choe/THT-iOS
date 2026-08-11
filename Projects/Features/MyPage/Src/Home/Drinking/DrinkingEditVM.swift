@@ -28,4 +28,12 @@ final class DrinkingEditVM: TFBaseCollectionVM<Frequency, TFSimpleItemVM<Frequen
   override func sendUserStore(item: Frequency) {
     self.userStore.send(action: .drink(item))
   }
+
+  override func removeValue() -> Completable {
+    useCase.updateDrinking(nil).asCompletable()
+  }
+
+  override func didRemoveValue() {
+    userStore.send(action: .drink(nil))
+  }
 }

@@ -113,18 +113,7 @@ public struct ShortSignUpReq: Encodable, Equatable {
 }
 
 public struct ShortSignUpResponse: Decodable {
-  public struct ProfileCompletion: Decodable {
-    public struct NextBestAction: Decodable {
-      public let field: String
-      public let title: String
-      public let required: Bool
-    }
-
-    public let score: Int
-    public let discoveryEligible: Bool
-    public let missingFields: [String]
-    public let nextBestActions: [NextBestAction]
-  }
+  public typealias ProfileCompletion = ProfileCompletionStatus
 
   public let accessToken: String
   public let accessTokenExpiresIn: Double

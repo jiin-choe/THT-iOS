@@ -129,6 +129,10 @@ public final class MyPageUseCase: MyPageUseCaseInterface {
 
 // MARK: Update
 extension MyPageUseCase {
+  public func fetchProfileCompletion() -> Single<ProfileCompletionStatus> {
+    repository.fetchProfileCompletion()
+  }
+
   public func updateNickname(_ nickname: String) -> Single<Void> {
     repository.updateNickname(nickname)
   }
@@ -144,7 +148,7 @@ extension MyPageUseCase {
     repository.updateIntroduction(introduce)
   }
 
-  public func updateHeight(_ height: Int) -> Single<Void> {
+  public func updateHeight(_ height: Int?) -> Single<Void> {
     repository.updateHeight(height)
   }
 
@@ -152,15 +156,15 @@ extension MyPageUseCase {
     repository.updatePreferGender(gender)
   }
 
-  public func updateSmoking(_ frequency: Frequency) -> Single<Void> {
+  public func updateSmoking(_ frequency: Frequency?) -> Single<Void> {
     repository.updateSmoking(frequency)
   }
 
-  public func updateDrinking(_ frequency: Frequency) -> Single<Void> {
+  public func updateDrinking(_ frequency: Frequency?) -> Single<Void> {
     repository.updateDrinking(frequency)
   }
 
-  public func updateReligion(_ religion: Religion) -> Single<Void> {
+  public func updateReligion(_ religion: Religion?) -> Single<Void> {
     repository.updateReligion(religion)
   }
 

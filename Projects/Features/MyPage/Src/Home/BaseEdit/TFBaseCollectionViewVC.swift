@@ -30,7 +30,7 @@ public protocol CVOutputType {
   var isBtnEnabled: Driver<Bool> { get }
 }
 
-public protocol CVViewModelType: ViewModelType where Input: CVInputType, Output: CVOutputType { }
+public protocol CVViewModelType: ViewModelType, BottomSheetViewModelType where Input: CVInputType, Output: CVOutputType { }
 
 public protocol textBindable {
   func bind(_ text: String)
@@ -88,6 +88,7 @@ open class TFBaseCollectionViewVC<ViewModel, CellType>: TFBaseViewController, TF
   }
   
   lazy var nextBtn = CTAButton(btnTitle: "수정하기", initialStatus: false)
+  private lazy var removeButton = OptionalProfileRemovalUX.makeButton()
 
   init(viewModel: ViewModel) {
     self.viewModel = viewModel
@@ -98,6 +99,9 @@ open class TFBaseCollectionViewVC<ViewModel, CellType>: TFBaseViewController, TF
     self.navigationController?.navigationBar.isHidden = true
     self.view.backgroundColor = DSKitAsset.Color.neutral600.color
     self.view.addSubviews(titleLabel, collectionView, nextBtn)
+    if viewModel.isRemoveAvailable {
+      view.addSubview(removeButton)
+    }
     let spacer = UIView()
     view.addSubview(spacer)
     titleLabel.snp.makeConstraints {
@@ -114,8 +118,20 @@ open class TFBaseCollectionViewVC<ViewModel, CellType>: TFBaseViewController, TF
     nextBtn.snp.makeConstraints {
       $0.top.equalTo(collectionView.snp.bottom).offset(40.adjustedH) //.priority(.low)
       $0.leading.trailing.equalTo(titleLabel).inset(5.adjusted)
-      $0.bottom.equalTo(spacer.snp.top)
       $0.height.equalTo(54.adjustedH)
+    }
+
+    if viewModel.isRemoveAvailable {
+      removeButton.snp.makeConstraints {
+        $0.top.equalTo(nextBtn.snp.bottom).offset(12)
+        $0.leading.trailing.equalTo(nextBtn)
+        $0.bottom.equalTo(spacer.snp.top)
+        $0.height.greaterThanOrEqualTo(48)
+      }
+    } else {
+      nextBtn.snp.makeConstraints {
+        $0.bottom.equalTo(spacer.snp.top)
+      }
     }
 
     spacer.snp.makeConstraints {
@@ -143,6 +159,42 @@ open class TFBaseCollectionViewVC<ViewModel, CellType>: TFBaseViewController, TF
     output.isBtnEnabled
       .drive(nextBtn.rx.buttonStatus)
       .disposed(by: disposeBag)
+
+    guard viewModel.isRemoveAvailable else { return }
+    removeButton.rx.tap
+      .asSignal()
+      .emit(with: self) { owner, _ in
+        OptionalProfileRemovalUX.presentConfirmation(from: owner) {
+          owner.removeCurrentValue()
+        }
+      }
+      .disposed(by: disposeBag)
+  }
+
+  private func removeCurrentValue() {
+    setRemovalControlsEnabled(false)
+    viewModel.removeValue()
+      .observe(on: MainScheduler.instance)
+      .subscribe(
+        onCompleted: { [weak self] in
+          guard let self else { return }
+          viewModel.didRemoveValue()
+          viewModel.handler?(.text(text: ""))
+          viewModel.onDismiss?()
+          TFToast.shared.show(message: "선택 프로필에서 삭제했어요.")
+        },
+        onError: { [weak self] _ in
+          self?.setRemovalControlsEnabled(true)
+          TFToast.shared.show(message: "삭제하지 못했어요. 잠시 후 다시 시도해주세요.")
+        }
+      )
+      .disposed(by: disposeBag)
+  }
+
+  private func setRemovalControlsEnabled(_ isEnabled: Bool) {
+    removeButton.isEnabled = isEnabled
+    removeButton.alpha = isEnabled ? 1 : 0.5
+    nextBtn.isEnabled = isEnabled
   }
   
   open func cellSize(width: CGFloat, spacing: CGFloat) -> CGSize {
@@ -153,5 +205,39 @@ open class TFBaseCollectionViewVC<ViewModel, CellType>: TFBaseViewController, TF
 
   public func collectionView(_ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout, sizeForItemAt indexPath: IndexPath) -> CGSize {
     cellSize(width: collectionView.frame.width, spacing: (collectionViewLayout as? UICollectionViewFlowLayout)?.minimumInteritemSpacing ?? 0)
+  }
+}
+
+enum OptionalProfileRemovalUX {
+  static func makeButton() -> UIButton {
+    var configuration = UIButton.Configuration.plain()
+    configuration.title = "정보 삭제"
+    configuration.image = UIImage(systemName: "trash")
+    configuration.imagePadding = 8
+    configuration.baseForegroundColor = DSKitAsset.Color.error.color
+
+    let button = UIButton(configuration: configuration)
+    button.titleLabel?.font = UIFontMetrics(forTextStyle: .body)
+      .scaledFont(for: .thtP1Sb)
+    button.titleLabel?.adjustsFontForContentSizeCategory = true
+    button.accessibilityLabel = "선택 프로필 정보 삭제"
+    button.accessibilityHint = "저장된 선택 정보를 삭제합니다. 가입 상태에는 영향을 주지 않습니다."
+    return button
+  }
+
+  static func presentConfirmation(
+    from viewController: UIViewController,
+    onConfirm: @escaping () -> Void
+  ) {
+    let alert = UIAlertController(
+      title: "이 정보를 삭제할까요?",
+      message: "선택 프로필에서만 삭제되며 가입 상태와 서비스 이용에는 영향이 없어요.",
+      preferredStyle: .alert
+    )
+    alert.addAction(UIAlertAction(title: "취소", style: .cancel))
+    alert.addAction(UIAlertAction(title: "삭제", style: .destructive) { _ in
+      onConfirm()
+    })
+    viewController.present(alert, animated: true)
   }
 }

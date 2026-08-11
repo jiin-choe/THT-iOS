@@ -91,6 +91,17 @@ extension MyPageTarget {
         }
       }
       """.utf8)
+    case .profileCompletion:
+      return Data(
+        """
+        {
+          "score": 57,
+          "discoveryEligible": true,
+          "missingFields": ["height", "smoking", "religion"],
+          "nextBestActions": []
+        }
+        """.utf8
+      )
     case .fetchAlarmSetting:
       return Data(
         """

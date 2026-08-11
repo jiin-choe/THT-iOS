@@ -36,20 +36,20 @@ public class BaseRepository<Target: TargetType>: ProviderProtocol {
 public typealias UserRepository = BaseRepository<MyPageTarget>
 
 extension UserRepository: UserRepositoryInterface {
-  public func updateReligion(_ religion: Religion) -> RxSwift.Single<Void> {
-    return .just(())
+  public func updateReligion(_ religion: Religion?) -> RxSwift.Single<Void> {
+    requestWithNoContent(target: .religion(religion))
   }
   
-  public func updateSmoking(_ smoking: Frequency) -> RxSwift.Single<Void> {
-    return .just(())
+  public func updateSmoking(_ smoking: Frequency?) -> RxSwift.Single<Void> {
+    requestWithNoContent(target: .smoking(smoking))
   }
   
-  public func updateDrinking(_ drinking: Frequency) -> RxSwift.Single<Void> {
-    return .just(())
+  public func updateDrinking(_ drinking: Frequency?) -> RxSwift.Single<Void> {
+    requestWithNoContent(target: .drinking(drinking))
   }
 
-  public func updateHeight(_ height: Int) -> RxSwift.Single<Void> {
-    return .just(())
+  public func updateHeight(_ height: Int?) -> RxSwift.Single<Void> {
+    requestWithNoContent(target: .height(height))
   }
 
   public func updatePreferGender(_ gender: Gender) -> RxSwift.Single<Void> {
@@ -98,6 +98,10 @@ extension UserRepository: UserRepositoryInterface {
     
     return request(type: User.Res.self, target: .user)
       .map { $0.toDomain() }
+  }
+
+  public func fetchProfileCompletion() -> Single<ProfileCompletionStatus> {
+    request(type: ProfileCompletionStatus.self, target: .profileCompletion)
   }
 
   public func fetchAlarmSetting() -> Single<AlarmSetting> {

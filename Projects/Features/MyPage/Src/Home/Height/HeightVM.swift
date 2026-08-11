@@ -17,6 +17,15 @@ import Domain
 public protocol BottomSheetViewModelType {
   var handler: BottomSheetHandler? { get set }
   var onDismiss: (() -> Void)? { get set }
+  var isRemoveAvailable: Bool { get }
+  func removeValue() -> Completable
+  func didRemoveValue()
+}
+
+public extension BottomSheetViewModelType {
+  var isRemoveAvailable: Bool { false }
+  func removeValue() -> Completable { .empty() }
+  func didRemoveValue() { }
 }
 
 final class HeightEditVM: ViewModelType, BottomSheetViewModelType {
@@ -40,6 +49,10 @@ final class HeightEditVM: ViewModelType, BottomSheetViewModelType {
   public var onDismiss: (() -> Void)?
   public let userStore: UserStore
 
+  var isRemoveAvailable: Bool {
+    hasInitialValue
+  }
+
   init(
     initialValue: BottomSheetValueType,
     useCase: MyPageUseCaseInterface,
@@ -50,6 +63,14 @@ final class HeightEditVM: ViewModelType, BottomSheetViewModelType {
     self.useCase = useCase
     self.userStore = userStore
     self.hasInitialValue = hasInitialValue
+  }
+
+  func removeValue() -> Completable {
+    useCase.updateHeight(nil).asCompletable()
+  }
+
+  func didRemoveValue() {
+    userStore.send(action: .height(nil))
   }
 
   func transform(input: Input) -> Output {

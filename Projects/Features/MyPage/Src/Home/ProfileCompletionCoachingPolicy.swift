@@ -1,4 +1,5 @@
 import Foundation
+import Domain
 
 enum ProfileCoachingAction: Equatable {
   case photo
@@ -138,5 +139,38 @@ enum ProfileCompletionCoachingPolicy {
       action: nil,
       progress: progress
     )
+  }
+}
+
+enum ProfileCompletionPresencePolicy {
+  static func applying(
+    _ completion: ProfileCompletionStatus?,
+    to presence: OptionalProfilePresence
+  ) -> OptionalProfilePresence {
+    guard let completion else { return presence }
+    var updated = presence
+
+    if completion.isMissing(.introduction) {
+      updated.hasIntroduction = false
+    }
+    if completion.isMissing(.interests) {
+      updated.hasInterests = false
+    }
+    if completion.isMissing(.idealTypes) {
+      updated.hasIdealTypes = false
+    }
+    if completion.isMissing(.height) {
+      updated.hasHeight = false
+    }
+    if completion.isMissing(.smoking) {
+      updated.hasSmoking = false
+    }
+    if completion.isMissing(.drinking) {
+      updated.hasDrinking = false
+    }
+    if completion.isMissing(.religion) {
+      updated.hasReligion = false
+    }
+    return updated
   }
 }

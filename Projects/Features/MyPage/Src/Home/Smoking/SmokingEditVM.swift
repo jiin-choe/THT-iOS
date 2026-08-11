@@ -27,6 +27,13 @@ final class SmokingEditVM: TFBaseCollectionVM<Frequency, TFSimpleItemVM<Frequenc
   override func sendUserStore(item: Frequency) {
     self.userStore.send(action: .smoke(item))
   }
-}
 
+  override func removeValue() -> Completable {
+    useCase.updateSmoking(nil).asCompletable()
+  }
+
+  override func didRemoveValue() {
+    userStore.send(action: .smoke(nil))
+  }
+}
 

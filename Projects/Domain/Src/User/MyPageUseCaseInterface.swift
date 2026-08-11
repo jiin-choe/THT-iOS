@@ -11,6 +11,7 @@ import Core
 
 public protocol MyPageUseCaseInterface {
   func fetchUser() -> Single<User>
+  func fetchProfileCompletion() -> Single<ProfileCompletionStatus>
   func fetchUserContacts() -> Single<Int>
   func updateUserContact() -> Single<Int>
   func fetchAlarmSetting() -> Single<AlarmSetting>
@@ -28,12 +29,12 @@ public protocol MyPageUseCaseInterface {
   func checkNickname(_ nickname: String) -> Single<Bool>
 
   func updateIntroduce(_ introduce: String) -> Single<Void>
-  func updateHeight(_ height: Int) -> Single<Void>
+  func updateHeight(_ height: Int?) -> Single<Void>
   func updatePreferGender(_ gender: Gender) -> Single<Void>
   
-  func updateSmoking(_ frequency: Frequency) -> Single<Void>
-  func updateDrinking(_ frequency: Frequency) -> Single<Void>
-  func updateReligion(_ religion: Religion) -> Single<Void>
+  func updateSmoking(_ frequency: Frequency?) -> Single<Void>
+  func updateDrinking(_ frequency: Frequency?) -> Single<Void>
+  func updateReligion(_ religion: Religion?) -> Single<Void>
   
   func updatePhoneNumber(_ phoneNumber: String) -> Single<Void>
   func updateEmail(_ email: String) -> Single<Void>

@@ -15,6 +15,7 @@ import Moya
 public enum MyPageTarget {
   case fetchUserContacts
   case user
+  case profileCompletion
   case fetchAlarmSetting
   case fetchAgreementCatalog
   case updateUserContacts([ContactType])
@@ -30,6 +31,10 @@ public enum MyPageTarget {
   case introduction(String)
   case location(LocationReq)
   case profilePhoto([UserProfilePhoto])
+  case height(Int?)
+  case smoking(Frequency?)
+  case drinking(Frequency?)
+  case religion(Religion?)
 
   // MARK: Path
   case nickname(String)
@@ -45,6 +50,8 @@ extension MyPageTarget: BaseTargetType {
     switch self {
     case .user:
       return "user"
+    case .profileCompletion:
+      return "user/profile-completion"
     case .updateUserContacts, .fetchUserContacts:
       return "user/friend-contact-list"
     case .fetchAlarmSetting, .updateAlarmSetting:
@@ -71,6 +78,14 @@ extension MyPageTarget: BaseTargetType {
       return "user/location"
     case .profilePhoto:
       return "user/profile-photo"
+    case .height:
+      return "user/height"
+    case .smoking:
+      return "user/smoking"
+    case .drinking:
+      return "user/drinking"
+    case .religion:
+      return "user/religion"
 
     case .nickname(let name):
       return "user/name/\(name)"
@@ -87,9 +102,9 @@ extension MyPageTarget: BaseTargetType {
   
   public var method: Moya.Method {
     switch self {
-    case .user, .fetchUserContacts, .fetchAlarmSetting, .fetchAgreementCatalog:
+    case .user, .profileCompletion, .fetchUserContacts, .fetchAlarmSetting, .fetchAgreementCatalog:
       return .get
-    case .updateAlarmSetting, .updateMarketingConsent, .location, .introduction, .profilePhoto, .nickname, .email, .phoneNumber, .preferGender, .updateDeviceToken:
+    case .updateAlarmSetting, .updateMarketingConsent, .location, .introduction, .profilePhoto, .height, .smoking, .drinking, .religion, .nickname, .email, .phoneNumber, .preferGender, .updateDeviceToken:
       return .patch
     case .updateUserContacts, .logout, .inquiry:
       return .post
@@ -106,7 +121,7 @@ extension MyPageTarget: BaseTargetType {
       return .requestJSONEncodable(
         AccountWithdrawalRequest(reason: reason, feedback: feedback)
       )
-    case .fetchUserContacts, .user, .fetchAlarmSetting, .fetchAgreementCatalog: return .requestPlain
+    case .fetchUserContacts, .user, .profileCompletion, .fetchAlarmSetting, .fetchAgreementCatalog: return .requestPlain
     case .updateUserContacts(let contacts):
       return .requestJSONEncodable(contacts)
     case .updateAlarmSetting(let request):
@@ -125,6 +140,14 @@ extension MyPageTarget: BaseTargetType {
       return .requestParameters(parameters: ["interestList": emojies], encoding: JSONEncoding.default)
     case let .profilePhoto(photos):
       return .requestJSONEncodable(PhotoReq(photos))
+    case let .height(height):
+      return .requestJSONEncodable(NullableProfileValueRequest(key: "height", value: height))
+    case let .smoking(smoking):
+      return .requestJSONEncodable(NullableProfileValueRequest(key: "smoking", value: smoking))
+    case let .drinking(drinking):
+      return .requestJSONEncodable(NullableProfileValueRequest(key: "drinking", value: drinking))
+    case let .religion(religion):
+      return .requestJSONEncodable(NullableProfileValueRequest(key: "religion", value: religion))
     case .nickname, .phoneNumber, .email, .preferGender, .logout:
       return .requestPlain
     case let .inquiry(email, content, isEmailAgree):
@@ -132,6 +155,34 @@ extension MyPageTarget: BaseTargetType {
         InquiryReq(userEmail: email, contents: content, isEmailAgree: isEmailAgree)
       )
     }
+  }
+}
+
+private struct NullableProfileValueRequest<Value: Encodable>: Encodable {
+  let key: String
+  let value: Value?
+
+  func encode(to encoder: Encoder) throws {
+    var container = encoder.container(keyedBy: DynamicCodingKey.self)
+    let codingKey = DynamicCodingKey(stringValue: key)
+    if let value {
+      try container.encode(value, forKey: codingKey)
+    } else {
+      try container.encodeNil(forKey: codingKey)
+    }
+  }
+}
+
+private struct DynamicCodingKey: CodingKey {
+  let stringValue: String
+  let intValue: Int? = nil
+
+  init(stringValue: String) {
+    self.stringValue = stringValue
+  }
+
+  init?(intValue: Int) {
+    return nil
   }
 }
 

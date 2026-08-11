@@ -23,4 +23,12 @@ final class ReligionEditVM: TFBaseCollectionVM<Religion, TFSimpleItemVM<Religion
   override func sendUserStore(item: Religion) {
     self.userStore.send(action: .religion(item))
   }
+
+  override func removeValue() -> Completable {
+    useCase.updateReligion(nil).asCompletable()
+  }
+
+  override func didRemoveValue() {
+    userStore.send(action: .religion(nil))
+  }
 }

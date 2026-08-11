@@ -22,11 +22,11 @@ public final class UserStore {
     case fetch
     case interests([EmojiType])
     case idealTypes([EmojiType])
-    case smoke(Frequency)
-    case drink(Frequency)
+    case smoke(Frequency?)
+    case drink(Frequency?)
     case preferGender(Gender)
-    case height(Int)
-    case religion(Religion)
+    case height(Int?)
+    case religion(Religion?)
     case introduce(String)
     case nickname(String)
     case photos([UserProfilePhoto])
@@ -38,12 +38,12 @@ public final class UserStore {
     case error(Error)
     case interests([EmojiType])
     case idealTypes([EmojiType])
-    case smoke(Frequency)
+    case smoke(Frequency?)
     case setUser(User)
-    case drink(Frequency)
+    case drink(Frequency?)
     case preferGender(Gender)
-    case height(Int)
-    case religion(Religion)
+    case height(Int?)
+    case religion(Religion?)
     case introduce(String)
     case nickname(String)
     case photos([UserProfilePhoto])
@@ -101,9 +101,14 @@ public final class UserStore {
       guard let self else { return .empty() }
       switch action {
       case .fetch:
-        return self.myPageUseCase.fetchUser()
+        let completion = self.myPageUseCase.fetchProfileCompletion()
+          .map(Optional.some)
+          .catch { _ in .just(nil) }
+        return Single.zip(self.myPageUseCase.fetchUser(), completion)
           .asObservable()
-          .map { Mutation.setUser($0) }
+          .map { user, completion in
+            Mutation.setUser(Self.applyServerMissingFields(completion, to: user))
+          }
           .catch { error in
             return .just(Mutation.error(error))
           }
@@ -177,8 +182,8 @@ public final class UserStore {
       newState?.idealTypeList = array
       newState?.optionalProfilePresence.hasIdealTypes = array.isEmpty == false
     case .smoke(let frequency):
-      newState?.smoking = frequency
-      newState?.optionalProfilePresence.hasSmoking = true
+      newState?.smoking = frequency ?? .none
+      newState?.optionalProfilePresence.hasSmoking = frequency != nil
     case .setUser(let user):
       newState = user
     case .error:
@@ -186,16 +191,16 @@ public final class UserStore {
     case .toast(let message):
       toastPublisher.onNext(message)
     case .drink(let frequency):
-      newState?.drinking = frequency
-      newState?.optionalProfilePresence.hasDrinking = true
+      newState?.drinking = frequency ?? .none
+      newState?.optionalProfilePresence.hasDrinking = frequency != nil
     case .preferGender(let gender):
       newState?.preferGender = gender
     case .height(let height):
-      newState?.tall = height
-      newState?.optionalProfilePresence.hasHeight = height > 0
+      newState?.tall = height ?? 0
+      newState?.optionalProfilePresence.hasHeight = height != nil
     case .religion(let religion):
-      newState?.religion = religion
-      newState?.optionalProfilePresence.hasReligion = true
+      newState?.religion = religion ?? .none
+      newState?.optionalProfilePresence.hasReligion = religion != nil
     case .introduce(let text):
       newState?.introduction = text
       newState?.optionalProfilePresence.hasIntroduction = text
@@ -209,5 +214,18 @@ public final class UserStore {
       newState?.address = address
     }
     return newState
+  }
+
+  private static func applyServerMissingFields(
+    _ completion: ProfileCompletionStatus?,
+    to user: User
+  ) -> User {
+    guard let completion else { return user }
+    var updated = user
+    updated.optionalProfilePresence = ProfileCompletionPresencePolicy.applying(
+      completion,
+      to: updated.optionalProfilePresence
+    )
+    return updated
   }
 }

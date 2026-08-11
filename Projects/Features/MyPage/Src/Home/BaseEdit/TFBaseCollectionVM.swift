@@ -46,6 +46,10 @@ open class TFBaseCollectionVM<ModelType, ItemVMType>: CVViewModelType, ProcessUs
   public var onDismiss: (() -> Void)?
   public var handler: BottomSheetHandler?
 
+  public var isRemoveAvailable: Bool {
+    hasInitialValue
+  }
+
   public init(
     initialValue: BottomSheetValueType,
     useCase: MyPageUseCaseInterface,
@@ -136,4 +140,10 @@ open class TFBaseCollectionVM<ModelType, ItemVMType>: CVViewModelType, ProcessUs
   public func sendUserStore(item: ModelType) {
     return
   }
+
+  open func removeValue() -> Completable {
+    .empty()
+  }
+
+  open func didRemoveValue() { }
 }

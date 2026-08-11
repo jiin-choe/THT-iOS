@@ -40,5 +40,8 @@ let project = Project(
         .feature(implementation: .MyPage)
       ]
     )
-	]
+	],
+  schemes: [
+    .makeTargetScheme(target: .debug, name: "MyPageDemo")
+  ]
 )

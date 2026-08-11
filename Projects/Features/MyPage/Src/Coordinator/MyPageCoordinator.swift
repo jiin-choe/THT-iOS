@@ -89,7 +89,13 @@ extension MyPageCoordinator: MyPageCoordinating {
     vm.onDismiss = { [weak self] in
       self?.viewControllable.dismiss()
     }
-    self.viewControllable.presentMediumBottomSheet(vc, height: 350, animated: true)
+    let sheetHeight: CGFloat
+    if UIApplication.shared.preferredContentSizeCategory.isAccessibilityCategory {
+      sheetHeight = height == nil ? 430 : 520
+    } else {
+      sheetHeight = height == nil ? 350 : 430
+    }
+    self.viewControllable.presentMediumBottomSheet(vc, height: sheetHeight, animated: true)
   }
   
   public func editSmokingBottomSheetFlow(frequency: Frequency?) {
@@ -97,7 +103,11 @@ extension MyPageCoordinator: MyPageCoordinating {
     vm.onDismiss = { [weak self] in
       self?.viewControllable.dismiss()
     }
-    self.viewControllable.presentMediumBottomSheet(vc, height: 273.adjustedH, animated: true)
+    self.viewControllable.presentMediumBottomSheet(
+      vc,
+      height: optionalFrequencySheetHeight(hasValue: frequency != nil),
+      animated: true
+    )
   }
   
   public func editDrinkingBottomSheetFlow(frequency: Frequency?) {
@@ -105,7 +115,11 @@ extension MyPageCoordinator: MyPageCoordinating {
     vm.onDismiss = { [weak self] in
       self?.viewControllable.dismiss()
     }
-    self.viewControllable.presentMediumBottomSheet(vc, height: 273.adjustedH, animated: true)
+    self.viewControllable.presentMediumBottomSheet(
+      vc,
+      height: optionalFrequencySheetHeight(hasValue: frequency != nil),
+      animated: true
+    )
   }
   
   public func editReligionBottomSheetFlow(religion: Religion?) {
@@ -113,7 +127,25 @@ extension MyPageCoordinator: MyPageCoordinating {
     vm.onDismiss = { [weak self] in
       self?.viewControllable.dismiss()
     }
-    self.viewControllable.presentMediumBottomSheet(vc, height: 350.adjustedH, animated: true)
+    self.viewControllable.presentMediumBottomSheet(
+      vc,
+      height: optionalReligionSheetHeight(hasValue: religion != nil),
+      animated: true
+    )
+  }
+
+  private func optionalFrequencySheetHeight(hasValue: Bool) -> CGFloat {
+    if UIApplication.shared.preferredContentSizeCategory.isAccessibilityCategory {
+      return hasValue ? 470 : 390
+    }
+    return hasValue ? 355.adjustedH : 273.adjustedH
+  }
+
+  private func optionalReligionSheetHeight(hasValue: Bool) -> CGFloat {
+    if UIApplication.shared.preferredContentSizeCategory.isAccessibilityCategory {
+      return hasValue ? 560 : 480
+    }
+    return hasValue ? 430.adjustedH : 350.adjustedH
   }
   
   public func editInterestBottomSheetFlow(interest: [EmojiType]) {

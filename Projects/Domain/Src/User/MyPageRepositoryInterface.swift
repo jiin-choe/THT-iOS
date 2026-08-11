@@ -11,6 +11,7 @@ import RxSwift
 
 public protocol UserRepositoryInterface {
   func fetchUser() -> Single<User>
+  func fetchProfileCompletion() -> Single<ProfileCompletionStatus>
   func fetchUserContacts() -> Single<Int>
   func updateUserContacts(contacts: [ContactType]) -> Single<Int>
   func fetchAlarmSetting() -> Single<AlarmSetting>
@@ -21,13 +22,13 @@ public protocol UserRepositoryInterface {
   func withdrawal(reason: String, feedback: String) -> Single<Void>
   func updateLocation(_ location: LocationReq) -> Single<Void>
 
-  func updateReligion(_ religion: Religion) -> Single<Void>
-  func updateSmoking(_ smoking: Frequency) -> Single<Void>
-  func updateDrinking(_ drinking: Frequency) -> Single<Void>
+  func updateReligion(_ religion: Religion?) -> Single<Void>
+  func updateSmoking(_ smoking: Frequency?) -> Single<Void>
+  func updateDrinking(_ drinking: Frequency?) -> Single<Void>
   func updatePreferGender(_ gender: Gender) -> Single<Void>
   func updateNickname(_ nickname: String) -> Single<Void>
   func updateIntroduction(_ introduction: String) -> Single<Void>
-  func updateHeight(_ height: Int) -> Single<Void>
+  func updateHeight(_ height: Int?) -> Single<Void>
   func updateIdealType(_ emojies: [EmojiType]) -> Single<Void>
   func updateInterests(_ emojies: [EmojiType]) -> Single<Void>
   func updateProfilePhotos(_ photos: [UserProfilePhoto]) -> Single<Void>
