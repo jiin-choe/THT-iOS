@@ -15,12 +15,14 @@ import Domain
 import LikeInterface
 
 public final class LikeHomeViewController: TFBaseViewController {
+  var onNotificationCenter: (() -> Void)?
   private lazy var mainView = HeartListView()
   private var dataSource: DataSource!
   private var pendingLikeIndices = Set<Int>()
   private let cellUpdateTrigger = PublishRelay<Like>()
   private let cellButtonSubject = PublishSubject<LikeCellButtonAction>()
   private var didPositionRenewalPreview = false
+  private var didOpenNotificationCenterPreview = false
 
   private let viewModel: LikeHomeViewModel
 
@@ -37,13 +39,35 @@ public final class LikeHomeViewController: TFBaseViewController {
     super.navigationSetting()
 
     navigationItem.title = "나를 좋아요한 무디"
-    let noti = UIBarButtonItem(image: DSKitAsset.Image.Icons.bell.image, style: .plain, target: nil, action: nil)
+    let noti = UIBarButtonItem(
+      image: DSKitAsset.Image.Icons.bell.image,
+      style: .plain,
+      target: self,
+      action: #selector(openNotificationCenter)
+    )
+    noti.accessibilityLabel = "알림"
     navigationItem.rightBarButtonItem = noti
+  }
+
+  @objc private func openNotificationCenter() {
+    onNotificationCenter?()
+  }
+
+  private func openNotificationCenterPreviewIfNeeded() {
+#if DEBUG
+    guard UserDefaults.standard.bool(forKey: "notificationCenterProductionRoute") else { return }
+    guard didOpenNotificationCenterPreview == false else { return }
+    didOpenNotificationCenterPreview = true
+    DispatchQueue.main.async { [weak self] in
+      self?.onNotificationCenter?()
+    }
+#endif
   }
 
   public override func viewDidAppear(_ animated: Bool) {
     super.viewDidAppear(animated)
     positionRenewalPreviewIfNeeded()
+    openNotificationCenterPreviewIfNeeded()
   }
 
   public override func bindViewModel() {

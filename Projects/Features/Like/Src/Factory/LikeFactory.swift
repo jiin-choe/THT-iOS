@@ -36,6 +36,18 @@ public final class LikeFactory {
     return (vc, vm)
   }
 
+  public func makeNotificationCenter(
+    onOpenSettings: @escaping () -> Void
+  ) -> ViewControllable {
+    let controller = TFBaseHostingController(rootView: NotificationCenterView(
+      state: NotificationCenterPolicy.productionState,
+      onRetry: {},
+      onOpenSettings: onOpenSettings
+    ))
+    controller.title = "알림"
+    return controller
+  }
+
   public func makeProfile(like: Like) -> (ViewControllable, LikeProfileViewModel) {
 
     let vm = LikeProfileViewModel(userUseCase: userUseCase, analytics: analytics, likItem: like)

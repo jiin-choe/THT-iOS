@@ -40,6 +40,10 @@ public final class LikeCoordinator: BaseCoordinator, LikeCoordinating {
     let (vc, vm) = factory.makeLikeHome()
     analytics.track(.likeTabOpened(source: "tab_root"))
 
+    (vc.uiController as? LikeHomeViewController)?.onNotificationCenter = { [weak self] in
+      self?.notificationCenterFlow()
+    }
+
     vm.onProfile = { [weak self] like, handler in
       self?.profileFlow(like, handler: handler)
     }
@@ -47,6 +51,21 @@ public final class LikeCoordinator: BaseCoordinator, LikeCoordinating {
       self?.chatRoomFlow(userUUID)
     }
     self.viewControllable.setViewControllers([vc])
+  }
+
+  private func notificationCenterFlow() {
+    let screen = factory.makeNotificationCenter { [weak self] in
+      self?.openSettingsTab()
+    }
+    viewControllable.pushViewController(screen, animated: true)
+  }
+
+  private func openSettingsTab() {
+    guard let tabBarController = viewControllable.uiController.tabBarController else { return }
+    viewControllable.popToRootViewController(animated: false)
+    tabBarController.selectedIndex = 3
+    (tabBarController.selectedViewController as? UINavigationController)?
+      .popToRootViewController(animated: false)
   }
 
   public func profileFlow(_ item: Like, handler: LikeProfileHandler?) {
