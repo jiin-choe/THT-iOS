@@ -20,7 +20,7 @@ final class WithdrawalDetailView: TFBaseView {
     return cv
   }()
 
-  private(set) lazy var withdrawalButton = TFTextButton(title: "계정 탈퇴")
+  private(set) lazy var withdrawalButton = TFTextButton(title: "탈퇴 요청 검토하기")
 
   override func makeUI() {
     self.backgroundColor = DSKitAsset.Color.neutral700.color
@@ -38,8 +38,8 @@ final class WithdrawalDetailView: TFBaseView {
     withdrawalButton.snp.makeConstraints {
       $0.top.equalTo(collectionView.snp.bottom)//.offset(42)
       $0.leading.trailing.equalToSuperview()
-      $0.height.equalTo(40)
-      $0.bottom.equalToSuperview().offset(-70)
+      $0.height.greaterThanOrEqualTo(52)
+      $0.bottom.equalTo(safeAreaLayoutGuide).offset(-20)
     }
   }
 }

@@ -8,10 +8,18 @@
 import UIKit
 
 import DSKit
+import MyPageInterface
 
 final class AccountSettingView<CellType: MyPageDefaultTableViewCell>: MyPageDefaultTableView<CellType> {
 
-  var deactivateBtn = TFTextButton(title: "계정 탈퇴하기")
+  var deactivateBtn = TFTextButton(title: AccountWithdrawalCopy.overviewAction).then {
+    $0.makeView(
+      title: AccountWithdrawalCopy.overviewAction,
+      font: .preferredFont(forTextStyle: .body),
+      color: DSKitAsset.Color.neutral300.color
+    )
+    $0.titleLabel?.adjustsFontForContentSizeCategory = true
+  }
 
   private let deactivateGuideStack = UIStackView().then {
     $0.axis = .vertical
@@ -20,18 +28,21 @@ final class AccountSettingView<CellType: MyPageDefaultTableViewCell>: MyPageDefa
   }
 
   private let deactivateTitleLabel = UILabel().then {
-    $0.text = "잠깐, 탈퇴 전에 확인해주세요"
-    $0.font = .thtP2Sb
+    $0.text = AccountWithdrawalCopy.overviewTitle
+    $0.font = UIFontMetrics(forTextStyle: .headline).scaledFont(for: .thtP2Sb)
     $0.textColor = DSKitAsset.Color.neutral50.color
     $0.textAlignment = .center
+    $0.numberOfLines = 0
+    $0.adjustsFontForContentSizeCategory = true
   }
 
   private let deactivateDescriptionLabel = UILabel().then {
-    $0.text = "탈퇴하면 프로필, 대화, 매칭 기록이 삭제되며 복구할 수 없어요."
-    $0.font = .thtCaption1R
+    $0.text = AccountWithdrawalCopy.overviewDescription
+    $0.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(for: .thtCaption1R)
     $0.textColor = DSKitAsset.Color.neutral300.color
     $0.textAlignment = .center
-    $0.numberOfLines = 2
+    $0.numberOfLines = 0
+    $0.adjustsFontForContentSizeCategory = true
   }
 
   override func makeUI() {
@@ -53,8 +64,19 @@ final class AccountSettingView<CellType: MyPageDefaultTableViewCell>: MyPageDefa
 
     deactivateBtn.snp.makeConstraints {
       $0.centerX.equalToSuperview()
-      $0.height.equalTo(50)
-      $0.bottom.equalToSuperview().offset(-30)
+      $0.height.greaterThanOrEqualTo(52)
+      $0.bottom.equalTo(safeAreaLayoutGuide).offset(-20)
     }
+
+    updateDecorativeImageVisibility()
+  }
+
+  override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+    super.traitCollectionDidChange(previousTraitCollection)
+    updateDecorativeImageVisibility()
+  }
+
+  private func updateDecorativeImageVisibility() {
+    cardView.isHidden = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
   }
 }

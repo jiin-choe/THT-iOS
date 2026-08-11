@@ -23,6 +23,7 @@ public final class WithdrawalDetailViewModel: ViewModelType {
   private var disposeBag = DisposeBag()
 
   var onWithdrawComplete: (() -> Void)?
+  var showWithdrawalConfirmation: ((AlertHandler) -> Void)?
 
   init(
     withdrawalReason: WithdrawalReason,
@@ -51,6 +52,7 @@ public final class WithdrawalDetailViewModel: ViewModelType {
     let reasonArray = PublishSubject<[ReasonModel]>()
     let toast = PublishRelay<String>()
     let isWithdrawalInFlight = BehaviorRelay<Bool>(value: false)
+    let confirmedWithdrawal = PublishRelay<AccountWithdrawalSubmission>()
     let model = Driver.just(self.withdrawalDetail)
 
     input.load
@@ -74,11 +76,6 @@ public final class WithdrawalDetailViewModel: ViewModelType {
 
     let currentState = Driver.combineLatest(otherText, selectedItem)
 
-    let validation = currentState
-      .map { text, item in
-      item?.isSelected == true || text.isEmpty == false
-    }
-
     let withdrawalTap = input.withdrawalTap
       .throttle(.milliseconds(300), latest: false)
 
@@ -89,20 +86,44 @@ public final class WithdrawalDetailViewModel: ViewModelType {
       .filter { $0 == false }
       .map { _ in }
 
-    availableWithdrawalTap
-      .withLatestFrom(validation.asSignal(onErrorSignalWith: .empty()))
-      .filter { $0 == false }
-      .emit(with: self) { owner, _ in
-        owner.analytics.track(.accountDeletionValidationFailed(reason: "missing_reason_or_feedback"))
-        toast.accept("탈퇴 사유를 선택하거나 의견을 입력해주세요.")
+    let requestedSubmission = availableWithdrawalTap
+      .withLatestFrom(currentState.asSignal(onErrorSignalWith: .empty()))
+      .map { text, item in
+        AccountWithdrawalSubmissionPolicy.make(
+          selectedReason: item?.isSelected == true ? item?.description : nil,
+          feedback: text
+        )
+      }
+
+    requestedSubmission
+      .compactMap { result -> AccountWithdrawalValidationError? in
+        guard case let .failure(error) = result else { return nil }
+        return error
+      }
+      .emit(with: self) { owner, error in
+        owner.analytics.track(.accountDeletionValidationFailed(reason: String(describing: error)))
+        toast.accept(error.message)
       }
       .disposed(by: disposeBag)
 
-    availableWithdrawalTap
-      .withLatestFrom(validation.asSignal(onErrorSignalWith: .empty()))
-      .filter { $0 }
-      .withLatestFrom(currentState.asSignal(onErrorSignalWith: .empty()))
-      .map { (reason: $0.1?.description ?? "기타", feedback: $0.0) }
+    requestedSubmission
+      .compactMap { result -> AccountWithdrawalSubmission? in
+        guard case let .success(submission) = result else { return nil }
+        return submission
+      }
+      .emit(with: self) { owner, submission in
+        let confirmation = AccountWithdrawalConfirmationGate.makeConfirmation(
+          submission: submission,
+          onConfirmed: { [weak owner] confirmed in
+            confirmedWithdrawal.accept(confirmed)
+            owner?.analytics.track(.accountDeletionViewed(step: "final_confirmed"))
+          }
+        )
+        owner.showWithdrawalConfirmation?(confirmation)
+      }
+      .disposed(by: disposeBag)
+
+    confirmedWithdrawal
       .asDriver(onErrorDriveWith: .empty())
       .flatMapLatest(with: self) { owner, item -> Driver<Void> in
         let deletionReason = owner.withdrawalReason.analyticsValue
@@ -132,7 +153,7 @@ public final class WithdrawalDetailViewModel: ViewModelType {
                 errorReason: String(describing: type(of: error))
               )
             )
-            toast.accept("탈퇴 처리에 실패했습니다. 잠시 후 다시 시도해주세요.")
+            toast.accept("탈퇴 요청을 보내지 못했어요. 잠시 후 다시 시도해주세요.")
             return .empty()
           }
       }

@@ -219,6 +219,9 @@ extension MySettingCoordinator: MySettingCoordinating {
 
   public func withdrawalDetailFlow(_ reason: WithdrawalReason) {
     let (vm, vc) = factory.makeWithdrawalDetail(reason)
+    vm.showWithdrawalConfirmation = { [weak self] handler in
+      self?.runAlert(handler, type: .withdrawalRequest)
+    }
     vm.onWithdrawComplete = { [weak self] in
       self?.compleflow()
     }

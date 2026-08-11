@@ -103,7 +103,9 @@ extension MyPageTarget: BaseTargetType {
   public var task: Moya.Task {
     switch self {
     case let .withdrawal(reason, feedback):
-      return .requestParameters(parameters: ["reason": reason, "feedback": feedback], encoding: JSONEncoding.default)
+      return .requestJSONEncodable(
+        AccountWithdrawalRequest(reason: reason, feedback: feedback)
+      )
     case .fetchUserContacts, .user, .fetchAlarmSetting, .fetchAgreementCatalog: return .requestPlain
     case .updateUserContacts(let contacts):
       return .requestJSONEncodable(contacts)
