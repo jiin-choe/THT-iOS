@@ -22,6 +22,8 @@ public final class UserStore {
     case fetch
     case interests([EmojiType])
     case idealTypes([EmojiType])
+    case applyInterests([EmojiType])
+    case applyIdealTypes([EmojiType])
     case smoke(Frequency?)
     case drink(Frequency?)
     case preferGender(Gender)
@@ -126,6 +128,10 @@ public final class UserStore {
           .catch { error in
             return .just(Mutation.error(error))
           }
+      case .applyInterests(let array):
+        return .just(.interests(array))
+      case .applyIdealTypes(let array):
+        return .just(.idealTypes(array))
       case .smoke(let frequency):
         return .just(.smoke(frequency))
       case .drink(let frequency):

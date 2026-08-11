@@ -31,6 +31,18 @@ public final class IntroduceEditVM: ViewModelType {
   }
   var onComplete: (() -> Void)?
 
+  var isRemoveAvailable: Bool {
+    initialValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+  }
+
+  func removeValue() -> Completable {
+    useCase.updateIntroduce("").asCompletable()
+  }
+
+  func didRemoveValue() {
+    userStore.send(action: .introduce(""))
+  }
+
   public struct Input {
     let text: Driver<String>
     let nextBtnTap: Signal<Void>

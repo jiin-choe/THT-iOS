@@ -32,10 +32,14 @@ final class IntroduceEditVC: TFBaseViewController {
   )
 
   lazy var nextBtn = CTAButton(btnTitle: "수정하기", initialStatus: false)
+  private lazy var removeButton = OptionalProfileRemovalUX.makeButton()
 
   override func makeUI() {
     self.view.backgroundColor = DSKitAsset.Color.neutral700.color
     self.view.addSubviews(titleLabel, textField, nextBtn)
+    if viewModel.isRemoveAvailable {
+      view.addSubview(removeButton)
+    }
 
     titleLabel.snp.makeConstraints {
       $0.top.equalToSuperview().offset(81.adjustedH)
@@ -49,8 +53,20 @@ final class IntroduceEditVC: TFBaseViewController {
 
     nextBtn.snp.makeConstraints {
       $0.leading.trailing.equalToSuperview().inset(38.adjusted)
-      $0.bottom.equalTo(view.keyboardLayoutGuide.snp.top).offset(-24.adjustedH)
       $0.height.equalTo(54.adjustedH)
+    }
+
+    if viewModel.isRemoveAvailable {
+      removeButton.snp.makeConstraints {
+        $0.top.equalTo(nextBtn.snp.bottom).offset(8)
+        $0.leading.trailing.equalTo(nextBtn)
+        $0.bottom.equalTo(view.keyboardLayoutGuide.snp.top).offset(-16.adjustedH)
+        $0.height.greaterThanOrEqualTo(48)
+      }
+    } else {
+      nextBtn.snp.makeConstraints {
+        $0.bottom.equalTo(view.keyboardLayoutGuide.snp.top).offset(-24.adjustedH)
+      }
     }
   }
 
@@ -71,5 +87,45 @@ final class IntroduceEditVC: TFBaseViewController {
     output.initialText
       .drive(textField.rx.text)
       .disposed(by: disposeBag)
+
+    output.errorMessage
+      .drive(onNext: { TFToast.shared.show(message: $0) })
+      .disposed(by: disposeBag)
+
+    guard viewModel.isRemoveAvailable else { return }
+    removeButton.rx.tap
+      .asSignal()
+      .emit(with: self) { owner, _ in
+        OptionalProfileRemovalUX.presentConfirmation(from: owner) {
+          owner.removeCurrentValue()
+        }
+      }
+      .disposed(by: disposeBag)
+  }
+
+  private func removeCurrentValue() {
+    setRemovalControlsEnabled(false)
+    viewModel.removeValue()
+      .observe(on: MainScheduler.instance)
+      .subscribe(
+        onCompleted: { [weak self] in
+          guard let self else { return }
+          viewModel.didRemoveValue()
+          viewModel.onComplete?()
+          TFToast.shared.show(message: "선택 프로필에서 삭제했어요.")
+        },
+        onError: { [weak self] _ in
+          self?.setRemovalControlsEnabled(true)
+          TFToast.shared.show(message: "삭제하지 못했어요. 잠시 후 다시 시도해주세요.")
+        }
+      )
+      .disposed(by: disposeBag)
+  }
+
+  private func setRemovalControlsEnabled(_ isEnabled: Bool) {
+    removeButton.isEnabled = isEnabled
+    removeButton.alpha = isEnabled ? 1 : 0.5
+    nextBtn.isEnabled = isEnabled
+    textField.isUserInteractionEnabled = isEnabled
   }
 }

@@ -22,7 +22,10 @@ final class IdealEditVM: TFBaseEmojiEditVM {
   }
 
   override func send(item: [EmojiType]) {
-    userStore.send(action: .idealTypes(item))
+    userStore.send(action: .applyIdealTypes(item))
+  }
+
+  override func persist(item: [EmojiType]) -> Single<Void> {
+    profileUseCase.updateIdealType(item)
   }
 }
-

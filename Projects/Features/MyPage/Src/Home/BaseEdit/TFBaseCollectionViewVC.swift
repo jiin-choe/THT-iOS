@@ -215,11 +215,20 @@ enum OptionalProfileRemovalUX {
     configuration.image = UIImage(systemName: "trash")
     configuration.imagePadding = 8
     configuration.baseForegroundColor = DSKitAsset.Color.error.color
+    configuration.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(
+      pointSize: 20,
+      weight: .regular
+    )
+    let cappedFont = UIFontMetrics(forTextStyle: .body)
+      .scaledFont(for: .thtP1Sb, maximumPointSize: 24)
+    configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+      var attributes = attributes
+      attributes.font = cappedFont
+      return attributes
+    }
 
     let button = UIButton(configuration: configuration)
-    button.titleLabel?.font = UIFontMetrics(forTextStyle: .body)
-      .scaledFont(for: .thtP1Sb)
-    button.titleLabel?.adjustsFontForContentSizeCategory = true
+    button.titleLabel?.adjustsFontForContentSizeCategory = false
     button.accessibilityLabel = "선택 프로필 정보 삭제"
     button.accessibilityHint = "저장된 선택 정보를 삭제합니다. 가입 상태에는 영향을 주지 않습니다."
     return button

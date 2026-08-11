@@ -104,7 +104,12 @@ public struct MyPageFactory: SignUpBottomSheetFactoryType {
 
   public func editInterestBottomSheetFlow(interest: [EmojiType]) -> BottomSheetPresentable {
     let initialValue = interest.reduce("") { $0 + ",\($1.idx)"}
-    let vm = InterestEditVM(initialValue: .text(text: initialValue), useCase: userDomainUseCase, userStore: userStore)
+    let vm = InterestEditVM(
+      initialValue: .text(text: initialValue),
+      useCase: userDomainUseCase,
+      profileUseCase: myPageUseCase,
+      userStore: userStore
+    )
     let vc = InterestEditVC(viewModel: vm)
     return (vm, vc)
   }
@@ -113,6 +118,7 @@ public struct MyPageFactory: SignUpBottomSheetFactoryType {
     let vm = IdealEditVM(
       initialValue: .text(text: initialValue),
       useCase: userDomainUseCase,
+      profileUseCase: myPageUseCase,
       userStore: userStore
     )
     let vc = IdealEditVC(viewModel: vm)

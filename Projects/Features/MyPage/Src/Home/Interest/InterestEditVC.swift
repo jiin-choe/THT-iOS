@@ -17,12 +17,12 @@ extension Domain.EmojiType: EmojiPropertyType { }
 
 final class InterestEditVC: BaseEmojiEditVC<InterestEditVM> {
   override var titleModel: AttributedTitleInfo {
-    return AttributedTitleInfo(title: "관심사를 선택해주세요.", targetText: "관심사")
+    AttributedTitleInfo(title: "관심사를 최대 3개 선택해주세요.", targetText: "관심사")
   }
 }
 
 final class IdealEditVC: BaseEmojiEditVC<IdealEditVM> {
   override var titleModel: AttributedTitleInfo {
-    return AttributedTitleInfo(title: "이상형 을 선택해주세요.", targetText: "이상형")
+    AttributedTitleInfo(title: "이상형을 최대 3개 선택해주세요.", targetText: "이상형")
   }
 }

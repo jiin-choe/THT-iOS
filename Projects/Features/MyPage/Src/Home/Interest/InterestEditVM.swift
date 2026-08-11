@@ -21,6 +21,10 @@ final class InterestEditVM: TFBaseEmojiEditVM {
   }
 
   override func send(item: [EmojiType]) {
-    userStore.send(action: .interests(item))
+    userStore.send(action: .applyInterests(item))
+  }
+
+  override func persist(item: [EmojiType]) -> Single<Void> {
+    profileUseCase.updateInterest(item)
   }
 }

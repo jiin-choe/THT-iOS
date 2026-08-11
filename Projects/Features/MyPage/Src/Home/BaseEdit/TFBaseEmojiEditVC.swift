@@ -32,7 +32,11 @@ open class BaseEmojiEditVC<ViewModel: CVEmojiPickerVMType>: TFBaseViewController
     AttributedTitleInfo(title: "", targetText: "")
   }
 
-  private lazy var mainView = TagPickerEditView(title: titleModel.title, targetString: titleModel.targetText)
+  private lazy var mainView = TagPickerEditView(
+    title: titleModel.title,
+    targetString: titleModel.targetText,
+    showsRemoval: viewModel.isRemoveAvailable
+  )
 
   init(viewModel: ViewModel) {
     self.viewModel = viewModel
@@ -64,5 +68,46 @@ open class BaseEmojiEditVC<ViewModel: CVEmojiPickerVMType>: TFBaseViewController
     output.isBtnEnabled
       .drive(mainView.nextBtn.rx.buttonStatus)
       .disposed(by: disposeBag)
+
+    output.errorMessage
+      .drive(onNext: { TFToast.shared.show(message: $0) })
+      .disposed(by: disposeBag)
+
+    guard viewModel.isRemoveAvailable else { return }
+    mainView.removeButton.rx.tap
+      .asSignal()
+      .emit(with: self) { owner, _ in
+        OptionalProfileRemovalUX.presentConfirmation(from: owner) {
+          owner.removeCurrentValue()
+        }
+      }
+      .disposed(by: disposeBag)
+  }
+
+  private func removeCurrentValue() {
+    setRemovalControlsEnabled(false)
+    viewModel.removeValue()
+      .observe(on: MainScheduler.instance)
+      .subscribe(
+        onCompleted: { [weak self] in
+          guard let self else { return }
+          viewModel.didRemoveValue()
+          viewModel.handler?(.text(text: ""))
+          viewModel.onDismiss?()
+          TFToast.shared.show(message: "선택 프로필에서 삭제했어요.")
+        },
+        onError: { [weak self] _ in
+          self?.setRemovalControlsEnabled(true)
+          TFToast.shared.show(message: "삭제하지 못했어요. 잠시 후 다시 시도해주세요.")
+        }
+      )
+      .disposed(by: disposeBag)
+  }
+
+  private func setRemovalControlsEnabled(_ isEnabled: Bool) {
+    mainView.removeButton.isEnabled = isEnabled
+    mainView.removeButton.alpha = isEnabled ? 1 : 0.5
+    mainView.nextBtn.isEnabled = isEnabled
+    mainView.collectionView.isUserInteractionEnabled = isEnabled
   }
 }

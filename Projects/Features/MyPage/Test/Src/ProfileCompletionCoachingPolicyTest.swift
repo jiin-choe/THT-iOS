@@ -149,6 +149,24 @@ final class ProfileCompletionCoachingPolicyTest: XCTestCase {
     )
   }
 
+  func testOptionalTagCanBeSavedWithOneSelection() {
+    XCTAssertTrue(OptionalProfileSelectionPolicy.canSave(initial: [1, 2], current: [3]))
+  }
+
+  func testOptionalTagCanBeSavedWithTwoOrThreeSelections() {
+    XCTAssertTrue(OptionalProfileSelectionPolicy.canSave(initial: [1], current: [1, 2]))
+    XCTAssertTrue(OptionalProfileSelectionPolicy.canSave(initial: [1], current: [1, 2, 3]))
+  }
+
+  func testOptionalTagCannotUseSaveButtonForFullDeletion() {
+    XCTAssertFalse(OptionalProfileSelectionPolicy.canSave(initial: [1], current: []))
+  }
+
+  func testOptionalTagCannotSaveUnchangedOrMoreThanThreeSelections() {
+    XCTAssertFalse(OptionalProfileSelectionPolicy.canSave(initial: [1, 2], current: [2, 1]))
+    XCTAssertFalse(OptionalProfileSelectionPolicy.canSave(initial: [1], current: [1, 2, 3, 4]))
+  }
+
   private func make(
     hasPhoto: Bool,
     introduction: Bool,

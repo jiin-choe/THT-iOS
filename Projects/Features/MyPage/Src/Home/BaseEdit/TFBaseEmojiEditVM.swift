@@ -23,6 +23,7 @@ public protocol CVEmojiOutputType {
   typealias ItemVM = InputTagItemViewModel
   var items: Driver<[ItemVM]> { get }
   var isBtnEnabled: Driver<Bool> { get }
+  var errorMessage: Driver<String> { get }
 }
 
 protocol FetchEmojiProtocol {
@@ -33,7 +34,13 @@ protocol EmojiSendable {
   func send(item: [EmojiType])
 }
 
-public protocol CVEmojiPickerVMType: ViewModelType where Input: CVInputType, Output: CVEmojiOutputType  { }
+public protocol CVEmojiPickerVMType: ViewModelType, BottomSheetViewModelType where Input: CVInputType, Output: CVEmojiOutputType { }
+
+enum OptionalProfileSelectionPolicy {
+  static func canSave(initial: [Int], current: [Int]) -> Bool {
+    (1...3).contains(current.count) && Set(initial) != Set(current)
+  }
+}
 
 open class TFBaseEmojiEditVM: CVEmojiPickerVMType, FetchEmojiProtocol, EmojiSendable, BottomSheetViewModelType {
   public typealias ItemVMType = InputTagItemViewModel
@@ -43,6 +50,7 @@ open class TFBaseEmojiEditVM: CVEmojiPickerVMType, FetchEmojiProtocol, EmojiSend
   
   private let initialValue: BottomSheetValueType
   let useCase: UserDomainUseCaseInterface
+  let profileUseCase: MyPageUseCaseInterface
   let userStore: UserStore
 
   public var onDismiss: (() -> Void)?
@@ -51,11 +59,30 @@ open class TFBaseEmojiEditVM: CVEmojiPickerVMType, FetchEmojiProtocol, EmojiSend
   public init(
     initialValue: BottomSheetValueType,
     useCase: UserDomainUseCaseInterface,
+    profileUseCase: MyPageUseCaseInterface,
     userStore: UserStore
   ) {
     self.initialValue = initialValue
     self.useCase = useCase
+    self.profileUseCase = profileUseCase
     self.userStore = userStore
+  }
+
+  private var initialIDs: [Int] {
+    guard case let .text(value) = initialValue else { return [] }
+    return value.components(separatedBy: ",").compactMap(Int.init)
+  }
+
+  public var isRemoveAvailable: Bool {
+    initialIDs.isEmpty == false
+  }
+
+  public func removeValue() -> Completable {
+    persist(item: []).asCompletable()
+  }
+
+  public func didRemoveValue() {
+    send(item: [])
   }
 
   public struct Input: CVInputType {
@@ -72,12 +99,14 @@ open class TFBaseEmojiEditVM: CVEmojiPickerVMType, FetchEmojiProtocol, EmojiSend
     
     public let items: Driver<[ItemVMType]>
     public let isBtnEnabled: Driver<Bool>
+    public let errorMessage: Driver<String>
   }
   
   public func transform(input: Input) -> Output {
     let snapshot = BehaviorRelay<[ItemVMType]>(value: [])
     let queue = BehaviorRelay(value: Queue<ItemVMType>(maxSize: 3))
     let isSaving = BehaviorRelay<Bool>(value: false)
+    let errorMessage = PublishSubject<String>()
     let chips = snapshot.asDriver()
     let selectedItems = queue.asDriver()
 
@@ -137,7 +166,9 @@ open class TFBaseEmojiEditVM: CVEmojiPickerVMType, FetchEmojiProtocol, EmojiSend
     let initialSet = initialValue.map { $0 }
     let currentSet = selectedItems.map { $0.current().map(\.emojiType.idx) }
 
-    let diffValidate = Driver.combineLatest(currentSet, initialSet) { Set($0) != Set($1) && $0.count == 3 }
+    let diffValidate = Driver.combineLatest(currentSet, initialSet) {
+      OptionalProfileSelectionPolicy.canSave(initial: $1, current: $0)
+    }
       .startWith(false)
     
     let isNextBtnEnabled = diffValidate
@@ -153,17 +184,29 @@ open class TFBaseEmojiEditVM: CVEmojiPickerVMType, FetchEmojiProtocol, EmojiSend
         chips.filter { $0.isSelected }
           .map(\.emojiType)
       }
+      .flatMapLatest(with: self) { owner, chips in
+        owner.persist(item: chips)
+          .do(
+            onSubscribe: { isSaving.accept(true) },
+            onDispose: { isSaving.accept(false) }
+          )
+          .map { chips }
+          .asDriver { _ in
+            errorMessage.onNext("선택 정보를 저장하지 못했어요. 잠시 후 다시 시도해주세요.")
+            return .empty()
+          }
+      }
       .drive(with: self, onNext: { owner, chips in
-        isSaving.accept(true)
         owner.send(item: chips)
-        isSaving.accept(false)
         owner.onDismiss?()
       })
       .disposed(by: disposeBag)
     
     return Output(
       items: chips.asDriver(),
-      isBtnEnabled: isNextBtnEnabled)
+      isBtnEnabled: isNextBtnEnabled,
+      errorMessage: errorMessage.asDriverOnErrorJustEmpty()
+    )
   }
   
   func fetch(initial: [Int]) -> Driver<[ItemVMType]> {
@@ -172,5 +215,9 @@ open class TFBaseEmojiEditVM: CVEmojiPickerVMType, FetchEmojiProtocol, EmojiSend
 
   func send(item: [EmojiType]) {
     return
+  }
+
+  func persist(item: [EmojiType]) -> Single<Void> {
+    .just(())
   }
 }
