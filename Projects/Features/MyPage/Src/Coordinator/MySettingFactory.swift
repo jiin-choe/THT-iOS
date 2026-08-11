@@ -22,6 +22,7 @@ public protocol MySettingFactoryType {
   func makePhoneNumberRootFlow(phoneNumber: String) -> (PhoneNumberEditRootVM, ViewControllable)
   func makeEmailRootView(email: String) -> (EmailEditRootVM, ViewControllable)
   func makeEditUserContacts() -> (UserContactSettingViewModel, ViewControllable)
+  func makeLocationSettings(address: String?) -> ViewControllable
   func makeAccountSetting() -> (AccountSettingViewModel, ViewControllable)
   func makeAlarmSetting() -> (AlarmSettingViewModel, ViewControllable)
   func makeMarketingConsent() -> (MarketingConsentViewModel, ViewControllable)
@@ -41,7 +42,7 @@ public protocol MySettingFactoryType {
 extension MyPageFactory: MySettingFactoryType {
 
   public func makeHomeFlow() -> (MySettingViewModel, ViewControllable) {
-    let vm = MySettingViewModel(useCase: self.myPageUseCase, locationUseCase: self.locationUseCase, userStore: self.userStore)
+    let vm = MySettingViewModel(useCase: self.myPageUseCase, userStore: self.userStore)
     let vc = MySettingsViewController(viewModel: vm)
     return (vm, vc)
   }
@@ -77,6 +78,12 @@ extension MyPageFactory: MySettingFactoryType {
     let vc = UserContactSettingViewController(viewModel: vm)
 
     return (vm, vc)
+  }
+
+  public func makeLocationSettings(address: String?) -> ViewControllable {
+    LocationSettingsReadOnlyViewController(
+      presentation: LocationSettingsSafetyPolicy.make(address: address)
+    )
   }
 
   public func makeAccountSetting() -> (AccountSettingViewModel, ViewControllable) {

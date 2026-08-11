@@ -54,7 +54,8 @@ extension MySettingCoordinator: MySettingCoordinating {
     case .activity:
       self.editUserContactsFlow()
     case .location:
-      break
+      let vc = factory.makeLocationSettings(address: item.content)
+      self.viewControllable.pushViewController(vc, animated: true)
     case .privacy:
       self.privateViewSettingsFlow()
     case .notification:

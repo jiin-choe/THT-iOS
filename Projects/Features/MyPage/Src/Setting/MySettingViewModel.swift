@@ -17,7 +17,6 @@ import Domain
 public final class MySettingViewModel: ViewModelType {
   private var disposeBag = DisposeBag()
   private let useCase: MyPageUseCaseInterface
-  private let locationUseCase: LocationUseCaseInterface
 
   private let userStore: UserStore
   var onMenuItem: ((MySetting.Section, MySetting.MenuItem) -> Void)?
@@ -33,9 +32,8 @@ public final class MySettingViewModel: ViewModelType {
     let toast: Driver<String>
   }
 
-  public init(useCase: MyPageUseCaseInterface, locationUseCase: LocationUseCaseInterface, userStore: UserStore) {
+  public init(useCase: MyPageUseCaseInterface, userStore: UserStore) {
     self.useCase = useCase
-    self.locationUseCase = locationUseCase
     self.userStore = userStore
   }
 
@@ -62,14 +60,6 @@ public final class MySettingViewModel: ViewModelType {
         return (section: section, item: menu)
       }
       .compactMap { $0 }
-
-    selectedItem
-      .filter { $0.0 == .location }
-      .mapToVoid()
-      .drive(with: self) { owner, _ in
-        owner.userStore.send(action: .updateLocation)
-      }
-      .disposed(by: disposeBag)
 
     selectedItem
       .drive(with: self) { owner, component -> Void in

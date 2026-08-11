@@ -62,7 +62,7 @@ public enum MySetting {
       case .activity:
         return "연락처는 지인 노출을 줄이는 용도로만 사용돼요.\n차단한 연락처와는 서로 추천되지 않습니다."
       case .location:
-        return "위치는 가까운 무디를 추천하는 데 사용돼요.\n언제든 현재 위치 기준으로 다시 업데이트할 수 있습니다."
+        return "추천에는 지역 단위 정보만 사용해요.\n현재 버전은 기기의 정밀 위치를 읽거나 업데이트하지 않습니다."
       case .privacy:
         return "Private View 설정은 이 기기에만 저장되며 서버로 전송되지 않아요."
       case .support:
