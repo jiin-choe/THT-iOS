@@ -13,33 +13,22 @@ final class UserContactSettingView: TFBaseView {
 
   var tableView: UITableView!
 
-  var emptyVIew = UIView().then {
-    $0.backgroundColor = .clear
-  }
-
-  var cardView = UIImageView().then {
-    $0.image = DSKitAsset.Bx.noBlocked.image
-    $0.contentMode = .scaleAspectFill
-  }
-
   override func makeUI() {
     tableView = UITableView(frame: .zero, style: .insetGrouped)
     tableView.showsVerticalScrollIndicator = false
     tableView.register(UITableViewCell.self, forCellReuseIdentifier: "cell")
+    tableView.backgroundColor = DSKitAsset.Color.neutral700.color
+    tableView.separatorColor = DSKitAsset.Color.neutral500.color
+    tableView.rowHeight = UITableView.automaticDimension
+    tableView.estimatedRowHeight = 72
+    tableView.sectionHeaderTopPadding = 12
+    tableView.overrideUserInterfaceStyle = .dark
 
     self.addSubview(tableView)
-
-    emptyVIew.addSubview(cardView)
+    backgroundColor = DSKitAsset.Color.neutral700.color
 
     tableView.snp.makeConstraints {
       $0.edges.equalTo(safeAreaLayoutGuide)
-    }
-
-    tableView.backgroundView = emptyVIew
-
-    cardView.snp.makeConstraints {
-      $0.size.equalTo(250)
-      $0.center.equalToSuperview()
     }
   }
 }

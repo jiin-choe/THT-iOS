@@ -12,12 +12,12 @@ import DSKit
 
 final class UserContactSettingViewController: SettingBaseViewController {
   private let mainView = UserContactSettingView()
-  private let viewModel: UserContactSettingViewModel
+  private let viewModel: UserContactSettingViewModel?
+  private let previewStatus: ContactExclusionStatus?
 
   static let reuseIdentifier = "cell"
-  private let updateContactTap = PublishRelay<Void>()
 
-  var fetchedContactNumber: Int = 0 {
+  private var status: ContactExclusionStatus = .loading {
     didSet {
       DispatchQueue.main.async {
         self.mainView.tableView.reloadData()
@@ -27,6 +27,13 @@ final class UserContactSettingViewController: SettingBaseViewController {
 
   init(viewModel: UserContactSettingViewModel) {
     self.viewModel = viewModel
+    self.previewStatus = nil
+    super.init(nibName: nil, bundle: nil)
+  }
+
+  init(previewStatus: ContactExclusionStatus) {
+    self.viewModel = nil
+    self.previewStatus = previewStatus
     super.init(nibName: nil, bundle: nil)
   }
   
@@ -41,19 +48,17 @@ final class UserContactSettingViewController: SettingBaseViewController {
   override func bindViewModel() {
     mainView.tableView.dataSource = self
     mainView.tableView.delegate = self
+    mainView.tableView.allowsSelection = false
 
-    mainView.tableView.rx.itemSelected
-      .asDriver()
-      .drive(onNext: { [weak self] indexPath in
-        self?.mainView.tableView.deselectRow(at: indexPath, animated: true)
-      })
-      .disposed(by: disposeBag)
-    
-    let tap = updateContactTap.asDriverOnErrorJustEmpty()
+    if let previewStatus {
+      status = previewStatus
+      return
+    }
+
+    guard let viewModel else { return }
 
     let input = UserContactSettingViewModel.Input(
-      viewDidAppear: self.rx.viewDidAppear.asDriver().mapToVoid(),
-      tap: tap
+      viewDidAppear: self.rx.viewDidAppear.asDriver().mapToVoid()
     )
 
     let output = viewModel.transform(input: input)
@@ -63,15 +68,15 @@ final class UserContactSettingViewController: SettingBaseViewController {
       .bind(to: TFToast.shared.rx.makeToast)
       .disposed(by: disposeBag)
 
-    output.fetchedContactCount
+    output.status
       .drive(with: self) {
-        $0.fetchedContactNumber = $1
+        $0.status = $1
       }.disposed(by: disposeBag)
   }
 
   override func navigationSetting() {
     super.navigationSetting()
-    self.title = "저장된 연락처 차단하기"
+    self.title = "연락처 제외 설정"
   }
 }
 
@@ -82,8 +87,9 @@ extension UserContactSettingViewController: UITableViewDelegate {
     let header = UIView()
 
     let label = UILabel().then {
-      $0.text = "연락처 차단"
-      $0.font = UIFont.thtP1R
+      $0.text = "기존 설정"
+      $0.font = UIFontMetrics(forTextStyle: .headline).scaledFont(for: .thtP1R)
+      $0.adjustsFontForContentSizeCategory = true
       $0.textColor = DSKitAsset.Color.neutral50.color
     }
 
@@ -108,36 +114,37 @@ extension UserContactSettingViewController: UITableViewDataSource {
     var content = cell.defaultContentConfiguration()
     cell.accessoryView = nil
 
-    content.text = "연락처에 저장된 지인 만나지 않기"
-    content.textProperties.font = .thtSubTitle1R
+    content.text = "연락처에 저장된 지인 제외"
+    content.textProperties.font = .preferredFont(forTextStyle: .headline)
+    content.textProperties.color = DSKitAsset.Color.neutral50.color
 
-    content.secondaryText = "\(self.fetchedContactNumber)개의 연락처 차단 완료"
-    content.secondaryTextProperties.color = DSKitAsset.Color.event.color
-    content.secondaryTextProperties.font = .thtP2R
-
-    let button = UIButton(primaryAction: UIAction(handler: { [weak self] _ in
-      self?.updateContactTap.accept(Void())
-    }))
-    button.backgroundColor = DSKitAsset.Color.primary500.color
-    button.layer.cornerRadius = 15
-    button.layer.masksToBounds = true
-    button.setTitleColor(DSKitAsset.Color.neutral500.color, for: .normal)
-    button.frame.size = .init(width: 80, height: 30)
-    let text = "업데이트"
-    let range = NSRange(location: 0, length: text.count)
-    let mutableString = NSMutableAttributedString(string: text)
-    mutableString.addAttributes([
-      .foregroundColor: DSKitAsset.Color.neutral500.color,
-      .font: UIFont.thtP2Sb
-    ], range: range)
-    button.setAttributedTitle(mutableString, for: .normal)
-    cell.accessoryView = button
+    content.secondaryText = ContactExclusionSafetyPolicy.make(status: status).statusText
+    content.secondaryTextProperties.color = DSKitAsset.Color.neutral300.color
+    content.secondaryTextProperties.font = .preferredFont(forTextStyle: .body)
     cell.contentConfiguration = content
+    cell.backgroundColor = DSKitAsset.Color.neutral600.color
+    cell.selectionStyle = .none
     return cell
   }
 
   func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
 
-    return "연락처는 지인 추천 제외에만 사용돼요. 상대에게 내 연락처가 공개되지 않고, 모든 정보는 암호화되어 보호됩니다."
+    return ContactExclusionSafetyPolicy.make(status: status).footerText
+  }
+}
+
+public enum ContactExclusionPreviewFactory {
+  public static func make(step: String) -> UIViewController {
+    if step == "selection" {
+      return SyntheticContactSelectionPreviewViewController()
+    }
+
+    let status: ContactExclusionStatus
+    switch step {
+    case "loading": status = .loading
+    case "unavailable": status = .unavailable
+    default: status = .loaded(12)
+    }
+    return UserContactSettingViewController(previewStatus: status)
   }
 }
