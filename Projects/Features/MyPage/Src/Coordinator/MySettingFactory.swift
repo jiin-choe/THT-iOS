@@ -14,9 +14,12 @@ import MyPageInterface
 public protocol MySettingFactoryType {
   var userStore: UserStore { get }
   func makeHomeFlow() -> (MySettingViewModel, ViewControllable)
+  func makeAccountIdentity(
+    kind: AccountIdentityKind,
+    value: String?,
+    onSupport: @escaping () -> Void
+  ) -> ViewControllable
   func makePhoneNumberRootFlow(phoneNumber: String) -> (PhoneNumberEditRootVM, ViewControllable)
-  
-  func makeEmailView(email: String) -> (EmailEdittVM, ViewControllable)
   func makeEmailRootView(email: String) -> (EmailEditRootVM, ViewControllable)
   func makeEditUserContacts() -> (UserContactSettingViewModel, ViewControllable)
   func makeAccountSetting() -> (AccountSettingViewModel, ViewControllable)
@@ -43,6 +46,17 @@ extension MyPageFactory: MySettingFactoryType {
     return (vm, vc)
   }
 
+  public func makeAccountIdentity(
+    kind: AccountIdentityKind,
+    value: String?,
+    onSupport: @escaping () -> Void
+  ) -> ViewControllable {
+    AccountIdentityReadOnlyViewController(
+      presentation: AccountIdentityPresentationPolicy.make(kind: kind, value: value),
+      onSupport: onSupport
+    )
+  }
+
   // TODO: 기존 꺼 재활용하기 이거 말고 Auth 꺼
   // TODO: 번호를 변경하고 다시 또 변경한다면, factory가 가지고 있는 유저의 번호가 다르다.
   public func makePhoneNumberRootFlow(phoneNumber: String) -> (PhoneNumberEditRootVM, ViewControllable) {
@@ -55,12 +69,6 @@ extension MyPageFactory: MySettingFactoryType {
     let vm = EmailEditRootVM(email: email)
     let vc = EmailEditRootVC(viewModel: vm)
 
-    return (vm, vc)
-  }
-
-  public func makeEmailView(email: String) -> (EmailEdittVM, ViewControllable) {
-    let vm = EmailEdittVM(email: email, useCase: myPageUseCase)
-    let vc = EmailEditVC(viewModel: vm)
     return (vm, vc)
   }
 

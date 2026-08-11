@@ -36,18 +36,24 @@ final class MyPageDefaultTableViewCell: TFBaseTableViewCell {
   }
 
   func bind(type: MySetting.Section, item: MySetting.MenuItem) {
+    let displayedContent: String?
     switch type {
     case .account:
       containerView.accessoryType = nil
       containerView.isEditable = false
+      displayedContent = AccountIdentityKind(menuTitle: item.title).map {
+        AccountIdentityPresentationPolicy.make(kind: $0, value: item.content).displayedValue
+      } ?? item.content
     case .location:
       containerView.accessoryType = .pin
       containerView.isEditable = true
+      displayedContent = item.content
     default:
       containerView.accessoryType = .rightArrow
+      displayedContent = item.content
     }
     containerView.text = item.title
-    containerView.contentText = item.content
+    containerView.contentText = displayedContent
 
     setNeedsDisplay()
   }

@@ -42,12 +42,15 @@ extension MySettingCoordinator: MySettingCoordinating {
 
   private func navigate(section: MySetting.Section, item: MySetting.MenuItem) {
     switch section {
-    // TODO: email, phoneNumber 분리하기
     case .banner: break
     case .account:
-      item.title == "핸드폰 번호"
-      ? self.editPhoneNumberRootFlow(phoneNumber: "")
-      : self.editEmailRootFlow(email: "")
+      guard let kind = AccountIdentityKind(menuTitle: item.title) else { return }
+      let vc = factory.makeAccountIdentity(
+        kind: kind,
+        value: item.content,
+        onSupport: { [weak self] in self?.inquiryFlow() }
+      )
+      self.viewControllable.pushViewController(vc, animated: true)
     case .activity:
       self.editUserContactsFlow()
     case .location:
@@ -112,11 +115,9 @@ extension MySettingCoordinator: MySettingCoordinating {
   }
   
   public func editEmailFlow(email: String) {
-    let (vm, vc) = factory.makeEmailView(email: email)
-    vm.onComplete = { [weak self] email in
-      self?.viewControllable.popViewController(animated: true)
+    Task { @MainActor in
+      TFToast.shared.show(message: "이메일 변경은 안전한 재인증 절차가 준비된 뒤 지원할 예정이에요.")
     }
-    self.viewControllable.pushViewController(vc, animated: true)
   }
   
   public func editUserContactsFlow() {
