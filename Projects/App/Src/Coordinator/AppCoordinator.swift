@@ -75,7 +75,7 @@ final class AppCoordinator: LaunchCoordinator, AppCoordinating {
     notificationHandler.registerIfAuthorized()
     let coordinator = mainBuildable.build()
     attachChild(coordinator)
-    coordinator.start()
+    coordinator.start(at: .dailyTopic)
   }
 }
 

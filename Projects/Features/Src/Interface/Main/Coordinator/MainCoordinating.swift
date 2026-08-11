@@ -9,6 +9,11 @@ import Foundation
 
 import Core
 
+public enum MainLaunchDestination {
+  case dailyTopic
+}
+
 public protocol MainCoordinating: Coordinator {
   var finishFlow: (() -> Void)? { get set }
+  func start(at destination: MainLaunchDestination)
 }

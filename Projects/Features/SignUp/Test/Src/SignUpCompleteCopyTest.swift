@@ -17,7 +17,8 @@ final class SignUpCompleteCopyTest: XCTestCase {
     XCTAssertFalse(SignUpCompleteCopy.optionalDescription.contains("보장"))
   }
 
-  func testPrimaryActionStartsRecommendation() {
-    XCTAssertEqual(SignUpCompleteCopy.primaryAction, "추천 시작하기")
+  func testPrimaryActionNamesTheDailyTopicDestination() {
+    XCTAssertTrue(SignUpCompleteCopy.title.contains("오늘의 주제"))
+    XCTAssertEqual(SignUpCompleteCopy.primaryAction, "오늘의 주제 선택하기")
   }
 }

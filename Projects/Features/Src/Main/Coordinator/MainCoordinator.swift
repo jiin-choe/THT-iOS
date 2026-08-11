@@ -54,9 +54,17 @@ public final class MainCoordinator: BaseCoordinator, MainCoordinating {
   }
 
   public override func start() {
+    start(at: .dailyTopic)
+  }
+
+  public func start(at destination: MainLaunchDestination) {
     replaceWindowRootViewController(rootViewController: self.mainViewControllable)
     childCoordinators.forEach { child in
       child.start()
+    }
+    switch destination {
+    case .dailyTopic:
+      (self.mainViewControllable.uiController as? UITabBarController)?.selectedIndex = 0
     }
     // 개발용: 실행 인자 -debugStartTab (falling|like|chat|my) 으로 시작 탭 지정
     if let tab = UserDefaults.standard.string(forKey: "debugStartTab"),

@@ -10,12 +10,12 @@ import UIKit
 import DSKit
 
 enum SignUpCompleteCopy {
-  static let title = "가입이 완료됐어요\n첫 추천을 받을 준비가 됐어요"
+  static let title = "가입이 완료됐어요\n오늘의 주제로 첫 추천을 시작해요"
   static let description = "필수 가입은 끝났어요. 선택 프로필은 나중에 설정에서 천천히 추가할 수 있어요."
   static let optionalTitle = "더 알려주면 도움이 될 수 있어요"
   static let optionalDescription = "관심사와 자기소개를 추가하면 공통점을 찾고 대화를 시작하는 데 도움이 될 수 있어요."
   static let optionalDisclosure = "선택 사항 · 지금 건너뛰어도 추천을 시작할 수 있어요."
-  static let primaryAction = "추천 시작하기"
+  static let primaryAction = "오늘의 주제 선택하기"
 }
 
 final class SignUpCompleteView: TFBaseView {
@@ -179,6 +179,15 @@ final class SignUpCompleteView: TFBaseView {
     imageView.image = image
     imageView.contentMode = .scaleAspectFill
     imageView.accessibilityLabel = "선택한 대표 프로필 사진"
+  }
+
+  func scrollToBottom() {
+    layoutIfNeeded()
+    let maximumOffset = max(
+      -scrollView.adjustedContentInset.top,
+      scrollView.contentSize.height - scrollView.bounds.height + scrollView.adjustedContentInset.bottom
+    )
+    scrollView.setContentOffset(CGPoint(x: 0, y: maximumOffset), animated: false)
   }
 
   private func makeValueRow(_ text: String) -> UIView {

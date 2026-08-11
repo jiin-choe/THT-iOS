@@ -37,6 +37,13 @@ final class SignUpCompleteViewController: TFBaseViewController {
     super.viewDidAppear(animated)
     
     mainView.startAnimation()
+#if DEBUG
+    if UserDefaults.standard.bool(forKey: "signupCompleteScrollToBottom") {
+      DispatchQueue.main.async { [weak self] in
+        self?.mainView.scrollToBottom()
+      }
+    }
+#endif
   }
 
   override func bindViewModel() {
